@@ -2,7 +2,8 @@
  * Novellm のプラン定義(実装用の単一の真実の源)。
  * 金額は税込・JPY。クレジットはテキスト 1 トークン = 1 を基準とする。
  *
- * 注意: Sarashina API の有償化後にクレジット量・単価を再調整する。
+ * 注意: 有料版は商用利用可能な別 AI プロバイダーを利用する前提。
+ * クレジット量はプロバイダーの単価確定後に config/ai-pricing.ts と合わせて再調整する。
  */
 
 export type PlanId = 'free' | 'light' | 'medium' | 'heavy' | 'nova'
