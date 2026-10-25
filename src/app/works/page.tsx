@@ -4,8 +4,6 @@ import { WorksManager } from "@/components/works/WorksManager";
 import { getCurrentUserId } from "@/lib/auth";
 import { listWorks } from "@/lib/works/store";
 
-export const instant = false;
-
 export default async function WorksPage() {
   const userId = await getCurrentUserId();
   if (!userId) redirect("/signin");

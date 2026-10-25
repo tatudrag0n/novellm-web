@@ -6,8 +6,6 @@ import { getCurrentUserId } from "@/lib/auth";
 import { listTerms, listTimeline } from "@/lib/world/store";
 import { getWork } from "@/lib/works/store";
 
-export const instant = false;
-
 export default async function WorldPage({ params }: { params: Promise<{ id: string }> }) {
   const userId = await getCurrentUserId();
   if (!userId) redirect("/signin");

@@ -6,8 +6,6 @@ import { getCurrentUserId } from "@/lib/auth";
 import { listCharacters } from "@/lib/characters/store";
 import { getWork } from "@/lib/works/store";
 
-export const instant = false;
-
 export default async function CharactersPage({ params }: { params: Promise<{ id: string }> }) {
   const userId = await getCurrentUserId();
   if (!userId) redirect("/signin");

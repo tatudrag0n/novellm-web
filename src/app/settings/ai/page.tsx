@@ -5,8 +5,6 @@ import { getCurrentUserId } from "@/lib/auth";
 import { listProviders } from "@/lib/byok/store";
 import { ProviderSettings } from "@/components/byok/ProviderSettings";
 
-/** 管理画面はリクエスト時に DB を読むため、ブロッキングルートを許可する */
-export const instant = false;
 
 export default async function AiSettingsPage() {
   const userId = await getCurrentUserId();
