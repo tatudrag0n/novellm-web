@@ -41,6 +41,7 @@ if (process.env.NODE_ENV !== "production" || process.env.AUTH_DEV_LOGIN === "tru
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
+  trustHost: true,
   providers,
   pages: { signIn: "/signin" },
   callbacks: {
