@@ -23,7 +23,7 @@ Novellm を Web サービスとして公開するためのプロジェクト。
 - [ ] Web 無料版 MVP
 - [ ] Stripe 連携(Light)
 - [ ] AI 機能 + 利用量計測(Medium)
-- [ ] 画像・動画・投稿連携(Heavy)
+- [ ] 画像・音楽・投稿連携(Heavy)
 - [ ] Nova
 
 ## 開発

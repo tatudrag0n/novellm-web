@@ -105,7 +105,6 @@ export const PLANS: Record<PlanId, PlanConfig> = {
       'cover_art',
       'manga_output',
       'image_song',
-      'image_animation',
       'auto_post'
     ],
     stripePriceEnv: 'STRIPE_PRICE_HEAVY'
@@ -134,7 +133,6 @@ export const PLANS: Record<PlanId, PlanConfig> = {
       'cover_art',
       'manga_output',
       'image_song',
-      'image_animation',
       'auto_post',
       'bulk_usage',
       'priority_support'
@@ -149,7 +147,6 @@ export const CREDIT_COSTS = {
   image: 20_000,
   mangaPage: 80_000,
   imageSong: 50_000,
-  imageAnimationSecond: 10_000,
   autoPost: 500
 } as const
 
@@ -161,14 +158,12 @@ export const FEATURE_CAPS: Partial<
     image_generation: 100,
     manga_output: 30,
     image_song: 20,
-    image_animation: 300,
     auto_post: 200
   },
   nova: {
     image_generation: 400,
     manga_output: 120,
     image_song: 80,
-    image_animation: 1_200,
     auto_post: 800
   }
 }

@@ -17,7 +17,6 @@ export interface AiPricing {
   imagePerUnitJpy: number
   mangaPagePerUnitJpy: number
   musicPerUnitJpy: number
-  animationPerSecondJpy: number
   autoPostPerUnitJpy: number
 }
 
@@ -27,7 +26,6 @@ export const AI_PRICING: AiPricing = {
   imagePerUnitJpy: 4,
   mangaPagePerUnitJpy: 20,
   musicPerUnitJpy: 30,
-  animationPerSecondJpy: 8,
   autoPostPerUnitJpy: 0
 }
 
