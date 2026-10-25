@@ -149,3 +149,38 @@ export const characters = pgTable(
   },
   (table) => [index("idx_characters_work").on(table.workId, table.isActive)],
 );
+
+export const worldTerms = pgTable(
+  "world_terms",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workId: uuid("work_id")
+      .notNull()
+      .references(() => works.id, { onDelete: "cascade" }),
+    term: text("term").notNull(),
+    reading: text("reading").notNull().default(""),
+    category: text("category").notNull().default(""),
+    description: text("description").notNull().default(""),
+    notes: text("notes").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("idx_world_terms_work").on(table.workId, table.term)],
+);
+
+export const timelinePoints = pgTable(
+  "timeline_points",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workId: uuid("work_id")
+      .notNull()
+      .references(() => works.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    dateLabel: text("date_label").notNull().default(""),
+    description: text("description").notNull().default(""),
+    sortKey: text("sort_key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("idx_timeline_work").on(table.workId, table.sortKey)],
+);

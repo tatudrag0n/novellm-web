@@ -134,6 +134,37 @@ async function ensureSchema(db: AppDb): Promise<void> {
   await db.execute(sql`
     CREATE INDEX IF NOT EXISTS idx_characters_work ON characters (work_id, is_active)
   `);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS world_terms (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      work_id uuid NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+      term text NOT NULL,
+      reading text NOT NULL DEFAULT '',
+      category text NOT NULL DEFAULT '',
+      description text NOT NULL DEFAULT '',
+      notes text NOT NULL DEFAULT '',
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS idx_world_terms_work ON world_terms (work_id, term)
+  `);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS timeline_points (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      work_id uuid NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+      title text NOT NULL,
+      date_label text NOT NULL DEFAULT '',
+      description text NOT NULL DEFAULT '',
+      sort_key text NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS idx_timeline_work ON timeline_points (work_id, sort_key)
+  `);
 }
 
 async function createDb(): Promise<AppDb> {

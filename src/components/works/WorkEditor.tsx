@@ -260,6 +260,12 @@ export function WorkEditor({
             >
               人物設定
             </Link>
+            <Link
+              href={`/works/${work.id}/world`}
+              className="text-[11px] text-emerald-400 transition-colors hover:text-emerald-300"
+            >
+              世界観
+            </Link>
           </div>
           <h1 className="mt-1 truncate text-sm font-semibold">{work.title}</h1>
           <p className="truncate text-[11px] text-neutral-500">{work.author || "作者未設定"}</p>
