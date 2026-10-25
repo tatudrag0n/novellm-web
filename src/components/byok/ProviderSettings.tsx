@@ -1,0 +1,391 @@
+"use client";
+
+import { useState } from "react";
+import { PROVIDER_PRESETS, type ProviderPreset } from "../../../config/providers";
+import type { ProviderProtocol, ProviderRecord } from "@/lib/byok/types";
+
+interface FormState {
+  id: string | null;
+  provider: string;
+  label: string;
+  baseUrl: string;
+  model: string;
+  protocol: ProviderProtocol;
+  apiKey: string;
+}
+
+const DEFAULT_PRESET = PROVIDER_PRESETS[0];
+
+const EMPTY_FORM: FormState = {
+  id: null,
+  provider: DEFAULT_PRESET.id,
+  label: "",
+  baseUrl: DEFAULT_PRESET.baseUrl,
+  model: DEFAULT_PRESET.models[0] ?? "",
+  protocol: DEFAULT_PRESET.protocol,
+  apiKey: "",
+};
+
+const PROTOCOL_LABEL: Record<ProviderProtocol, string> = {
+  openai_chat: "OpenAI Chat Completions",
+  anthropic_messages: "Anthropic Messages",
+  openai_responses: "OpenAI Responses",
+};
+
+const inputClass =
+  "w-full rounded-md border border-neutral-700 bg-neutral-800 px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-emerald-600";
+
+interface TestResult {
+  ok: boolean;
+  message: string;
+}
+
+export function ProviderSettings({ initialProviders }: { initialProviders: ProviderRecord[] }) {
+  const [providers, setProviders] = useState<ProviderRecord[]>(initialProviders);
+  const [form, setForm] = useState<FormState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [testResult, setTestResult] = useState<TestResult | null>(null);
+
+  const patch = (p: Partial<FormState>): void =>
+    setForm((f) => (f ? { ...f, ...p } : f));
+
+  const refresh = async (): Promise<void> => {
+    const res = await fetch("/api/byok/providers", { cache: "no-store" });
+    if (!res.ok) return;
+    const data = (await res.json()) as { providers: ProviderRecord[] };
+    setProviders(data.providers);
+  };
+
+  const applyPreset = (preset: ProviderPreset): void => {
+    setForm((f) => {
+      const current = f ?? EMPTY_FORM;
+      const autoLabel = current.label === "" || PROVIDER_PRESETS.some((p) => p.label === current.label);
+      return {
+        ...current,
+        provider: preset.id,
+        label: autoLabel ? preset.label : current.label,
+        baseUrl: preset.baseUrl,
+        model: preset.models[0] ?? current.model,
+        protocol: preset.protocol,
+      };
+    });
+    setTestResult(null);
+  };
+
+  const startEdit = (p: ProviderRecord): void => {
+    setForm({
+      id: p.id,
+      provider: p.provider,
+      label: p.label,
+      baseUrl: p.baseUrl,
+      model: p.model,
+      protocol: p.protocol,
+      apiKey: "",
+    });
+    setTestResult(null);
+    setMessage(null);
+  };
+
+  const save = async (): Promise<void> => {
+    if (!form) return;
+    if (form.label.trim() === "" || form.baseUrl.trim() === "" || form.model.trim() === "") {
+      setMessage({ ok: false, text: "ラベル・base URL・モデルは必須です" });
+      return;
+    }
+    if (!form.id && form.apiKey.trim() === "") {
+      setMessage({ ok: false, text: "API キーを入力してください" });
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/byok/providers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: form.id ?? undefined,
+          provider: form.provider,
+          label: form.label.trim(),
+          baseUrl: form.baseUrl.trim(),
+          model: form.model.trim(),
+          protocol: form.protocol,
+          apiKey: form.apiKey.trim() === "" ? undefined : form.apiKey.trim(),
+        }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(data.error ?? "保存に失敗しました");
+      await refresh();
+      setMessage({ ok: true, text: "保存しました" });
+      setForm(null);
+    } catch (e) {
+      setMessage({ ok: false, text: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const test = async (target?: ProviderRecord): Promise<void> => {
+    setBusy(true);
+    setTestResult(null);
+    try {
+      const body = target
+        ? { id: target.id }
+        : form
+          ? {
+              id: form.id ?? undefined,
+              baseUrl: form.baseUrl.trim(),
+              model: form.model.trim(),
+              protocol: form.protocol,
+              apiKey: form.apiKey.trim() === "" ? undefined : form.apiKey.trim(),
+            }
+          : null;
+      if (!body) return;
+      const res = await fetch("/api/byok/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = (await res.json()) as TestResult;
+      setTestResult(data);
+    } catch (e) {
+      setTestResult({ ok: false, message: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (p: ProviderRecord): Promise<void> => {
+    if (!confirm(`「${p.label}」を削除しますか?(保存された API キーも削除されます)`)) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/byok/providers/${p.id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const data = (await res.json()) as { error?: string };
+        throw new Error(data.error ?? "削除に失敗しました");
+      }
+      await refresh();
+      if (form?.id === p.id) setForm(null);
+      setMessage({ ok: true, text: "削除しました" });
+    } catch (e) {
+      setMessage({ ok: false, text: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <section>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold">登録済みプロバイダー</h2>
+            <p className="mt-0.5 text-[11px] text-neutral-500">
+              API キーは暗号化して保存され、画面にはマスク表示のみ出ます。
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setForm(EMPTY_FORM);
+              setTestResult(null);
+              setMessage(null);
+            }}
+            className="shrink-0 rounded-md bg-emerald-600 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
+          >
+            + プロバイダーを追加
+          </button>
+        </div>
+
+        <div className="mt-3 space-y-2.5">
+          {providers.map((p) => (
+            <div
+              key={p.id}
+              className="rounded-xl border border-neutral-800 bg-neutral-900/50 p-4 transition-colors hover:border-neutral-700"
+            >
+              <div className="flex items-center gap-2">
+                <span className="truncate text-sm font-semibold">{p.label}</span>
+                <span className="shrink-0 rounded bg-neutral-800 px-1.5 py-0.5 text-[9px] text-neutral-400">
+                  {p.provider}
+                </span>
+                <span className="shrink-0 rounded bg-neutral-800/70 px-1.5 py-0.5 text-[9px] text-neutral-500">
+                  {PROTOCOL_LABEL[p.protocol]}
+                </span>
+                <span className="ml-auto flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => void test(p)}
+                    disabled={busy}
+                    className="rounded-md bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+                  >
+                    接続テスト
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => startEdit(p)}
+                    className="rounded-md bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700"
+                  >
+                    編集
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void remove(p)}
+                    className="rounded-md px-2 py-1 text-[10px] text-red-400 transition-colors hover:bg-red-950/40"
+                  >
+                    削除
+                  </button>
+                </span>
+              </div>
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-neutral-500">
+                <span className="rounded bg-neutral-800/80 px-1.5 py-0.5 text-[10px] text-neutral-300">
+                  {p.model}
+                </span>
+                <span className="min-w-0 truncate">{p.baseUrl}</span>
+              </p>
+              <p className="text-[11px] text-neutral-500">API キー: {p.keyMask}</p>
+            </div>
+          ))}
+          {providers.length === 0 && (
+            <div className="rounded-xl border border-dashed border-neutral-700 bg-neutral-900/40 px-6 py-8 text-center">
+              <p className="text-xs text-neutral-400">まだプロバイダーがありません。</p>
+              <p className="mt-1 text-[11px] text-neutral-600">
+                「プロバイダーを追加」からプリセットを選び、API キーを登録してください。
+              </p>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {form && (
+        <section className="rounded-xl border border-neutral-700 bg-neutral-900 p-4 shadow-lg shadow-black/30">
+          <h3 className="text-xs font-semibold text-neutral-300">
+            {form.id ? "プロバイダーを編集" : "プロバイダーを追加"}
+          </h3>
+
+          {!form.id && (
+            <div className="mt-2">
+              <p className="text-[10px] text-neutral-500">プリセットから選ぶと各項目が入力されます</p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {PROVIDER_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    title={preset.description}
+                    onClick={() => applyPreset(preset)}
+                    className={
+                      form.provider === preset.id
+                        ? "rounded-full border border-emerald-500 bg-emerald-950/60 px-3 py-1 text-xs text-emerald-300"
+                        : "rounded-full border border-neutral-700 bg-neutral-800 px-3 py-1 text-xs text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-200"
+                    }
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="mt-3 grid grid-cols-2 gap-2.5 text-xs">
+            <label className="space-y-0.5">
+              <span className="text-neutral-500">ラベル</span>
+              <input
+                value={form.label}
+                onChange={(e) => patch({ label: e.target.value })}
+                placeholder="例: OpenCode Go"
+                className={inputClass}
+              />
+            </label>
+            <label className="space-y-0.5">
+              <span className="text-neutral-500">プロトコル</span>
+              <select
+                value={form.protocol}
+                onChange={(e) => patch({ protocol: e.target.value as ProviderProtocol })}
+                className={inputClass}
+              >
+                {(Object.keys(PROTOCOL_LABEL) as ProviderProtocol[]).map((p) => (
+                  <option key={p} value={p}>
+                    {PROTOCOL_LABEL[p]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="col-span-2 space-y-0.5">
+              <span className="text-neutral-500">base URL</span>
+              <input
+                value={form.baseUrl}
+                onChange={(e) => patch({ baseUrl: e.target.value })}
+                className={inputClass}
+              />
+            </label>
+            <label className="col-span-2 space-y-0.5">
+              <span className="text-neutral-500">モデル</span>
+              <input
+                value={form.model}
+                onChange={(e) => patch({ model: e.target.value })}
+                placeholder="例: deepseek-v4.1-flash"
+                className={inputClass}
+              />
+            </label>
+            <label className="col-span-2 space-y-0.5">
+              <span className="text-neutral-500">
+                API キー(暗号化して保存)
+                {form.id ? " — 変更しない場合は空欄" : ""}
+              </span>
+              <input
+                type="password"
+                value={form.apiKey}
+                onChange={(e) => patch({ apiKey: e.target.value })}
+                placeholder={form.id ? "••••••(変更時のみ入力)" : "API キーを入力"}
+                className={inputClass}
+                autoComplete="off"
+              />
+            </label>
+          </div>
+
+          {testResult && (
+            <p
+              className={`mt-2 rounded-md px-2 py-1 text-[11px] ${
+                testResult.ok ? "bg-emerald-950/40 text-emerald-400" : "bg-red-950/30 text-red-400"
+              }`}
+            >
+              {testResult.ok ? "✓ " : "✗ "}
+              {testResult.message}
+            </p>
+          )}
+          {message && (
+            <p className={`mt-2 text-[11px] ${message.ok ? "text-emerald-400" : "text-red-400"}`}>
+              {message.text}
+            </p>
+          )}
+
+          <div className="mt-3 flex justify-end gap-2 text-xs">
+            <button
+              type="button"
+              onClick={() => void test()}
+              disabled={busy || form.apiKey === "" && !form.id}
+              className="rounded-md bg-neutral-800 px-3 py-1.5 text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+            >
+              接続テスト
+            </button>
+            <button
+              type="button"
+              onClick={() => setForm(null)}
+              className="rounded-md px-3 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+            >
+              キャンセル
+            </button>
+            <button
+              type="button"
+              onClick={() => void save()}
+              disabled={busy}
+              className="rounded-md bg-emerald-600 px-4 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
+            >
+              {busy ? "処理中…" : "保存"}
+            </button>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

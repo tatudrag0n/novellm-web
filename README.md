@@ -31,4 +31,19 @@ Novellm を Web サービスとして公開するためのプロジェクト。
 
 ## 開発
 
-(Web アプリの雛形は未作成。設計確定後に `pnpm create next-app` で開始する)
+```sh
+pnpm install
+cp .env.example .env.local   # BYOK_MASTER_KEY を設定(32 バイトの base64)
+pnpm dev                     # http://localhost:3000
+```
+
+- ローカル DB は PGlite(`.data/pglite`)。`DATABASE_URL` を設定すると Neon を使う
+- `/settings/ai` でプロバイダーを登録(プリセット: OpenCode Go / Sarashina / OpenAI / Anthropic / OpenRouter / LM Studio / Ollama)
+- API キーは AES-256-GCM で暗号化して保存し、画面にはマスク表示のみ出す
+- 認証は暫定で固定の開発ユーザー。Auth.js への置き換えは次のステップ
+
+```sh
+pnpm test        # 暗号化・バリデーションのテスト
+pnpm typecheck
+pnpm build
+```

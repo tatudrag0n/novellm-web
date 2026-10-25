@@ -1,0 +1,142 @@
+import { and, eq } from "drizzle-orm";
+import { getDb, type AppDb } from "@/lib/db";
+import { userApiKeys, users } from "@/lib/db/schema";
+import { decryptApiKey, encryptApiKey, maskApiKey } from "@/lib/crypto/key-vault";
+import type { ProviderInput } from "./validate";
+import type { ProviderProtocol, ProviderRecord, ProviderWithKey } from "./types";
+
+export type { ProviderRecord, ProviderWithKey } from "./types";
+
+async function ensureUser(db: AppDb, userId: string): Promise<void> {
+  await db
+    .insert(users)
+    .values({ id: userId, email: `${userId}@novellm.local` })
+    .onConflictDoNothing();
+}
+
+function toRecord(row: typeof userApiKeys.$inferSelect): ProviderRecord {
+  return {
+    id: row.id,
+    provider: row.provider,
+    label: row.label,
+    baseUrl: row.baseUrl,
+    model: row.model,
+    protocol: row.protocol as ProviderProtocol,
+    keyMask: row.keyMask,
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export async function listProviders(userId: string): Promise<ProviderRecord[]> {
+  const db = await getDb();
+  await ensureUser(db, userId);
+  const rows = await db.select().from(userApiKeys).where(eq(userApiKeys.userId, userId));
+  return rows
+    .map(toRecord)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+export async function saveProvider(
+  userId: string,
+  input: ProviderInput,
+): Promise<ProviderRecord> {
+  const db = await getDb();
+  await ensureUser(db, userId);
+
+  const existing = input.id
+    ? (
+        await db
+          .select()
+          .from(userApiKeys)
+          .where(and(eq(userApiKeys.id, input.id), eq(userApiKeys.userId, userId)))
+          .limit(1)
+      )[0]
+    : undefined;
+
+  if (input.id && !existing) throw new Error("プロバイダーが見つかりません");
+
+  let encryptedKey = existing?.encryptedKey;
+  let keyMask = existing?.keyMask;
+  let keyVersion = existing?.keyVersion ?? 1;
+
+  if (input.apiKey) {
+    const encrypted = encryptApiKey(input.apiKey);
+    encryptedKey = encrypted.payload;
+    keyVersion = encrypted.version;
+    keyMask = maskApiKey(input.apiKey);
+  }
+  if (!encryptedKey || !keyMask) throw new Error("API キーは必須です");
+
+  const now = new Date();
+  if (existing) {
+    const [row] = await db
+      .update(userApiKeys)
+      .set({
+        provider: input.provider,
+        label: input.label,
+        baseUrl: input.baseUrl,
+        model: input.model,
+        protocol: input.protocol,
+        encryptedKey,
+        keyMask,
+        keyVersion,
+        updatedAt: now,
+      })
+      .where(and(eq(userApiKeys.id, existing.id), eq(userApiKeys.userId, userId)))
+      .returning();
+    return toRecord(row);
+  }
+
+  try {
+    const [row] = await db
+      .insert(userApiKeys)
+      .values({
+        userId,
+        provider: input.provider,
+        label: input.label,
+        baseUrl: input.baseUrl,
+        model: input.model,
+        protocol: input.protocol,
+        encryptedKey,
+        keyMask,
+        keyVersion,
+      })
+      .returning();
+    return toRecord(row);
+  } catch (e) {
+    const message = (e as Error).message;
+    if (message.includes("user_api_keys_user_label_uq")) {
+      throw new Error(`ラベル「${input.label}」は既に使われています`);
+    }
+    throw e;
+  }
+}
+
+export async function deleteProvider(userId: string, id: string): Promise<boolean> {
+  const db = await getDb();
+  const where = and(eq(userApiKeys.id, id), eq(userApiKeys.userId, userId));
+  const existing = await db.select({ id: userApiKeys.id }).from(userApiKeys).where(where).limit(1);
+  if (existing.length === 0) return false;
+  await db.delete(userApiKeys).where(where);
+  return true;
+}
+
+/** 接続テストなど、復号したキーが必要な場面でのみ使う */
+export async function getProviderWithKey(
+  userId: string,
+  id: string,
+): Promise<ProviderWithKey | null> {
+  const db = await getDb();
+  const row = (
+    await db
+      .select()
+      .from(userApiKeys)
+      .where(and(eq(userApiKeys.id, id), eq(userApiKeys.userId, userId)))
+      .limit(1)
+  )[0];
+  if (!row) return null;
+  return {
+    ...toRecord(row),
+    apiKey: decryptApiKey(row.encryptedKey, row.keyVersion),
+  };
+}
