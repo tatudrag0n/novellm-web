@@ -39,7 +39,7 @@ Novellm を**無料で公開する Web サイト**として開発する。
         │
         ▼
 [Next.js on Cloudflare Workers (OpenNext)]
-  ├─ Auth.js(Google ログイン / 開発用ログイン)
+  ├─ Auth.js + パスキー(WebAuthn)
   ├─ API Route
   │    ├─ BYOK キー復号 → AI プロバイダーへ転送
   │    └─ 作品・話・人物・表現集の CRUD
@@ -67,8 +67,13 @@ Novellm を**無料で公開する Web サイト**として開発する。
 
 ### 認証
 
-Auth.js(Google ログイン)を実装済み。Google の環境変数がない場合は開発用ログインを使う。
-本番では `AUTH_DEV_LOGIN` を削除して Google ログインのみにする。
+Auth.js の Credentials provider(`id: "passkey"`)と `@simplewebauthn` でパスキー認証を実装している。
+
+- 登録: `/api/passkey/register/options` → ブラウザで `navigator.credentials.create` → `/api/passkey/register/verify`
+- ログイン: `/api/passkey/login/options` → `navigator.credentials.get` → `/api/passkey/login/verify`
+- 検証後は使い捨ての `loginToken`(5 分・1 回限り)を発行し、`signIn("passkey", { loginToken })` でセッションを作る
+- 認証情報は `webauthn_credentials`(公開鍵・カウンタ・トランスポート)に保存する
+- パスキーの追加登録・復旧機能は未実装(1 アカウント 1 パスキー)
 
 ---
 

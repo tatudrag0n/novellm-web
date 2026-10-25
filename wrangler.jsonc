@@ -18,6 +18,12 @@
   "observability": {
     "enabled": true
   },
+  "routes": [
+    {
+      "pattern": "novellm.mct-official.com",
+      "custom_domain": true
+    }
+  ],
   "workers_dev": true,
   "preview_urls": false
 }

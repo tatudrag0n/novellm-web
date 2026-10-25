@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
+import { expectedOrigin, rpId } from "@/lib/passkey/server";
 
 export async function GET() {
   const env = {
     authSecret: Boolean(process.env.AUTH_SECRET),
-    googleOAuth: Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET),
-    databaseUrl: Boolean(process.env.DATABASE_URL),
     byokMasterKey: Boolean(process.env.BYOK_MASTER_KEY),
+    passkeyRpId: rpId(),
+    passkeyOrigin: expectedOrigin(),
   };
   try {
     const db = await getDb();

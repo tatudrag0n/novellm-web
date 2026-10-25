@@ -4,7 +4,7 @@ Novellm Web を Cloudflare の無料サブドメイン(`*.workers.dev`)で公開
 
 - ホスティング: Cloudflare Workers(OpenNext)
 - DB: Cloudflare D1(SQLite)
-- 認証: Auth.js(Google ログイン / 開発用ログイン)
+- 認証: Auth.js + パスキー(WebAuthn)
 - AI: BYOK(ユーザー自身の API キー)
 
 ---
@@ -58,17 +58,24 @@ $b = New-Object byte[] 32
 [Convert]::ToBase64String($b) | wrangler secret put AUTH_SECRET
 ```
 
-### 公開前の暫定ログイン(開発用)
+### パスキーの RP ID / オリジン
 
-Google OAuth を設定するまでの間、開発用ログインで入れる。
+パスキーはドメインに紐づく。環境変数を省略した場合の既定値は次のとおり。
+
+| 環境 | RP ID | オリジン |
+|---|---|---|
+| 本番 | `novellm.mct-official.com` | `https://novellm.mct-official.com` |
+| 開発 | `localhost` | `http://localhost:3000` |
+
+別のドメインで公開する場合は Worker の環境変数を設定する。
 
 ```sh
-"true" | wrangler secret put AUTH_DEV_LOGIN
-"<強いパスワード>" | wrangler secret put AUTH_DEV_PASSWORD
+"example.com" | wrangler secret put PASSKEY_RP_ID
+"https://example.com" | wrangler secret put PASSKEY_ORIGIN
 ```
 
-- ログイン: `/signin` でメール `dev@novellm.local` + 設定したパスワード
-- **公開後は Google OAuth を設定し、`AUTH_DEV_LOGIN` を削除すること**
+> `workers.dev` の URL では、本番用 RP ID(`novellm.mct-official.com`)と一致しないため
+> パスキーの登録・ログインはできない。カスタムドメインを使うこと。
 
 ---
 
@@ -97,27 +104,21 @@ https://novellm-web.<アカウント>.workers.dev
 
 ---
 
-## 5. Google OAuth を設定する(公開用)
+## 5. パスキーの使い方
 
-1. https://console.cloud.google.com/apis/credentials で OAuth クライアントを作成
-2. リダイレクト URI:
-   - `https://<URL>/api/auth/callback/google`
-   - カスタムドメインを使う場合はその URL も追加
-3. シークレットを設定:
+1. `https://<ドメイン>/signin` を開く
+2. 「新規登録」タブでメールアドレス(と任意の表示名)を入力
+3. 「パスキーを登録」を押し、端末の生体認証(指紋・顔)または PIN で承認
+4. 登録後は自動でログインし、`/works` に移動する
+5. 次回以降は「ログイン」タブでパスキーを選ぶだけ(メールアドレスは空欄でも可)
 
-```sh
-"<client id>" | wrangler secret put AUTH_GOOGLE_ID
-"<client secret>" | wrangler secret put AUTH_GOOGLE_SECRET
-```
+補足:
 
-4. 開発用ログインを無効化:
-
-```sh
-wrangler secret delete AUTH_DEV_LOGIN
-wrangler secret delete AUTH_DEV_PASSWORD
-```
-
-5. 再デプロイ不要(シークレットは即時反映)
+- パスキーは端末・パスワードマネージャーに保存される。秘密鍵がサーバーに送られることはない
+- 同じメールアドレスでの二重登録はできない(1 アカウント 1 パスキー)
+- 端末を紛失した場合は、そのアカウントにはログインできなくなる
+  (現状パスキーの追加登録・復旧機能はない)
+- パスキー非対応の環境ではログインできない
 
 ---
 
@@ -126,7 +127,9 @@ wrangler secret delete AUTH_DEV_PASSWORD
 Cloudflare ダッシュボード → Workers & Pages → `novellm-web` → Settings → Domains & Routes で
 独自ドメインを追加する。DNS は Cloudflare 管理のゾーンなら自動で設定される。
 
-Google OAuth のリダイレクト URI に `https://<ドメイン>/api/auth/callback/google` を追加すること。
+`wrangler.jsonc` の `routes` に `custom_domain: true` を書いて `wrangler deploy` してもよい。
+
+ドメインを変えたら `PASSKEY_RP_ID` / `PASSKEY_ORIGIN` も合わせて変更する(既存のパスキーは使えなくなる)。
 
 ---
 
@@ -147,7 +150,9 @@ Google OAuth のリダイレクト URI に `https://<ドメイン>/api/auth/call
 | 症状 | 確認 |
 |---|---|
 | `/api/health` が 500 | `wrangler tail` でログ確認 / D1 バインディング |
-| ログインで Configuration エラー | `AUTH_SECRET` / `AUTH_GOOGLE_*` / リダイレクト URI |
+| ログインで Configuration エラー | `AUTH_SECRET` / `PASSKEY_RP_ID` / `PASSKEY_ORIGIN` |
+| パスキー登録で「不正なオリジン」 | アクセスしているドメインと `PASSKEY_ORIGIN` の一致 |
+| パスキー登録で「既に登録されています」 | そのメールアドレスは登録済み。ログインを使う |
 | 保存時に `no such table` | 初回リクエストで `ensureSchema` が走るか確認 |
 | API キーが復号できない | `BYOK_MASTER_KEY` を変更した可能性 |
 | `fetch failed`(AI) | プロバイダーの base URL / キー / ネットワーク |

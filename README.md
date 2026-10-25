@@ -10,7 +10,7 @@ Novellm を**無料で公開する Web サイト**として開発するプロジ
 ## ドキュメント
 
 - [Web アプリ設計](./docs/01-web-app.md) — 機能・アーキテクチャ・公開形態・ロードマップ
-- [デプロイ手順](./docs/02-deploy.md) — Cloudflare Workers + D1 + Google OAuth
+- [デプロイ手順](./docs/02-deploy.md) — Cloudflare Workers + D1 + パスキー
 - [プロバイダープリセット](./config/providers.ts) — OpenCode Go / Sarashina / OpenAI 等の接続定義
 - [AI 単価の参考表](./config/ai-pricing.ts) — ユーザー向けの推定利用料表示用
 
@@ -26,7 +26,7 @@ Novellm を**無料で公開する Web サイト**として開発するプロジ
 - BYOK プロバイダー設定(OpenCode Go / Sarashina / OpenAI / Anthropic / OpenRouter / LM Studio / Ollama)
 - API キーの暗号化保存(AES-256-GCM)
 - AI 校正・設定チェック・本文生成
-- Google ログイン(開発用ログインあり)
+- パスキー(WebAuthn)でログイン
 
 ## 開発
 
@@ -37,8 +37,8 @@ pnpm dev                     # http://localhost:3000
 ```
 
 - ローカル DB は SQLite(`.data/novellm.db`)。本番は Cloudflare D1
-- 開発用ログイン: `dev@novellm.local` / `dev`(`.env.local` の `AUTH_DEV_PASSWORD`)
-- 本番では `AUTH_DEV_LOGIN` を設定しない(開発用ログインが無効になる)
+- ログインはパスキー(WebAuthn)。初回は `/signin` の「新規登録」でメールアドレスとパスキーを登録する
+- ローカルでは `localhost` がパスキーの RP ID になる(`PASSKEY_RP_ID` / `PASSKEY_ORIGIN` で上書き可)
 
 ```sh
 pnpm test        # 暗号化・バリデーション・エクスポート・AI正規化
@@ -60,9 +60,7 @@ wrangler deploy
 必要なシークレット:
 
 - `AUTH_SECRET`
-- `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET`(公開用)
 - `BYOK_MASTER_KEY`
-- 暫定運用: `AUTH_DEV_LOGIN` / `AUTH_DEV_PASSWORD`
 
 ## 次の候補
 

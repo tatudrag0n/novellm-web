@@ -234,3 +234,28 @@ export const expressionUsage = sqliteTable(
   },
   (table) => [index("idx_expression_usage_expr").on(table.expressionId, table.occurredAt)],
 );
+
+export const webauthnCredentials = sqliteTable(
+  "webauthn_credentials",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    publicKey: text("public_key").notNull(),
+    counter: integer("counter").notNull().default(0),
+    transports: text("transports").notNull().default("[]"),
+    createdAt: createdAt(),
+  },
+  (table) => [index("idx_webauthn_user").on(table.userId)],
+);
+
+export const passkeyLoginTokens = sqliteTable("passkey_login_tokens", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+  usedAt: integer("used_at", { mode: "timestamp" }),
+  createdAt: createdAt(),
+});

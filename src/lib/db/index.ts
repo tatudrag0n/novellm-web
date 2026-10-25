@@ -148,6 +148,22 @@ const SCHEMA_STATEMENTS = [
     note text NOT NULL DEFAULT ''
   )`,
   `CREATE INDEX IF NOT EXISTS idx_expression_usage_expr ON expression_usage (expression_id, occurred_at)`,
+  `CREATE TABLE IF NOT EXISTS webauthn_credentials (
+    id text PRIMARY KEY,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    public_key text NOT NULL,
+    counter integer NOT NULL DEFAULT 0,
+    transports text NOT NULL DEFAULT '[]',
+    created_at integer NOT NULL DEFAULT (unixepoch())
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_webauthn_user ON webauthn_credentials (user_id)`,
+  `CREATE TABLE IF NOT EXISTS passkey_login_tokens (
+    token_hash text PRIMARY KEY,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at integer NOT NULL,
+    used_at integer,
+    created_at integer NOT NULL DEFAULT (unixepoch())
+  )`,
 ];
 
 async function ensureSchema(db: AppDb): Promise<void> {
