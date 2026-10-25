@@ -30,7 +30,7 @@ if (process.env.NODE_ENV !== "production" || process.env.AUTH_DEV_LOGIN === "tru
         const db = await getDb();
         const [row] = await db
           .insert(users)
-          .values({ email, name: email.split("@")[0] })
+          .values({ id: crypto.randomUUID(), email, name: email.split("@")[0] })
           .onConflictDoUpdate({ target: users.email, set: { name: email.split("@")[0] } })
           .returning();
         return { id: row.id, email: row.email, name: row.name };
@@ -51,7 +51,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const db = await getDb();
         const [row] = await db
           .insert(users)
-          .values({ email: user.email, name: user.name ?? null })
+          .values({ id: crypto.randomUUID(), email: user.email, name: user.name ?? null })
           .onConflictDoUpdate({ target: users.email, set: { name: user.name ?? null } })
           .returning();
         token.uid = row.id;

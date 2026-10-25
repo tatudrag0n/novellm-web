@@ -11,7 +11,7 @@ export async function GET() {
   };
   try {
     const db = await getDb();
-    await db.execute(sql`SELECT 1`);
+    await db.run(sql`SELECT 1`);
     return NextResponse.json({ ok: true, env, db: "ok" });
   } catch (e) {
     return NextResponse.json(

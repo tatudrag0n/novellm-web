@@ -60,7 +60,7 @@ export async function saveProvider(
   let keyVersion = existing?.keyVersion ?? 1;
 
   if (input.apiKey) {
-    const encrypted = encryptApiKey(input.apiKey);
+    const encrypted = await encryptApiKey(input.apiKey);
     encryptedKey = encrypted.payload;
     keyVersion = encrypted.version;
     keyMask = maskApiKey(input.apiKey);
@@ -91,6 +91,7 @@ export async function saveProvider(
     const [row] = await db
       .insert(userApiKeys)
       .values({
+        id: crypto.randomUUID(),
         userId,
         provider: input.provider,
         label: input.label,
@@ -137,7 +138,7 @@ export async function getProviderWithKey(
   if (!row) return null;
   return {
     ...toRecord(row),
-    apiKey: decryptApiKey(row.encryptedKey, row.keyVersion),
+    apiKey: await decryptApiKey(row.encryptedKey, row.keyVersion),
   };
 }
 
@@ -169,6 +170,6 @@ export async function getDefaultProviderWithKey(
   if (!row) return null;
   return {
     ...toRecord(row),
-    apiKey: decryptApiKey(row.encryptedKey, row.keyVersion),
+    apiKey: await decryptApiKey(row.encryptedKey, row.keyVersion),
   };
 }

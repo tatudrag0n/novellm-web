@@ -1,4 +1,8 @@
+nodeLinker: hoisted
+
 allowBuilds:
   sharp: false
   unrs-resolver: false
   esbuild: true
+  workerd: true
+  better-sqlite3: true

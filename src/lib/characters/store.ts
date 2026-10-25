@@ -79,6 +79,7 @@ export async function createCharacter(
   const [row] = await db
     .insert(characters)
     .values({
+      id: crypto.randomUUID(),
       workId,
       name: input.name.trim(),
       kana: input.kana?.trim() ?? "",

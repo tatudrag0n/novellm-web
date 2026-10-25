@@ -1,28 +1,38 @@
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-
 /**
  * BYOK API キーの暗号化。
- * AES-256-GCM のエンベロープ暗号化(現段階は単一のマスターキー)。
+ * Web Crypto (AES-GCM) を使い、Node / Cloudflare Workers の両方で動作させる。
  *
  * - BYOK_MASTER_KEY: 32 バイトの鍵を base64 で指定する
- * - 本番では KMS のデータキーに置き換える(key_version で移行できるようにしてある)
+ * - payload は `iv.ciphertext(認証タグ込み)` の base64 連結
  */
 
-const ALGORITHM = "aes-256-gcm";
+const KEY_VERSION = 1;
 const IV_BYTES = 12;
-const CURRENT_KEY_VERSION = 1;
 
 /** 開発用フォールバック。本番では必ず BYOK_MASTER_KEY を設定する */
-const DEV_MASTER_KEY = Buffer.from("novellm-dev-master-key-32bytes!!", "utf8");
+const DEV_MASTER_KEY = new TextEncoder().encode("novellm-dev-master-key-32bytes!!");
 
-function masterKey(): Buffer {
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary);
+}
+
+function base64ToBytes(value: string): Uint8Array {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+function masterKeyBytes(): Uint8Array {
   const raw = process.env.BYOK_MASTER_KEY;
   if (raw) {
-    const buf = Buffer.from(raw, "base64");
-    if (buf.length !== 32) {
+    const bytes = base64ToBytes(raw);
+    if (bytes.length !== 32) {
       throw new Error("BYOK_MASTER_KEY は 32 バイトの base64 で指定してください");
     }
-    return buf;
+    return bytes;
   }
   if (process.env.NODE_ENV === "production") {
     throw new Error("本番では BYOK_MASTER_KEY が必須です");
@@ -30,38 +40,55 @@ function masterKey(): Buffer {
   return DEV_MASTER_KEY;
 }
 
+async function importMasterKey(): Promise<CryptoKey> {
+  return crypto.subtle.importKey(
+    "raw",
+    masterKeyBytes() as BufferSource,
+    { name: "AES-GCM" },
+    false,
+    ["encrypt", "decrypt"],
+  );
+}
+
 export interface EncryptedKey {
-  /** `iv.tag.ciphertext` の base64 連結 */
   payload: string;
   version: number;
 }
 
-export function encryptApiKey(plaintext: string): EncryptedKey {
+export async function encryptApiKey(plaintext: string): Promise<EncryptedKey> {
   if (plaintext === "") throw new Error("API キーが空です");
-  const iv = randomBytes(IV_BYTES);
-  const cipher = createCipheriv(ALGORITHM, masterKey(), iv);
-  const ciphertext = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
-  const tag = cipher.getAuthTag();
+  const key = await importMasterKey();
+  const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv: iv as BufferSource },
+    key,
+    new TextEncoder().encode(plaintext) as BufferSource,
+  );
   return {
-    payload: [iv, tag, ciphertext].map((b) => b.toString("base64")).join("."),
-    version: CURRENT_KEY_VERSION,
+    payload: `${bytesToBase64(iv)}.${bytesToBase64(new Uint8Array(ciphertext))}`,
+    version: KEY_VERSION,
   };
 }
 
-export function decryptApiKey(payload: string, version: number = CURRENT_KEY_VERSION): string {
-  if (version !== CURRENT_KEY_VERSION) {
+export async function decryptApiKey(
+  payload: string,
+  version: number = KEY_VERSION,
+): Promise<string> {
+  if (version !== KEY_VERSION) {
     throw new Error(`未対応のキーバージョンです: ${version}`);
   }
   const parts = payload.split(".");
-  if (parts.length !== 3) throw new Error("暗号化キーの形式が不正です");
-  const [ivB64, tagB64, dataB64] = parts;
-  const iv = Buffer.from(ivB64, "base64");
-  const tag = Buffer.from(tagB64, "base64");
-  const data = Buffer.from(dataB64, "base64");
-  const decipher = createDecipheriv(ALGORITHM, masterKey(), iv);
-  decipher.setAuthTag(tag);
+  if (parts.length !== 2) throw new Error("暗号化キーの形式が不正です");
+  const iv = base64ToBytes(parts[0]);
+  const data = base64ToBytes(parts[1]);
+  const key = await importMasterKey();
   try {
-    return Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
+    const plaintext = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: iv as BufferSource },
+      key,
+      data as BufferSource,
+    );
+    return new TextDecoder().decode(plaintext);
   } catch {
     throw new Error("API キーの復号に失敗しました(鍵の不一致または改ざん)");
   }

@@ -74,6 +74,7 @@ export async function createTerm(
   const [row] = await db
     .insert(worldTerms)
     .values({
+      id: crypto.randomUUID(),
       workId,
       term: input.term.trim(),
       reading: input.reading?.trim() ?? "",
@@ -158,6 +159,7 @@ export async function createTimelinePoint(
   const [row] = await db
     .insert(timelinePoints)
     .values({
+      id: crypto.randomUUID(),
       workId,
       title: input.title.trim(),
       dateLabel: input.dateLabel?.trim() ?? "",

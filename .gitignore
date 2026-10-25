@@ -34,8 +34,13 @@ yarn-error.log*
 .env*
 !.env.example
 
-# local data (PGlite)
+# local data (SQLite)
 /.data/
+
+# Cloudflare
+/.open-next/
+/.wrangler/
+.deploy-dev-password.txt
 
 # vercel
 .vercel

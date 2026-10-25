@@ -1,7 +1,5 @@
-import { randomUUID } from "node:crypto";
-
 /** プロセス内で安定したセッション ID(OpenCode Go のルーティング用) */
-const OPENCODE_SESSION_ID = randomUUID();
+const OPENCODE_SESSION_ID = crypto.randomUUID();
 
 export function isOpenCodeGo(baseUrl: string): boolean {
   try {

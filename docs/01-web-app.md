@@ -22,7 +22,7 @@ Novellm を**無料で公開する Web サイト**として開発する。
 | API キーの暗号化保存 | **実装済み** |
 | 接続テスト | **実装済み** |
 | AI 校正・生成 | 未実装 |
-| アカウント / クラウド保存 | 未定(§4) |
+| アカウント / クラウド保存 | 実装済み(Auth.js + Cloudflare D1) |
 
 - 作品数・履歴回数の制限は設けない(無料公開のため)
 - 無料版でも BYOK なら AI を使える
@@ -34,51 +34,48 @@ Novellm を**無料で公開する Web サイト**として開発する。
 ```
 [Browser]
   ├─ エディタ (React + Tiptap)
-  ├─ IndexedDB(作品・履歴)
-  └─ File System Access API(ファイル保存)
+  ├─ AI パネル(校正・設定チェック・生成)
+  └─ 作品・人物・世界観・表現集の UI
         │
         ▼
-[Next.js on Vercel]
-  ├─ Auth.js(未実装)
+[Next.js on Cloudflare Workers (OpenNext)]
+  ├─ Auth.js(Google ログイン / 開発用ログイン)
   ├─ API Route
   │    ├─ BYOK キー復号 → AI プロバイダーへ転送
-  │    └─ 作品 CRUD(アカウントありの場合)
+  │    └─ 作品・話・人物・表現集の CRUD
   └─ 管理画面
         │
         ▼
-[PostgreSQL / PGlite]  [KMS/Secrets]
+[Cloudflare D1 (SQLite)]  [Worker Secrets]
 ```
 
-- ローカル開発は PGlite(`.data/pglite`)。本番は `DATABASE_URL`(Neon)に切替
-- API キーは AES-256-GCM で暗号化して保存し、画面にはマスク表示のみ
+- ローカル開発は better-sqlite3(`.data/novellm.db`)。本番は D1 バインディング `DB`
+- API キーは AES-GCM で暗号化して保存し、画面にはマスク表示のみ
 - AI 呼び出しはサーバー経由(CORS・キー露出の回避)
 
 ---
 
 ## 3. 実装済みの範囲
 
-- `src/lib/crypto/key-vault.ts` — キー暗号化(エンベロープ暗号化・バージョン付き)
+- `src/lib/crypto/key-vault.ts` — キー暗号化(Web Crypto AES-GCM・バージョン付き)
 - `src/lib/byok/` — プロバイダー定義・バリデーション・接続テスト・保存
 - `src/app/settings/ai` — プロバイダー設定 UI
 - `src/app/api/byok/*` — 一覧・保存・削除・接続テスト
-- `src/lib/db/` — Drizzle スキーマと PGlite/Neon 接続
+- `src/lib/db/` — Drizzle スキーマと D1 / better-sqlite3 接続
+- `src/lib/works` / `characters` / `world` / `expressions` — 各機能のデータ層
+- `src/lib/ai/` — 校正・設定チェック・生成
 
-### 認証の暫定措置
+### 認証
 
-現在は固定の開発ユーザー(`src/lib/auth.ts`)。公開時は Auth.js(Google / メールリンク)に置き換える。
+Auth.js(Google ログイン)を実装済み。Google の環境変数がない場合は開発用ログインを使う。
+本番では `AUTH_DEV_LOGIN` を削除して Google ログインのみにする。
 
 ---
 
-## 4. 公開形態の選択肢
+## 4. 公開形態(決定)
 
-| 案 | 内容 | 長所 | 短所 |
-|---|---|---|---|
-| A. ローカル完結 | ログインなし。作品は IndexedDB + ファイル保存。API キーはブラウザ内で暗号化 | サーバーDB不要・プライバシー重視・運用が軽い | 端末を変えると作品・キーが引き継げない |
-| B. アカウントあり | Auth.js + クラウド保存。キーはサーバーで暗号化 | 端末間で同期できる | DB・認証・運用が必要 |
-| C. ハイブリッド | ログインなしでローカル利用、希望者はログインしてクラウド保存 | 間口が広い | 実装が増える |
-
-現状の実装(BYOK キーのサーバー暗号化)は B/C を前提にしている。
-A にする場合は、キー保存をブラウザ側(Web Crypto)に移す。
+**B. アカウントあり** を採用した。Auth.js + Cloudflare D1 で作品・設定をクラウド保存する。
+無料公開・収益化なし。API キーはサーバーで暗号化して保存する。
 
 ---
 

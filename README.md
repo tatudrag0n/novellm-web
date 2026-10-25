@@ -5,12 +5,12 @@ Novellm を**無料で公開する Web サイト**として開発するプロジ
 
 - **収益化はしない**(プラン・課金・Stripe は対象外)
 - **AI は BYOK**(ユーザー自身の API キー)。運営は AI 原価を負担しない
-- 技術: Next.js 16 + Tailwind + Drizzle + PGlite/PostgreSQL + Auth.js + Vercel
+- 技術: Next.js 16 + Tailwind + Drizzle + Cloudflare D1 + Auth.js + Cloudflare Workers(OpenNext)
 
 ## ドキュメント
 
 - [Web アプリ設計](./docs/01-web-app.md) — 機能・アーキテクチャ・公開形態・ロードマップ
-- [デプロイ手順](./docs/02-deploy.md) — Vercel + Neon + Google OAuth
+- [デプロイ手順](./docs/02-deploy.md) — Cloudflare Workers + D1 + Google OAuth
 - [プロバイダープリセット](./config/providers.ts) — OpenCode Go / Sarashina / OpenAI 等の接続定義
 - [AI 単価の参考表](./config/ai-pricing.ts) — ユーザー向けの推定利用料表示用
 
@@ -36,7 +36,7 @@ cp .env.example .env.local   # AUTH_SECRET / BYOK_MASTER_KEY を設定
 pnpm dev                     # http://localhost:3000
 ```
 
-- ローカル DB は PGlite(`.data/pglite`)。`DATABASE_URL` を設定すると Neon を使う
+- ローカル DB は SQLite(`.data/novellm.db`)。本番は Cloudflare D1
 - 開発用ログイン: `dev@novellm.local` / `dev`(`.env.local` の `AUTH_DEV_PASSWORD`)
 - 本番では `AUTH_DEV_LOGIN` を設定しない(開発用ログインが無効になる)
 
@@ -50,15 +50,19 @@ pnpm build
 ## デプロイ
 
 [デプロイ手順](./docs/02-deploy.md) を参照。
-Vercel + Neon + Google OAuth で公開できる。
+Cloudflare Workers + D1 で公開できる(無料の `*.workers.dev` サブドメイン)。
 
-必要な環境変数:
+```sh
+pnpm build:worker
+wrangler deploy
+```
+
+必要なシークレット:
 
 - `AUTH_SECRET`
-- `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET`
-- `DATABASE_URL`
+- `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET`(公開用)
 - `BYOK_MASTER_KEY`
-- `AUTH_URL`(カスタムドメイン時)
+- 暫定運用: `AUTH_DEV_LOGIN` / `AUTH_DEV_PASSWORD`
 
 ## 次の候補
 

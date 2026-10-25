@@ -66,7 +66,7 @@ export async function createWork(
   const db = await getDb();
   const [row] = await db
     .insert(works)
-    .values({ userId, title: input.title.trim(), author: input.author?.trim() ?? "" })
+    .values({ id: crypto.randomUUID(), userId, title: input.title.trim(), author: input.author?.trim() ?? "" })
     .returning();
   return toWork(row);
 }
@@ -140,6 +140,7 @@ export async function createUnit(
   const [row] = await db
     .insert(units)
     .values({
+      id: crypto.randomUUID(),
       workId,
       parentId,
       kind: input.kind,
@@ -246,6 +247,7 @@ export async function saveDoc(
   const contentChanged = !last || last.charCount !== charCount;
   if (reason !== "auto" || (intervalOk && contentChanged)) {
     await db.insert(docRevisions).values({
+      id: crypto.randomUUID(),
       unitId,
       docJson,
       plainText,
@@ -305,6 +307,7 @@ export async function restoreRevision(
   )[0];
   if (current) {
     await db.insert(docRevisions).values({
+      id: crypto.randomUUID(),
       unitId,
       docJson: current.docJson,
       plainText: current.plainText,

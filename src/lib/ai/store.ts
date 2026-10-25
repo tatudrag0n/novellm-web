@@ -50,6 +50,7 @@ export async function insertFindings(
     .insert(aiFindings)
     .values(
       findings.map((f) => ({
+        id: crypto.randomUUID(),
         userId,
         unitId,
         mode,

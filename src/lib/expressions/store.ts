@@ -160,6 +160,7 @@ export async function createExpression(
   const [row] = await db
     .insert(expressions)
     .values({
+      id: crypto.randomUUID(),
       workId,
       text: input.text.trim(),
       type: input.type,
@@ -232,5 +233,10 @@ export async function recordUsage(
   if (!unit || unit.workId !== workId) {
     throw new Error("同じ作品の話を指定してください");
   }
-  await db.insert(expressionUsage).values({ expressionId, unitId, note: note.trim() });
+  await db.insert(expressionUsage).values({
+    id: crypto.randomUUID(),
+    expressionId,
+    unitId,
+    note: note.trim(),
+  });
 }
