@@ -7,6 +7,7 @@ Novellm を Web サービスとして公開するためのプロジェクト。
 
 - [収益化設計(BYOK 版)](./docs/01-monetization.md) — プラン・キー管理・データモデル・法務・ロードマップ
 - [プラン設定](./config/plans.ts) — 実装用のプラン定義(単一の真実の源)
+- [プロバイダープリセット](./config/providers.ts) — OpenCode Go / Sarashina / OpenAI 等の接続定義
 - [AI 単価の参考表](./config/ai-pricing.ts) — ユーザー向けの推定利用料表示用
 
 ## 方針

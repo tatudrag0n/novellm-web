@@ -36,13 +36,24 @@ Novellm を Web サービスとして公開し、無料版 + 4 段階の有料�
 
 | 用途 | 対応プロバイダー(例) | 備考 |
 |---|---|---|
-| テキスト | Sarashina / OpenAI / Anthropic / Google Gemini / OpenRouter / LM Studio / Ollama | OpenAI 互換 API を基本にする |
+| テキスト | **OpenCode Go** / Sarashina / OpenAI / Anthropic / Google Gemini / OpenRouter / LM Studio / Ollama | OpenAI 互換 API を基本にする |
 | 画像 | OpenAI Images / FLUX(BFL) / Stability AI | プロバイダーごとにアダプターを用意 |
 | 音楽 | ElevenLabs 等 | 必要に応じて追加 |
 
+**OpenCode Go**(`https://opencode.ai/zen/go/v1`)は 3 つのプロトコルが混在する点に注意。
+
+| プロトコル | パス | モデル例 |
+|---|---|---|
+| OpenAI Chat Completions | `/chat/completions` | `deepseek-v4.1-flash`, `kimi-k3`, `glm-5.3`, `mimo-v2.5-pro` |
+| Anthropic Messages | `/messages` | `claude-haiku-5-5`, `minimax-m3`, `qwen3.8-max` |
+| OpenAI Responses | `/responses` | `gpt-6-luna`, `grok-4.7` |
+
+- 初期実装は **OpenAI Chat Completions のモデルだけ**対応し、Anthropic / Responses は後続で追加する
+- モデル一覧は `GET https://opencode.ai/zen/go/v1/models` から取得できる
+- 認証は `Authorization: Bearer <API_KEY>`(OpenCode Go のコンソールで発行)
 - デスクトップ版と同じ「OpenAI 互換 provider」の考え方を Web にも移植する
 - ユーザーは設定画面で「プロバイダー / base URL / モデル / API キー」を登録する
-- 接続テスト・モデル一覧取得・プリセット(Sarashina / OpenAI / OpenRouter 等)を用意する
+- 接続テスト・モデル一覧取得・プリセット(OpenCode Go / Sarashina / OpenAI / Anthropic / OpenRouter 等)を用意する
 
 ### 2.2 キーの保管(常に暗号化保存)
 
