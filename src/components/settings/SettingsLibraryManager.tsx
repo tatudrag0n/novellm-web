@@ -23,6 +23,42 @@ function charCount(text: string): number {
   return text.replace(/\s/g, "").length;
 }
 
+function keyOf(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+/** 分割解析の結果を重複なく統合する */
+function mergePlan(target: DistributionPlan, add: DistributionPlan): void {
+  const seenCharacters = new Set(target.characters.map((c) => keyOf(c.name)));
+  for (const c of add.characters) {
+    const k = keyOf(c.name);
+    if (seenCharacters.has(k)) continue;
+    seenCharacters.add(k);
+    target.characters.push(c);
+  }
+  const seenTerms = new Set(target.worldTerms.map((t) => keyOf(t.term)));
+  for (const t of add.worldTerms) {
+    const k = keyOf(t.term);
+    if (seenTerms.has(k)) continue;
+    seenTerms.add(k);
+    target.worldTerms.push(t);
+  }
+  const seenTimeline = new Set(target.timeline.map((t) => keyOf(t.title)));
+  for (const t of add.timeline) {
+    const k = keyOf(t.title);
+    if (seenTimeline.has(k)) continue;
+    seenTimeline.add(k);
+    target.timeline.push(t);
+  }
+  const seenExpressions = new Set(target.expressions.map((e) => keyOf(e.text)));
+  for (const e of add.expressions) {
+    const k = keyOf(e.text);
+    if (seenExpressions.has(k)) continue;
+    seenExpressions.add(k);
+    target.expressions.push(e);
+  }
+}
+
 export function SettingsLibraryManager({
   workId,
   initialDocuments,
@@ -45,8 +81,9 @@ export function SettingsLibraryManager({
   const [planMeta, setPlanMeta] = useState<{
     provider: string;
     model: string;
-    truncated: boolean;
+    chunks: number;
   } | null>(null);
+  const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
   const [applied, setApplied] = useState<DistributionCounts | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [startedAt, setStartedAt] = useState<number | null>(null);
@@ -178,16 +215,12 @@ export function SettingsLibraryManager({
     const controller = new AbortController();
     abortRef.current = controller;
     cancelledRef.current = false;
-    setStartedAt(Date.now());
-    setElapsed(0);
-    const timer = setTimeout(() => controller.abort(), 180_000);
+    const timer = setTimeout(() => controller.abort(), 150_000);
     try {
       return await fetch(url, { ...init, signal: controller.signal });
     } finally {
       clearTimeout(timer);
       abortRef.current = null;
-      setStartedAt(null);
-      setElapsed(0);
     }
   };
 
@@ -208,36 +241,70 @@ export function SettingsLibraryManager({
     setPlan(null);
     setPlanMeta(null);
     setApplied(null);
+    setStartedAt(Date.now());
+    setElapsed(0);
+    setProgress({ current: 1, total: 1 });
+
+    // 1 回の呼び出しが長くなりすぎないよう分割して解析する
+    const CHUNK = 3000;
+    const merged: DistributionPlan = {
+      characters: [],
+      worldTerms: [],
+      timeline: [],
+      expressions: [],
+    };
+    let offset = 0;
+    let chunkIndex = 0;
+    let meta: { provider: string; model: string; chunks: number } | null = null;
+
     try {
-      const res = await requestWithTimeout("/api/ai/distribute", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ workId, documentId, providerId: providerId || undefined }),
-      });
-      const data = (await res.json()) as {
-        plan?: DistributionPlan;
-        provider?: string;
-        model?: string;
-        truncated?: boolean;
-        error?: string;
-      };
-      if (!res.ok || !data.plan) throw new Error(data.error ?? "振り分けに失敗しました");
-      setPlan(data.plan);
-      setPlanMeta({
-        provider: data.provider ?? "",
-        model: data.model ?? "",
-        truncated: data.truncated ?? false,
-      });
+      for (;;) {
+        chunkIndex += 1;
+        setProgress({ current: chunkIndex, total: Math.max(chunkIndex, 1) });
+        const res = await requestWithTimeout("/api/ai/distribute", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            workId,
+            documentId,
+            providerId: providerId || undefined,
+            offset,
+            chunkSize: CHUNK,
+          }),
+        });
+        const data = (await res.json()) as {
+          plan?: DistributionPlan;
+          provider?: string;
+          model?: string;
+          hasMore?: boolean;
+          nextOffset?: number;
+          totalChars?: number;
+          error?: string;
+        };
+        if (!res.ok || !data.plan) throw new Error(data.error ?? "振り分けに失敗しました");
+        mergePlan(merged, data.plan);
+        const total = Math.max(1, Math.ceil((data.totalChars ?? form.body.length) / CHUNK));
+        setProgress({ current: chunkIndex, total });
+        meta = { provider: data.provider ?? "", model: data.model ?? "", chunks: chunkIndex };
+        if (!data.hasMore || data.nextOffset === undefined) break;
+        offset = data.nextOffset;
+      }
+      setPlan(merged);
+      setPlanMeta(meta);
     } catch (e) {
       if ((e as Error).name === "AbortError") {
         setError(
           cancelledRef.current
             ? "中止しました"
-            : "AI の応答がタイムアウトしました(180秒)",
+            : "AI の応答がタイムアウトしました(150秒)",
         );
       } else {
         setError((e as Error).message);
       }
+    } finally {
+      setStartedAt(null);
+      setElapsed(0);
+      setProgress(null);
     }
   };
 
@@ -453,7 +520,11 @@ export function SettingsLibraryManager({
                   disabled={busy || startedAt !== null || form.body.trim() === ""}
                   className="rounded-md bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
                 >
-                  {startedAt !== null ? "解析中…" : "この資料を振り分ける"}
+                  {startedAt !== null
+                    ? progress
+                      ? `解析中… ${progress.current}/${progress.total}`
+                      : "解析中…"
+                    : "この資料を振り分ける"}
                 </button>
                 {startedAt !== null && (
                   <>
@@ -479,7 +550,7 @@ export function SettingsLibraryManager({
               {planMeta && plan && (
                 <p className="mt-2 text-[10px] text-neutral-500">
                   {planMeta.provider} / {planMeta.model}
-                  {planMeta.truncated && "(長いため先頭 30,000 字のみ解析)"}
+                  {planMeta.chunks > 1 && `(${planMeta.chunks} 回に分けて解析)`}
                 </p>
               )}
 

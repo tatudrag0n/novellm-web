@@ -29,6 +29,7 @@ export async function runGenerate(userId: string, input: GenerateInput): Promise
     system: GENERATE_SYSTEM,
     user: generateUser(context, input.instruction.trim()),
     maxTokens: 8000,
+    reasoningEffort: "low",
   });
   return { text: result.text.trim(), provider: provider.label, model: provider.model };
 }

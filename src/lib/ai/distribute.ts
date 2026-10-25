@@ -247,6 +247,10 @@ export interface PlanDistributionInput {
   workId: string;
   documentId: string;
   providerId?: string;
+  /** 分割処理の開始位置(文字) */
+  offset?: number;
+  /** 1 回あたりの文字数 */
+  chunkSize?: number;
 }
 
 export interface PlanDistributionResult {
@@ -254,10 +258,16 @@ export interface PlanDistributionResult {
   provider: string;
   model: string;
   documentTitle: string;
+  offset: number;
+  nextOffset: number;
+  hasMore: boolean;
+  totalChars: number;
   truncated: boolean;
 }
 
-const MAX_INPUT = 30_000;
+/** 1 回の AI 呼び出しで扱う文字数。長い資料は分割して送る */
+const DEFAULT_CHUNK = 3000;
+const MAX_CHUNK = 8000;
 
 export async function planDistribution(
   userId: string,
@@ -273,22 +283,32 @@ export async function planDistribution(
   const body = document.body.trim();
   if (body === "") throw new Error("設定資料の本文が空です");
 
+  const offset = Math.max(0, Math.min(input.offset ?? 0, body.length));
+  const chunkSize = Math.min(MAX_CHUNK, Math.max(1000, input.chunkSize ?? DEFAULT_CHUNK));
+  const text = body.slice(offset, offset + chunkSize).trim();
+  if (text === "") throw new Error("対象の本文がありません");
+
   const db = await getDb();
   const keys = await existingKeys(db, input.workId);
-  const text = body.slice(0, MAX_INPUT);
   const result = await callTextProvider({
     provider,
     system: DISTRIBUTE_SYSTEM,
     user: distributeUser(existingSummary(keys), text),
     maxTokens: 16000,
+    reasoningEffort: "low",
   });
   const plan = normalizeDistribution(extractJson(result.text));
+  const nextOffset = Math.min(offset + chunkSize, body.length);
   return {
     plan,
     provider: provider.label,
     model: provider.model,
     documentTitle: document.title,
-    truncated: body.length > MAX_INPUT,
+    offset,
+    nextOffset,
+    hasMore: nextOffset < body.length,
+    totalChars: body.length,
+    truncated: false,
   };
 }
 

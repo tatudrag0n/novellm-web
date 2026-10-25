@@ -6,6 +6,11 @@ export interface TextCallRequest {
   system: string;
   user: string;
   maxTokens?: number;
+  /**
+   * 推論モデルの思考量。校正・分類のような用途では "low" にして
+   * 応答時間とトークン消費を抑える。未対応のプロバイダーでは無視される。
+   */
+  reasoningEffort?: "low" | "medium" | "high";
 }
 
 export interface TextCallResult {
@@ -147,17 +152,22 @@ export async function callTextProvider(
         if (attemptTokens) {
           body[tokenParam(base, req.provider.model)] = attemptTokens;
         }
+        if (req.reasoningEffort) {
+          body.reasoning_effort = req.reasoningEffort;
+        }
         res = await fetch(`${base}/chat/completions`, {
           method: "POST",
           headers: providerHeaders(base, req.provider.apiKey),
           body: JSON.stringify(body),
           signal: controller.signal,
         });
-        // 推論モデルは max_tokens を受け付けず max_completion_tokens を要求することがある
+        // 推論モデルは max_tokens を受け付けず max_completion_tokens を要求することがある。
+        // reasoning_effort 非対応のプロバイダーもあるため、400 の内容に応じて外して再試行する。
         if (res.status === 400) {
           const raw = await res.clone().text().catch(() => "");
+          const retryBody = { ...body };
+          let changed = false;
           if (/max_tokens|max_completion_tokens/i.test(raw)) {
-            const retryBody = { ...body };
             delete retryBody.max_tokens;
             delete retryBody.max_completion_tokens;
             retryBody[
@@ -165,7 +175,14 @@ export async function callTextProvider(
                 ? "max_completion_tokens"
                 : "max_tokens"
             ] = attemptTokens;
-            console.log("[ai] retry with alternate token param");
+            changed = true;
+          }
+          if (/reasoning_effort/i.test(raw) && retryBody.reasoning_effort) {
+            delete retryBody.reasoning_effort;
+            changed = true;
+          }
+          if (changed) {
+            console.log("[ai] retry without unsupported parameter");
             res = await fetch(`${base}/chat/completions`, {
               method: "POST",
               headers: providerHeaders(base, req.provider.apiKey),

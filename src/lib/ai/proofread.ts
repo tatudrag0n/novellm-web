@@ -67,6 +67,7 @@ export async function runProofread(
     system: PROOFREAD_SYSTEM,
     user: proofreadUser(text),
     maxTokens: 16000,
+    reasoningEffort: "low",
   });
   const parsed = extractJson(result.text) as { findings?: unknown };
   const findings = normalizeFindings(parsed.findings, sourceText);

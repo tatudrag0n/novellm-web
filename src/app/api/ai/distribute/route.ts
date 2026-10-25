@@ -7,6 +7,8 @@ const Schema = z.object({
   workId: z.uuid(),
   documentId: z.uuid(),
   providerId: z.uuid().optional(),
+  offset: z.number().int().min(0).optional(),
+  chunkSize: z.number().int().min(1000).max(8000).optional(),
 });
 
 export async function POST(request: Request) {

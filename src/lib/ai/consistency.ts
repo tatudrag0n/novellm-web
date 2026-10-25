@@ -95,6 +95,7 @@ export async function runConsistency(
     system: CONSISTENCY_SYSTEM,
     user: consistencyUser(formatCharacters(characters), text.slice(0, 30_000)),
     maxTokens: 16000,
+    reasoningEffort: "low",
   });
   const parsed = extractJson(result.text) as { findings?: unknown };
   const findings = normalizeConsistencyFindings(parsed.findings, text);
