@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import { findInDoc, replaceInDoc } from "@/lib/editor/search";
 import type { AiFindingRow } from "@/lib/ai/store";
@@ -38,6 +38,50 @@ export function AiPanel({
   const [genInstruction, setGenInstruction] = useState("");
   const [genResult, setGenResult] = useState<string | null>(null);
   const [genLoading, setGenLoading] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const cancelledRef = useRef(false);
+
+  useEffect(() => {
+    if (startedAt === null) return;
+    const id = setInterval(() => {
+      setElapsed(Math.floor((Date.now() - startedAt) / 1000));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [startedAt]);
+
+  /** 150 秒で打ち切る。中止ボタンでも abort できる */
+  const requestWithTimeout = async (url: string, init: RequestInit): Promise<Response> => {
+    const controller = new AbortController();
+    abortRef.current = controller;
+    cancelledRef.current = false;
+    setStartedAt(Date.now());
+    setElapsed(0);
+    const timer = setTimeout(() => controller.abort(), 150_000);
+    try {
+      return await fetch(url, { ...init, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+      abortRef.current = null;
+      setStartedAt(null);
+      setElapsed(0);
+    }
+  };
+
+  const cancel = (): void => {
+    cancelledRef.current = true;
+    abortRef.current?.abort();
+  };
+
+  const abortMessage = (e: unknown): string => {
+    if ((e as Error).name === "AbortError") {
+      return cancelledRef.current
+        ? "中止しました"
+        : "AI の応答がタイムアウトしました(150秒)";
+    }
+    return (e as Error).message;
+  };
 
   useEffect(() => {
     void (async () => {
@@ -86,7 +130,7 @@ export function AiPanel({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/ai/proofread", {
+      const res = await requestWithTimeout("/api/ai/proofread", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -100,7 +144,7 @@ export function AiPanel({
       if (!res.ok) throw new Error(data.error ?? "校正に失敗しました");
       await refreshFindings();
     } catch (e) {
-      setError((e as Error).message);
+      setError(abortMessage(e));
     } finally {
       setLoading(false);
     }
@@ -111,7 +155,7 @@ export function AiPanel({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/ai/consistency", {
+      const res = await requestWithTimeout("/api/ai/consistency", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ unitId, providerId: providerId || undefined }),
@@ -120,7 +164,7 @@ export function AiPanel({
       if (!res.ok) throw new Error(data.error ?? "設定チェックに失敗しました");
       await refreshFindings();
     } catch (e) {
-      setError((e as Error).message);
+      setError(abortMessage(e));
     } finally {
       setLoading(false);
     }
@@ -166,7 +210,7 @@ export function AiPanel({
     setError(null);
     setGenResult(null);
     try {
-      const res = await fetch("/api/ai/generate", {
+      const res = await requestWithTimeout("/api/ai/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -179,7 +223,7 @@ export function AiPanel({
       if (!res.ok || !data.text) throw new Error(data.error ?? "生成に失敗しました");
       setGenResult(data.text);
     } catch (e) {
-      setError((e as Error).message);
+      setError(abortMessage(e));
     } finally {
       setGenLoading(false);
     }
@@ -263,6 +307,20 @@ export function AiPanel({
         <p className="border-b border-red-900/40 bg-red-950/20 px-3 py-1.5 text-[11px] text-red-400">
           {error}
         </p>
+      )}
+
+      {(loading || genLoading) && (
+        <div className="flex items-center gap-2 border-b border-neutral-800 bg-neutral-900/40 px-3 py-1.5 text-[10px] text-neutral-500">
+          <span className="tabular-nums">{elapsed} 秒経過</span>
+          <span className="text-neutral-600">AI の応答を待っています…</span>
+          <button
+            type="button"
+            onClick={cancel}
+            className="ml-auto rounded bg-neutral-800 px-2 py-0.5 text-neutral-300 transition-colors hover:bg-neutral-700"
+          >
+            中止
+          </button>
+        </div>
       )}
 
       {tab === "generate" ? (

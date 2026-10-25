@@ -64,6 +64,10 @@ export async function callTextProvider(
   timeoutMs = 120_000,
 ): Promise<TextCallResult> {
   const base = req.provider.baseUrl.replace(/\/+$/, "");
+  const startedAt = Date.now();
+  console.log(
+    `[ai] start provider=${req.provider.label} model=${req.provider.model} protocol=${req.provider.protocol} inputChars=${req.user.length}`,
+  );
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -119,35 +123,90 @@ export async function callTextProvider(
           .map((c) => c.text ?? "")
           .join("");
     } else {
-      const body: Record<string, unknown> = {
-        model: req.provider.model,
-        messages: [
-          { role: "system", content: req.system },
-          { role: "user", content: req.user },
-        ],
-        temperature: 0.2,
-      };
-      if (req.maxTokens) {
-        body[tokenParam(base, req.provider.model)] = req.maxTokens;
-      }
-      res = await fetch(`${base}/chat/completions`, {
-        method: "POST",
-        headers: providerHeaders(base, req.provider.apiKey),
-        body: JSON.stringify(body),
-        signal: controller.signal,
-      });
-      const data = (await res.json().catch(() => null)) as {
-        choices?: Array<{ message?: { content?: string | null } }>;
+      type ChatResponse = {
+        choices?: Array<{
+          finish_reason?: string | null;
+          message?: { content?: string | null; reasoning_content?: string | null };
+        }>;
         error?: { message?: string };
-      } | null;
-      if (!res.ok) throw new Error(`HTTP ${res.status}: ${data?.error?.message ?? (await readError(res))}`);
-      text = data?.choices?.[0]?.message?.content ?? "";
+      };
+      // 推論モデルは思考トークンで上限を使い切ることがあるため、
+      // 空応答 + finish_reason=length なら上限を増やして 1 回だけ再試行する
+      let attemptTokens = req.maxTokens ?? 4000;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const body: Record<string, unknown> = {
+          model: req.provider.model,
+          messages: [
+            { role: "system", content: req.system },
+            { role: "user", content: req.user },
+          ],
+          temperature: 0.2,
+          // 一部のゲートウェイは既定でストリーミングになるため明示する
+          stream: false,
+        };
+        if (attemptTokens) {
+          body[tokenParam(base, req.provider.model)] = attemptTokens;
+        }
+        res = await fetch(`${base}/chat/completions`, {
+          method: "POST",
+          headers: providerHeaders(base, req.provider.apiKey),
+          body: JSON.stringify(body),
+          signal: controller.signal,
+        });
+        // 推論モデルは max_tokens を受け付けず max_completion_tokens を要求することがある
+        if (res.status === 400) {
+          const raw = await res.clone().text().catch(() => "");
+          if (/max_tokens|max_completion_tokens/i.test(raw)) {
+            const retryBody = { ...body };
+            delete retryBody.max_tokens;
+            delete retryBody.max_completion_tokens;
+            retryBody[
+              tokenParam(base, req.provider.model) === "max_tokens"
+                ? "max_completion_tokens"
+                : "max_tokens"
+            ] = attemptTokens;
+            console.log("[ai] retry with alternate token param");
+            res = await fetch(`${base}/chat/completions`, {
+              method: "POST",
+              headers: providerHeaders(base, req.provider.apiKey),
+              body: JSON.stringify(retryBody),
+              signal: controller.signal,
+            });
+          }
+        }
+
+        const rawBody = await res.text();
+        let data: ChatResponse | null = null;
+        try {
+          data = JSON.parse(rawBody) as ChatResponse;
+        } catch {
+          data = null;
+        }
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}: ${data?.error?.message ?? rawBody.slice(0, 300)}`);
+        }
+        const choice = data?.choices?.[0];
+        text = choice?.message?.content ?? "";
+        const finishReason = choice?.finish_reason ?? null;
+        if (text.trim() !== "" || finishReason !== "length" || attempt === 1) {
+          if (text.trim() === "") {
+            console.error(
+              `[ai] empty finish_reason=${finishReason} content-type=${res.headers.get("content-type") ?? ""} raw=${rawBody.slice(0, 600)}`,
+            );
+          }
+          break;
+        }
+        attemptTokens = Math.min(attemptTokens * 4, 32_000);
+        console.log(`[ai] length limit hit, retrying with maxTokens=${attemptTokens}`);
+      }
     }
 
     if (text.trim() === "") throw new Error("AI 応答が空でした");
+    console.log(`[ai] done status=200 elapsedMs=${Date.now() - startedAt} outputChars=${text.length}`);
     return { text };
   } catch (e) {
     const err = e as Error;
+    console.error(`[ai] error elapsedMs=${Date.now() - startedAt} name=${err.name} message=${err.message}`);
     if (err.name === "AbortError") throw new Error("AI の応答がタイムアウトしました");
     throw err;
   } finally {
