@@ -184,3 +184,42 @@ export const timelinePoints = pgTable(
   },
   (table) => [index("idx_timeline_work").on(table.workId, table.sortKey)],
 );
+
+export const expressions = pgTable(
+  "expressions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workId: uuid("work_id")
+      .notNull()
+      .references(() => works.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    type: text("type", { enum: ["metaphor", "emotion", "scene", "action", "other"] }).notNull(),
+    intensity: integer("intensity").notNull().default(3),
+    emotionTags: text("emotion_tags").notNull().default("[]"),
+    sceneTags: text("scene_tags").notNull().default("[]"),
+    usageConditions: text("usage_conditions").notNull().default(""),
+    avoidConditions: text("avoid_conditions").notNull().default(""),
+    targetCharIds: text("target_char_ids").notNull().default("[]"),
+    sourceMemo: text("source_memo").notNull().default(""),
+    isFixed: integer("is_fixed").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("idx_expressions_work").on(table.workId, table.type)],
+);
+
+export const expressionUsage = pgTable(
+  "expression_usage",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    expressionId: uuid("expression_id")
+      .notNull()
+      .references(() => expressions.id, { onDelete: "cascade" }),
+    unitId: uuid("unit_id")
+      .notNull()
+      .references(() => units.id, { onDelete: "cascade" }),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+    note: text("note").notNull().default(""),
+  },
+  (table) => [index("idx_expression_usage_expr").on(table.expressionId, table.occurredAt)],
+);

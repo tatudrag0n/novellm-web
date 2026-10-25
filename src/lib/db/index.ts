@@ -165,6 +165,39 @@ async function ensureSchema(db: AppDb): Promise<void> {
   await db.execute(sql`
     CREATE INDEX IF NOT EXISTS idx_timeline_work ON timeline_points (work_id, sort_key)
   `);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS expressions (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      work_id uuid NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+      text text NOT NULL,
+      type text NOT NULL,
+      intensity integer NOT NULL DEFAULT 3,
+      emotion_tags text NOT NULL DEFAULT '[]',
+      scene_tags text NOT NULL DEFAULT '[]',
+      usage_conditions text NOT NULL DEFAULT '',
+      avoid_conditions text NOT NULL DEFAULT '',
+      target_char_ids text NOT NULL DEFAULT '[]',
+      source_memo text NOT NULL DEFAULT '',
+      is_fixed integer NOT NULL DEFAULT 0,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS idx_expressions_work ON expressions (work_id, type)
+  `);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS expression_usage (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      expression_id uuid NOT NULL REFERENCES expressions(id) ON DELETE CASCADE,
+      unit_id uuid NOT NULL REFERENCES units(id) ON DELETE CASCADE,
+      occurred_at timestamptz NOT NULL DEFAULT now(),
+      note text NOT NULL DEFAULT ''
+    )
+  `);
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS idx_expression_usage_expr ON expression_usage (expression_id, occurred_at)
+  `);
 }
 
 async function createDb(): Promise<AppDb> {
