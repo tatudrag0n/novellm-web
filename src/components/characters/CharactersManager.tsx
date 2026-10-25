@@ -1,0 +1,359 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import type { CharacterRow } from "@/lib/characters/types";
+
+interface FormState {
+  id: string | null;
+  name: string;
+  kana: string;
+  aliases: string;
+  color: string;
+  role: string;
+  age: string;
+  appearance: string;
+  personality: string;
+  background: string;
+  notes: string;
+}
+
+const EMPTY_FORM: FormState = {
+  id: null,
+  name: "",
+  kana: "",
+  aliases: "",
+  color: "#10b981",
+  role: "",
+  age: "",
+  appearance: "",
+  personality: "",
+  background: "",
+  notes: "",
+};
+
+const inputClass =
+  "w-full rounded-md border border-neutral-700 bg-neutral-800 px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-emerald-600";
+
+function toForm(c: CharacterRow): FormState {
+  return {
+    id: c.id,
+    name: c.name,
+    kana: c.kana,
+    aliases: c.aliases.join(", "),
+    color: c.color ?? "#10b981",
+    role: c.role,
+    age: c.age,
+    appearance: c.appearance,
+    personality: c.personality,
+    background: c.background,
+    notes: c.notes,
+  };
+}
+
+export function CharactersManager({
+  workId,
+  initialCharacters,
+}: {
+  workId: string;
+  initialCharacters: CharacterRow[];
+}) {
+  const [characters, setCharacters] = useState<CharacterRow[]>(initialCharacters);
+  const [form, setForm] = useState<FormState | null>(null);
+  const [query, setQuery] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const patch = (p: Partial<FormState>): void =>
+    setForm((f) => (f ? { ...f, ...p } : f));
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (q === "") return characters;
+    return characters.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.kana.toLowerCase().includes(q) ||
+        c.aliases.some((a) => a.toLowerCase().includes(q)),
+    );
+  }, [characters, query]);
+
+  const save = async (): Promise<void> => {
+    if (!form) return;
+    if (form.name.trim() === "") {
+      setError("名前を入力してください");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const payload = {
+      name: form.name.trim(),
+      kana: form.kana.trim(),
+      aliases: form.aliases
+        .split(",")
+        .map((s) => s.trim())
+        .filter((s) => s !== ""),
+      color: form.color,
+      role: form.role.trim(),
+      age: form.age.trim(),
+      appearance: form.appearance,
+      personality: form.personality,
+      background: form.background,
+      notes: form.notes,
+    };
+    try {
+      const res = await fetch(
+        form.id ? `/api/characters/${form.id}` : `/api/works/${workId}/characters`,
+        {
+          method: form.id ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        },
+      );
+      const data = (await res.json()) as { character?: CharacterRow; error?: string };
+      if (!res.ok || !data.character) throw new Error(data.error ?? "保存に失敗しました");
+      setCharacters((cs) => {
+        const others = cs.filter((c) => c.id !== data.character!.id);
+        return [...others, data.character as CharacterRow].sort((a, b) =>
+          a.name.localeCompare(b.name, "ja"),
+        );
+      });
+      setForm(null);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (c: CharacterRow): Promise<void> => {
+    if (!confirm(`人物「${c.name}」を削除しますか?`)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/characters/${c.id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const data = (await res.json()) as { error?: string };
+        throw new Error(data.error ?? "削除に失敗しました");
+      }
+      setCharacters((cs) => cs.filter((x) => x.id !== c.id));
+      if (form?.id === c.id) setForm(null);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
+      <section>
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm font-semibold">人物一覧</h2>
+          <span className="rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-400">
+            {characters.length} 人
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setForm(EMPTY_FORM);
+              setError(null);
+            }}
+            className="ml-auto rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
+          >
+            + 人物を追加
+          </button>
+        </div>
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="名前・かな・別名で検索"
+          className={`${inputClass} mt-3`}
+        />
+        <ul className="mt-3 space-y-2">
+          {filtered.map((c) => (
+            <li key={c.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  setForm(toForm(c));
+                  setError(null);
+                }}
+                className="w-full rounded-xl border border-neutral-800 bg-neutral-900/60 px-4 py-3 text-left transition-colors hover:border-emerald-700 hover:bg-neutral-800/70"
+              >
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-3 w-3 shrink-0 rounded-full border border-black/30"
+                    style={{ backgroundColor: c.color ?? "#10b981" }}
+                  />
+                  <span className="truncate text-sm font-semibold">{c.name}</span>
+                  {c.kana && <span className="truncate text-[11px] text-neutral-500">{c.kana}</span>}
+                  {c.role && (
+                    <span className="ml-auto shrink-0 rounded bg-neutral-800 px-1.5 py-0.5 text-[9px] text-neutral-400">
+                      {c.role}
+                    </span>
+                  )}
+                </div>
+                {c.aliases.length > 0 && (
+                  <p className="mt-1 text-[11px] text-neutral-500">
+                    別名: {c.aliases.join(" / ")}
+                  </p>
+                )}
+                {c.personality && (
+                  <p className="mt-1 line-clamp-2 text-[11px] text-neutral-500">{c.personality}</p>
+                )}
+              </button>
+              <div className="mt-1 flex justify-end gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm(toForm(c));
+                    setError(null);
+                  }}
+                  className="rounded px-2 py-0.5 text-[10px] text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+                >
+                  編集
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void remove(c)}
+                  className="rounded px-2 py-0.5 text-[10px] text-red-400 transition-colors hover:bg-red-950/40"
+                >
+                  削除
+                </button>
+              </div>
+            </li>
+          ))}
+          {filtered.length === 0 && (
+            <li className="rounded-xl border border-dashed border-neutral-700 bg-neutral-900/40 px-6 py-10 text-center text-xs text-neutral-500">
+              {characters.length === 0
+                ? "人物がまだ登録されていません。"
+                : "検索に一致する人物がありません。"}
+            </li>
+          )}
+        </ul>
+      </section>
+
+      {form && (
+        <section className="h-fit rounded-xl border border-neutral-700 bg-neutral-900 p-4 shadow-lg shadow-black/30">
+          <h3 className="text-xs font-semibold text-neutral-300">
+            {form.id ? "人物を編集" : "人物を追加"}
+          </h3>
+          <div className="mt-3 space-y-2.5 text-xs">
+            <label className="block space-y-0.5">
+              <span className="text-neutral-500">名前 *</span>
+              <input
+                value={form.name}
+                onChange={(e) => patch({ name: e.target.value })}
+                placeholder="例: 星野 澪"
+                className={inputClass}
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block space-y-0.5">
+                <span className="text-neutral-500">かな</span>
+                <input
+                  value={form.kana}
+                  onChange={(e) => patch({ kana: e.target.value })}
+                  placeholder="ほしの みお"
+                  className={inputClass}
+                />
+              </label>
+              <label className="block space-y-0.5">
+                <span className="text-neutral-500">役割</span>
+                <input
+                  value={form.role}
+                  onChange={(e) => patch({ role: e.target.value })}
+                  placeholder="主人公 / 相棒 など"
+                  className={inputClass}
+                />
+              </label>
+            </div>
+            <div className="grid grid-cols-[1fr_auto] gap-2">
+              <label className="block space-y-0.5">
+                <span className="text-neutral-500">別名(カンマ区切り)</span>
+                <input
+                  value={form.aliases}
+                  onChange={(e) => patch({ aliases: e.target.value })}
+                  placeholder="ミオ, 星野先輩"
+                  className={inputClass}
+                />
+              </label>
+              <label className="block space-y-0.5">
+                <span className="text-neutral-500">色</span>
+                <input
+                  type="color"
+                  value={form.color}
+                  onChange={(e) => patch({ color: e.target.value })}
+                  className="mt-1 h-[30px] w-12 cursor-pointer rounded border border-neutral-700 bg-neutral-800"
+                />
+              </label>
+            </div>
+            <label className="block space-y-0.5">
+              <span className="text-neutral-500">年齢・年代</span>
+              <input
+                value={form.age}
+                onChange={(e) => patch({ age: e.target.value })}
+                placeholder="17歳 / 20代前半 など"
+                className={inputClass}
+              />
+            </label>
+            <label className="block space-y-0.5">
+              <span className="text-neutral-500">外見</span>
+              <textarea
+                value={form.appearance}
+                onChange={(e) => patch({ appearance: e.target.value })}
+                rows={2}
+                className={`${inputClass} resize-none`}
+              />
+            </label>
+            <label className="block space-y-0.5">
+              <span className="text-neutral-500">性格</span>
+              <textarea
+                value={form.personality}
+                onChange={(e) => patch({ personality: e.target.value })}
+                rows={2}
+                className={`${inputClass} resize-none`}
+              />
+            </label>
+            <label className="block space-y-0.5">
+              <span className="text-neutral-500">背景・来歴</span>
+              <textarea
+                value={form.background}
+                onChange={(e) => patch({ background: e.target.value })}
+                rows={3}
+                className={`${inputClass} resize-none`}
+              />
+            </label>
+            <label className="block space-y-0.5">
+              <span className="text-neutral-500">メモ</span>
+              <textarea
+                value={form.notes}
+                onChange={(e) => patch({ notes: e.target.value })}
+                rows={2}
+                className={`${inputClass} resize-none`}
+              />
+            </label>
+          </div>
+          {error && <p className="mt-2 text-[11px] text-red-400">{error}</p>}
+          <div className="mt-3 flex justify-end gap-2 text-xs">
+            <button
+              type="button"
+              onClick={() => setForm(null)}
+              className="rounded-md px-3 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+            >
+              キャンセル
+            </button>
+            <button
+              type="button"
+              onClick={() => void save()}
+              disabled={busy}
+              className="rounded-md bg-emerald-600 px-4 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
+            >
+              {busy ? "保存中…" : "保存"}
+            </button>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

@@ -112,6 +112,28 @@ async function ensureSchema(db: AppDb): Promise<void> {
   await db.execute(sql`
     CREATE INDEX IF NOT EXISTS idx_findings_unit ON ai_findings (unit_id, status, created_at)
   `);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS characters (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      work_id uuid NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+      name text NOT NULL,
+      kana text NOT NULL DEFAULT '',
+      aliases text NOT NULL DEFAULT '[]',
+      color text,
+      role text NOT NULL DEFAULT '',
+      age text NOT NULL DEFAULT '',
+      appearance text NOT NULL DEFAULT '',
+      personality text NOT NULL DEFAULT '',
+      background text NOT NULL DEFAULT '',
+      notes text NOT NULL DEFAULT '',
+      is_active integer NOT NULL DEFAULT 1,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS idx_characters_work ON characters (work_id, is_active)
+  `);
 }
 
 async function createDb(): Promise<AppDb> {

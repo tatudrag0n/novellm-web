@@ -125,3 +125,27 @@ export const aiFindings = pgTable(
   },
   (table) => [index("idx_findings_unit").on(table.unitId, table.status, table.createdAt)],
 );
+
+export const characters = pgTable(
+  "characters",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workId: uuid("work_id")
+      .notNull()
+      .references(() => works.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    kana: text("kana").notNull().default(""),
+    aliases: text("aliases").notNull().default("[]"),
+    color: text("color"),
+    role: text("role").notNull().default(""),
+    age: text("age").notNull().default(""),
+    appearance: text("appearance").notNull().default(""),
+    personality: text("personality").notNull().default(""),
+    background: text("background").notNull().default(""),
+    notes: text("notes").notNull().default(""),
+    isActive: integer("is_active").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("idx_characters_work").on(table.workId, table.isActive)],
+);

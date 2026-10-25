@@ -247,12 +247,20 @@ export function WorkEditor({
     <div className="flex min-h-0 flex-1 overflow-hidden">
       <aside className="flex w-64 shrink-0 flex-col border-r border-neutral-800">
         <div className="border-b border-neutral-800 p-3">
-          <Link
-            href="/works"
-            className="text-[11px] text-neutral-500 transition-colors hover:text-neutral-300"
-          >
-            ← 作品一覧
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/works"
+              className="text-[11px] text-neutral-500 transition-colors hover:text-neutral-300"
+            >
+              ← 作品一覧
+            </Link>
+            <Link
+              href={`/works/${work.id}/characters`}
+              className="ml-auto text-[11px] text-emerald-400 transition-colors hover:text-emerald-300"
+            >
+              人物設定
+            </Link>
+          </div>
           <h1 className="mt-1 truncate text-sm font-semibold">{work.title}</h1>
           <p className="truncate text-[11px] text-neutral-500">{work.author || "作者未設定"}</p>
           <form
