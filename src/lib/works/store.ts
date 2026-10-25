@@ -182,8 +182,12 @@ export async function deleteUnit(userId: string, unitId: string): Promise<void> 
   await db.update(works).set({ updatedAt: new Date() }).where(eq(works.id, workId));
 }
 
-export async function getDoc(userId: string, unitId: string): Promise<DocState | null> {
+export async function getUnitWorkId(userId: string, unitId: string): Promise<string> {
   const db = await getDb();
+  return (await assertUnitOwned(db, userId, unitId)).workId;
+}
+
+export async function getDoc(userId: string, unitId: string): Promise<DocState | null> {  const db = await getDb();
   await assertUnitOwned(db, userId, unitId);
   const row = (
     await db.select().from(unitDocs).where(eq(unitDocs.unitId, unitId)).limit(1)

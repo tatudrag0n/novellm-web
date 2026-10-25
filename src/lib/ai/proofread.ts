@@ -70,6 +70,6 @@ export async function runProofread(
   });
   const parsed = extractJson(result.text) as { findings?: unknown };
   const findings = normalizeFindings(parsed.findings, sourceText);
-  const rows = await insertFindings(userId, input.unitId, findings);
+  const rows = await insertFindings(userId, input.unitId, "proofread", findings);
   return { findings: rows, provider: provider.label, model: provider.model };
 }

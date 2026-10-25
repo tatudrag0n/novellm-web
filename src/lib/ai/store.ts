@@ -6,6 +6,7 @@ export type FindingStatus = "pending" | "accepted" | "rejected";
 
 export interface AiFindingRow {
   id: string;
+  mode: string;
   kind: string;
   quoteText: string;
   reason: string;
@@ -26,6 +27,7 @@ export interface NormalizedFinding {
 function toRow(row: typeof aiFindings.$inferSelect): AiFindingRow {
   return {
     id: row.id,
+    mode: row.mode,
     kind: row.kind,
     quoteText: row.quoteText,
     reason: row.reason,
@@ -39,6 +41,7 @@ function toRow(row: typeof aiFindings.$inferSelect): AiFindingRow {
 export async function insertFindings(
   userId: string,
   unitId: string,
+  mode: "proofread" | "setting",
   findings: NormalizedFinding[],
 ): Promise<AiFindingRow[]> {
   if (findings.length === 0) return [];
@@ -49,7 +52,7 @@ export async function insertFindings(
       findings.map((f) => ({
         userId,
         unitId,
-        mode: "proofread",
+        mode,
         kind: f.kind,
         quoteText: f.quote,
         reason: f.reason,

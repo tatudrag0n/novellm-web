@@ -7,12 +7,17 @@ import { findInDoc, replaceInDoc } from "@/lib/editor/search";
 import type { AiFindingRow } from "@/lib/ai/store";
 import type { ProviderRecord } from "@/lib/byok/types";
 
-type Tab = "proofread" | "generate";
+type Tab = "proofread" | "setting" | "generate";
 
 const KIND_CLASSES: Record<string, string> = {
   誤字: "bg-red-950 text-red-300 border-red-800",
   誤用: "bg-amber-950 text-amber-300 border-amber-800",
   文法: "bg-sky-950 text-sky-300 border-sky-800",
+  設定矛盾: "bg-violet-950 text-violet-300 border-violet-800",
+  名称: "bg-amber-950 text-amber-300 border-amber-800",
+  年齢: "bg-sky-950 text-sky-300 border-sky-800",
+  外見: "bg-emerald-950 text-emerald-300 border-emerald-800",
+  関係: "bg-rose-950 text-rose-300 border-rose-800",
 };
 
 export function AiPanel({
@@ -91,8 +96,28 @@ export function AiPanel({
           providerId: providerId || undefined,
         }),
       });
-      const data = (await res.json()) as { findings?: AiFindingRow[]; error?: string };
+      const data = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(data.error ?? "校正に失敗しました");
+      await refreshFindings();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const runConsistencyCheck = async (): Promise<void> => {
+    if (!unitId) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/ai/consistency", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ unitId, providerId: providerId || undefined }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(data.error ?? "設定チェックに失敗しました");
       await refreshFindings();
     } catch (e) {
       setError((e as Error).message);
@@ -166,7 +191,10 @@ export function AiPanel({
     setGenResult(null);
   };
 
-  const pendingFindings = findings.filter((f) => f.status === "pending");
+  const visibleFindings = findings.filter((f) =>
+    tab === "setting" ? f.mode === "setting" : f.mode === "proofread",
+  );
+  const pendingCount = visibleFindings.filter((f) => f.status === "pending").length;
 
   return (
     <aside className="flex w-80 shrink-0 flex-col border-l border-neutral-800 bg-neutral-950">
@@ -209,28 +237,26 @@ export function AiPanel({
       </div>
 
       <div className="flex border-b border-neutral-800">
-        <button
-          type="button"
-          onClick={() => setTab("proofread")}
-          className={`flex-1 px-3 py-2 text-xs transition-colors ${
-            tab === "proofread"
-              ? "border-b-2 border-emerald-500 font-semibold text-emerald-400"
-              : "text-neutral-400 hover:text-neutral-200"
-          }`}
-        >
-          校正
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("generate")}
-          className={`flex-1 px-3 py-2 text-xs transition-colors ${
-            tab === "generate"
-              ? "border-b-2 border-emerald-500 font-semibold text-emerald-400"
-              : "text-neutral-400 hover:text-neutral-200"
-          }`}
-        >
-          生成
-        </button>
+        {(
+          [
+            ["proofread", "校正"],
+            ["setting", "設定"],
+            ["generate", "生成"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setTab(id)}
+            className={`flex-1 px-2 py-2 text-xs transition-colors ${
+              tab === id
+                ? "border-b-2 border-emerald-500 font-semibold text-emerald-400"
+                : "text-neutral-400 hover:text-neutral-200"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
       {error && (
@@ -239,31 +265,88 @@ export function AiPanel({
         </p>
       )}
 
-      {tab === "proofread" ? (
+      {tab === "generate" ? (
+        <div className="flex min-h-0 flex-1 flex-col gap-2 p-3">
+          <label className="block text-[10px] text-neutral-500">
+            生成の指示
+            <textarea
+              value={genInstruction}
+              onChange={(e) => setGenInstruction(e.target.value)}
+              placeholder="例: 主人公が雨の街を歩きながら、昔のことを思い出す場面を書いて"
+              rows={4}
+              className="mt-1 w-full resize-none rounded-md border border-neutral-700 bg-neutral-800 px-2 py-1.5 text-[11px] text-neutral-200 outline-none focus:border-emerald-600"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => void generate()}
+            disabled={genLoading || !unitId || providers.length === 0}
+            className="rounded-md bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
+          >
+            {genLoading ? "生成中…" : "生成"}
+          </button>
+          {genResult && (
+            <div className="flex min-h-0 flex-1 flex-col rounded-md border border-neutral-700 bg-neutral-900 p-2">
+              <p className="min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap text-[11px] leading-relaxed text-neutral-200">
+                {genResult}
+              </p>
+              <div className="mt-2 flex gap-1">
+                <button
+                  type="button"
+                  onClick={insertGenerated}
+                  className="flex-1 rounded bg-emerald-700 px-2 py-1 text-[10px] text-white transition-colors hover:bg-emerald-600"
+                >
+                  カーソル位置に挿入
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void navigator.clipboard.writeText(genResult)}
+                  className="rounded bg-neutral-800 px-2 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700"
+                >
+                  コピー
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
         <>
           <div className="flex gap-1.5 border-b border-neutral-800 px-3 py-2">
-            <button
-              type="button"
-              onClick={() => void runProofread("unit")}
-              disabled={loading || !unitId || providers.length === 0}
-              className="flex-1 rounded-md bg-emerald-600 px-2 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
-            >
-              {loading ? "校正中…" : "全体を校正"}
-            </button>
-            <button
-              type="button"
-              onClick={() => void runProofread("selection")}
-              disabled={loading || !unitId || providers.length === 0}
-              className="flex-1 rounded-md bg-neutral-800 px-2 py-1.5 text-[11px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
-            >
-              選択範囲
-            </button>
+            {tab === "proofread" ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void runProofread("unit")}
+                  disabled={loading || !unitId || providers.length === 0}
+                  className="flex-1 rounded-md bg-emerald-600 px-2 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
+                >
+                  {loading ? "校正中…" : "全体を校正"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void runProofread("selection")}
+                  disabled={loading || !unitId || providers.length === 0}
+                  className="flex-1 rounded-md bg-neutral-800 px-2 py-1.5 text-[11px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+                >
+                  選択範囲
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void runConsistencyCheck()}
+                disabled={loading || !unitId || providers.length === 0}
+                className="flex-1 rounded-md bg-emerald-600 px-2 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
+              >
+                {loading ? "照合中…" : "人物設定と照合"}
+              </button>
+            )}
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto p-2">
             <p className="px-1 pb-1 text-[10px] text-neutral-600">
-              未対応の指摘: {pendingFindings.length} 件
+              未対応の指摘: {pendingCount} 件
             </p>
-            {findings.map((f) => (
+            {visibleFindings.map((f) => (
               <div
                 key={f.id}
                 className="mb-1.5 rounded-lg border border-neutral-800 bg-neutral-900/60 p-2 text-xs"
@@ -323,57 +406,13 @@ export function AiPanel({
                 )}
               </div>
             ))}
-            {findings.length === 0 && (
+            {visibleFindings.length === 0 && (
               <p className="px-1 py-6 text-center text-[11px] text-neutral-600">
                 指摘はまだありません。
               </p>
             )}
           </div>
         </>
-      ) : (
-        <div className="flex min-h-0 flex-1 flex-col gap-2 p-3">
-          <label className="block text-[10px] text-neutral-500">
-            生成の指示
-            <textarea
-              value={genInstruction}
-              onChange={(e) => setGenInstruction(e.target.value)}
-              placeholder="例: 主人公が雨の街を歩きながら、昔のことを思い出す場面を書いて"
-              rows={4}
-              className="mt-1 w-full resize-none rounded-md border border-neutral-700 bg-neutral-800 px-2 py-1.5 text-[11px] text-neutral-200 outline-none focus:border-emerald-600"
-            />
-          </label>
-          <button
-            type="button"
-            onClick={() => void generate()}
-            disabled={genLoading || !unitId || providers.length === 0}
-            className="rounded-md bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
-          >
-            {genLoading ? "生成中…" : "生成"}
-          </button>
-          {genResult && (
-            <div className="flex min-h-0 flex-1 flex-col rounded-md border border-neutral-700 bg-neutral-900 p-2">
-              <p className="min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap text-[11px] leading-relaxed text-neutral-200">
-                {genResult}
-              </p>
-              <div className="mt-2 flex gap-1">
-                <button
-                  type="button"
-                  onClick={insertGenerated}
-                  className="flex-1 rounded bg-emerald-700 px-2 py-1 text-[10px] text-white transition-colors hover:bg-emerald-600"
-                >
-                  カーソル位置に挿入
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void navigator.clipboard.writeText(genResult)}
-                  className="rounded bg-neutral-800 px-2 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700"
-                >
-                  コピー
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
       )}
     </aside>
   );
