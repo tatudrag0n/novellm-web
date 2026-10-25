@@ -8,7 +8,11 @@ const globalForDb = globalThis as unknown as {
   novellmDb?: Promise<AppDb>;
 };
 
-const SCHEMA_STATEMENTS = [
+/**
+ * テーブル定義。本番 D1 へは `schema.sql` を `pnpm db:migrate` で適用する。
+ * この配列と `schema.sql` の一致はテストで検証している。
+ */
+export const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS users (
     id text PRIMARY KEY,
     email text NOT NULL UNIQUE,
@@ -183,7 +187,8 @@ async function createDb(): Promise<AppDb> {
     const binding = (ctx.env as Record<string, unknown>).DB;
     if (!binding) throw new Error("D1 バインディング DB が見つかりません");
     const db = drizzle(binding as Parameters<typeof drizzle>[0], { schema }) as unknown as AppDb;
-    await ensureSchema(db);
+    // D1 では DDL をリクエストごとに流すと 1 文ずつ往復して数秒かかるため、
+    // スキーマ適用は `pnpm db:migrate`(wrangler d1 execute)で行う。
     return db;
   }
 

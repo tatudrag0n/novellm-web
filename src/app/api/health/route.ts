@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
-import { expectedOrigin, rpId } from "@/lib/passkey/server";
 
 export async function GET() {
   const env = {
     authSecret: Boolean(process.env.AUTH_SECRET),
     byokMasterKey: Boolean(process.env.BYOK_MASTER_KEY),
-    passkeyRpId: rpId(),
-    passkeyOrigin: expectedOrigin(),
+    passkeyRpId:
+      process.env.PASSKEY_RP_ID ??
+      (process.env.NODE_ENV === "production" ? "novellm.mct-official.com" : "localhost"),
   };
   try {
     const db = await getDb();

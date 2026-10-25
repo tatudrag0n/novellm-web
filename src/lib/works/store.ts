@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { getDb, type AppDb } from "@/lib/db";
 import { docRevisions, unitDocs, units, works } from "@/lib/db/schema";
 import { countChars, docToPlainText, type PMNode } from "@/lib/docText";
@@ -93,6 +93,15 @@ export async function deleteWork(userId: string, workId: string): Promise<boolea
 export async function listUnits(userId: string, workId: string): Promise<UnitRow[]> {
   const db = await getDb();
   await assertWorkOwned(db, userId, workId);
+  return listUnitsForWork(workId);
+}
+
+/**
+ * 所有者確認済みの workId 用。呼び出し側で所有権を確認すること。
+ * (getWork で確認済みの ID を渡す用途)
+ */
+export async function listUnitsForWork(workId: string): Promise<UnitRow[]> {
+  const db = await getDb();
   const rows = await db
     .select({
       id: units.id,
@@ -188,8 +197,17 @@ export async function getUnitWorkId(userId: string, unitId: string): Promise<str
   return (await assertUnitOwned(db, userId, unitId)).workId;
 }
 
-export async function getDoc(userId: string, unitId: string): Promise<DocState | null> {  const db = await getDb();
+export async function getDoc(userId: string, unitId: string): Promise<DocState | null> {
+  const db = await getDb();
   await assertUnitOwned(db, userId, unitId);
+  return getDocForOwnedUnit(unitId);
+}
+/**
+ * 所有者確認済みの unitId 用。呼び出し側で所有権を確認すること。
+ * (一覧取得で確認済みの ID を渡す用途)
+ */
+export async function getDocForOwnedUnit(unitId: string): Promise<DocState | null> {
+  const db = await getDb();
   const row = (
     await db.select().from(unitDocs).where(eq(unitDocs.unitId, unitId)).limit(1)
   )[0];
@@ -212,6 +230,57 @@ function parseDoc(docJson: string): { plainText: string; charCount: number } {
   return { plainText, charCount: countChars(plainText) };
 }
 
+/**
+ * 保存に必要な情報を 1 クエリでまとめて取る。
+ * 所有権チェックと「最後の履歴」の参照を分けると D1 の往復が増えるため。
+ */
+async function loadUnitForSave(
+  db: AppDb,
+  userId: string,
+  unitId: string,
+): Promise<{
+  workId: string;
+  lastRevisionAt: number | null;
+  lastRevisionCharCount: number | null;
+}> {
+  const row = (
+    await db
+      .select({
+        workId: units.workId,
+        lastRevisionAt: sql<number | null>`(
+          SELECT created_at FROM doc_revisions
+          WHERE unit_id = ${unitId}
+          ORDER BY created_at DESC LIMIT 1
+        )`,
+        lastRevisionCharCount: sql<number | null>`(
+          SELECT char_count FROM doc_revisions
+          WHERE unit_id = ${unitId}
+          ORDER BY created_at DESC LIMIT 1
+        )`,
+      })
+      .from(units)
+      .innerJoin(works, eq(units.workId, works.id))
+      .where(and(eq(units.id, unitId), eq(works.userId, userId)))
+      .limit(1)
+  )[0];
+  if (!row) throw new Error("話が見つかりません");
+  return row;
+}
+
+type BatchCapable = { batch?: (queries: unknown[]) => Promise<unknown> };
+
+/** D1 は batch で 1 往復にまとめる。better-sqlite3 は逐次実行 */
+async function runBatch(db: AppDb, queries: unknown[]): Promise<void> {
+  const batch = (db as unknown as BatchCapable).batch;
+  if (typeof batch === "function") {
+    await batch.call(db, queries);
+    return;
+  }
+  for (const query of queries) {
+    await (query as Promise<unknown>);
+  }
+}
+
 export async function saveDoc(
   userId: string,
   unitId: string,
@@ -219,49 +288,44 @@ export async function saveDoc(
   reason: RevisionReason = "auto",
 ): Promise<DocState> {
   const db = await getDb();
-  const { workId } = await assertUnitOwned(db, userId, unitId);
+  const { workId, lastRevisionAt, lastRevisionCharCount } = await loadUnitForSave(
+    db,
+    userId,
+    unitId,
+  );
   const { plainText, charCount } = parseDoc(docJson);
-  const now = new Date();
+  const nowSec = Math.floor(Date.now() / 1000);
+  const now = new Date(nowSec * 1000);
 
-  const [row] = await db
-    .insert(unitDocs)
-    .values({ unitId, docJson, plainText, charCount, updatedAt: now })
-    .onConflictDoUpdate({
-      target: unitDocs.unitId,
-      set: { docJson, plainText, charCount, updatedAt: now },
-    })
-    .returning();
-
-  await db.update(works).set({ updatedAt: now }).where(eq(works.id, workId));
-
-  const last = (
-    await db
-      .select({ createdAt: docRevisions.createdAt, charCount: docRevisions.charCount })
-      .from(docRevisions)
-      .where(eq(docRevisions.unitId, unitId))
-      .orderBy(desc(docRevisions.createdAt))
-      .limit(1)
-  )[0];
   const intervalOk =
-    !last || now.getTime() - last.createdAt.getTime() >= REVISION_INTERVAL_MS;
-  const contentChanged = !last || last.charCount !== charCount;
-  if (reason !== "auto" || (intervalOk && contentChanged)) {
-    await db.insert(docRevisions).values({
-      id: crypto.randomUUID(),
-      unitId,
-      docJson,
-      plainText,
-      charCount,
-      reason,
-    });
-  }
+    lastRevisionAt === null || nowSec - lastRevisionAt >= REVISION_INTERVAL_MS / 1000;
+  const contentChanged = lastRevisionCharCount === null || lastRevisionCharCount !== charCount;
 
-  return {
-    docJson: row.docJson,
-    plainText: row.plainText,
-    charCount: row.charCount,
-    updatedAt: row.updatedAt.toISOString(),
-  };
+  const queries: unknown[] = [
+    db
+      .insert(unitDocs)
+      .values({ unitId, docJson, plainText, charCount, updatedAt: now })
+      .onConflictDoUpdate({
+        target: unitDocs.unitId,
+        set: { docJson, plainText, charCount, updatedAt: now },
+      }),
+    db.update(works).set({ updatedAt: now }).where(eq(works.id, workId)),
+  ];
+  if (reason !== "auto" || (intervalOk && contentChanged)) {
+    queries.push(
+      db.insert(docRevisions).values({
+        id: crypto.randomUUID(),
+        unitId,
+        docJson,
+        plainText,
+        charCount,
+        reason,
+      }),
+    );
+  }
+  await runBatch(db, queries);
+
+  return { docJson, plainText, charCount, updatedAt: now.toISOString() };
 }
 
 export async function listRevisions(userId: string, unitId: string): Promise<RevisionRow[]> {

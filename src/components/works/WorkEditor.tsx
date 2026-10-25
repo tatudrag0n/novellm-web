@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import type { Editor } from "@tiptap/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AiPanel } from "@/components/ai/AiPanel";
 import { FormatToolbar, NovelEditor, useNovelEditor } from "@/components/editor/NovelEditor";
+import { countChars } from "@/lib/docText";
 import { docJsonToMarkdown, docJsonToNarou, docJsonToPlain } from "@/lib/works/export";
 import type { DocState, RevisionRow, UnitRow, WorkRow } from "@/lib/works/types";
 
@@ -36,28 +38,45 @@ function downloadText(content: string, filename: string, mime: string): void {
 export function WorkEditor({
   work,
   initialUnits,
+  initialDoc,
 }: {
   work: WorkRow;
   initialUnits: UnitRow[];
+  initialDoc: DocState | null;
 }) {
+  const firstUnitId = initialUnits[0]?.id ?? null;
   const [units, setUnits] = useState<UnitRow[]>(initialUnits);
-  const [activeId, setActiveId] = useState<string | null>(initialUnits[0]?.id ?? null);
-  const [docJson, setDocJson] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(firstUnitId);
+  const [docJson, setDocJson] = useState<string | null>(initialDoc?.docJson ?? null);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
-  const [charCount, setCharCount] = useState(0);
+  const [charCount, setCharCount] = useState(initialDoc?.charCount ?? 0);
   const [message, setMessage] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState("");
   const [revisions, setRevisions] = useState<RevisionRow[] | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
 
-  const pendingRef = useRef<string | null>(null);
+  const editorRef = useRef<Editor | null>(null);
+  const dirtyRef = useRef(false);
+  const lastSavedRef = useRef<string | null>(initialDoc?.docJson ?? null);
+  const docJsonRef = useRef<string | null>(initialDoc?.docJson ?? null);
   const activeIdRef = useRef<string | null>(activeId);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const charTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 最初の話はサーバー側で本文を渡しているので、初回の取得を省く
+  const skipFetchRef = useRef<string | null>(firstUnitId);
 
   const save = useCallback(async (reason: "auto" | "manual"): Promise<void> => {
     const unitId = activeIdRef.current;
-    const json = pendingRef.current;
-    if (!unitId || !json) return;
+    if (!unitId) return;
+    // 保存時にだけ本文全体をシリアライズする
+    const current = editorRef.current;
+    const json = current ? JSON.stringify(current.getJSON()) : docJsonRef.current;
+    if (!json) return;
+    if (reason === "auto" && (!dirtyRef.current || json === lastSavedRef.current)) {
+      dirtyRef.current = false;
+      setSaveStatus("saved");
+      return;
+    }
     setSaveStatus("saving");
     try {
       const res = await fetch(`/api/units/${unitId}/doc`, {
@@ -67,10 +86,8 @@ export function WorkEditor({
       });
       const data = (await res.json()) as { doc?: DocState; error?: string };
       if (!res.ok || !data.doc) throw new Error(data.error ?? "保存に失敗しました");
-      if (pendingRef.current === json) {
-        pendingRef.current = null;
-        setSaveStatus("saved");
-      }
+      lastSavedRef.current = json;
+      setSaveStatus(dirtyRef.current ? "dirty" : "saved");
       setUnits((us) =>
         us.map((u) =>
           u.id === unitId ? { ...u, charCount: data.doc!.charCount, docExists: true } : u,
@@ -84,10 +101,18 @@ export function WorkEditor({
   }, []);
 
   const onUpdate = useCallback(
-    (json: string, count: number): void => {
-      setCharCount(count);
-      pendingRef.current = json;
+    (editor: Editor): void => {
+      editorRef.current = editor;
+      dirtyRef.current = true;
       setSaveStatus("dirty");
+      // 文字数は 400ms に 1 回だけ数える(1 文字ごとの再描画を避ける)
+      if (!charTimerRef.current) {
+        charTimerRef.current = setTimeout(() => {
+          charTimerRef.current = null;
+          const current = editorRef.current;
+          if (current) setCharCount(countChars(current.getText()));
+        }, 400);
+      }
       if (timerRef.current) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => {
         void save("auto");
@@ -99,8 +124,26 @@ export function WorkEditor({
   const editor = useNovelEditor(docJson, onUpdate);
 
   useEffect(() => {
+    editorRef.current = editor;
+  }, [editor]);
+
+  useEffect(() => {
+    docJsonRef.current = docJson;
+  }, [docJson]);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      if (charTimerRef.current) clearTimeout(charTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
     activeIdRef.current = activeId;
     if (!activeId) return;
+    // 初回はサーバー側で渡した本文をそのまま使う(StrictMode の二重実行でも取りこぼさない)
+    if (skipFetchRef.current === activeId) return;
+    skipFetchRef.current = null;
     let cancelled = false;
     void (async () => {
       setDocJson(null);
@@ -110,10 +153,13 @@ export function WorkEditor({
         const data = (await res.json()) as { doc?: DocState | null; error?: string };
         if (cancelled) return;
         if (!res.ok) throw new Error(data.error ?? "本文の取得に失敗しました");
-        setDocJson(data.doc?.docJson ?? null);
+        const next = data.doc?.docJson ?? null;
+        setDocJson(next);
+        docJsonRef.current = next;
+        lastSavedRef.current = next;
+        dirtyRef.current = false;
         setCharCount(data.doc?.charCount ?? 0);
         setSaveStatus("saved");
-        pendingRef.current = null;
       } catch (e) {
         if (!cancelled) setMessage((e as Error).message);
       }
@@ -125,7 +171,7 @@ export function WorkEditor({
 
   const selectUnit = async (id: string): Promise<void> => {
     if (id === activeId) return;
-    if (pendingRef.current) await save("auto");
+    if (dirtyRef.current) await save("auto");
     setActiveId(id);
   };
 
@@ -182,6 +228,9 @@ export function WorkEditor({
         setActiveId(nextId);
         if (!nextId) {
           setDocJson(null);
+          docJsonRef.current = null;
+          lastSavedRef.current = null;
+          dirtyRef.current = false;
           setCharCount(0);
           setSaveStatus("saved");
         }
@@ -213,9 +262,11 @@ export function WorkEditor({
       const data = (await res.json()) as { doc?: DocState; error?: string };
       if (!res.ok || !data.doc) throw new Error(data.error ?? "復元に失敗しました");
       setDocJson(data.doc.docJson);
+      docJsonRef.current = data.doc.docJson;
+      lastSavedRef.current = data.doc.docJson;
+      dirtyRef.current = false;
       setCharCount(data.doc.charCount);
       setSaveStatus("saved");
-      pendingRef.current = null;
       setRevisions(null);
     } catch (e) {
       setMessage((e as Error).message);

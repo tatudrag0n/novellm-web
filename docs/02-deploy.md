@@ -35,8 +35,16 @@ wrangler d1 create novellm-web
 ]
 ```
 
-> スキーマは初回リクエスト時に自動作成される(`ensureSchema`)。
-> 手動で適用する場合は `wrangler d1 execute novellm-web --remote --file=./schema.sql` を使う。
+> **スキーマはデプロイ前に適用する。**
+>
+> ```sh
+> pnpm db:migrate   # wrangler d1 execute novellm-web --remote --file=./schema.sql
+> ```
+>
+> 以前は初回リクエスト時に DDL を流していたが、D1 では 1 文ごとに往復して
+> 新しい Worker インスタンスで 3 秒以上かかったため廃止した。
+> ローカル開発(`pnpm dev`)では `schema.sql` から自動作成される。
+> `schema.sql` と `src/lib/db/index.ts` の定義の一致はテストで検証している。
 
 ---
 

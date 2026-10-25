@@ -1,0 +1,179 @@
+CREATE TABLE IF NOT EXISTS users (
+    id text PRIMARY KEY,
+    email text NOT NULL UNIQUE,
+    name text,
+    created_at integer NOT NULL DEFAULT (unixepoch())
+  );
+
+CREATE TABLE IF NOT EXISTS user_api_keys (
+    id text PRIMARY KEY,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    provider text NOT NULL,
+    label text NOT NULL,
+    base_url text NOT NULL,
+    model text NOT NULL,
+    protocol text NOT NULL,
+    encrypted_key text NOT NULL,
+    key_mask text NOT NULL,
+    key_version integer NOT NULL DEFAULT 1,
+    created_at integer NOT NULL DEFAULT (unixepoch()),
+    updated_at integer NOT NULL DEFAULT (unixepoch())
+  );
+
+CREATE UNIQUE INDEX IF NOT EXISTS user_api_keys_user_label_uq
+    ON user_api_keys (user_id, label);
+
+CREATE TABLE IF NOT EXISTS works (
+    id text PRIMARY KEY,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title text NOT NULL,
+    author text NOT NULL DEFAULT '',
+    created_at integer NOT NULL DEFAULT (unixepoch()),
+    updated_at integer NOT NULL DEFAULT (unixepoch())
+  );
+
+CREATE INDEX IF NOT EXISTS idx_works_user ON works (user_id, updated_at);
+
+CREATE TABLE IF NOT EXISTS units (
+    id text PRIMARY KEY,
+    work_id text NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+    parent_id text REFERENCES units(id) ON DELETE CASCADE,
+    kind text NOT NULL,
+    title text NOT NULL DEFAULT '',
+    sort_key text NOT NULL,
+    created_at integer NOT NULL DEFAULT (unixepoch()),
+    updated_at integer NOT NULL DEFAULT (unixepoch())
+  );
+
+CREATE INDEX IF NOT EXISTS idx_units_parent ON units (parent_id, sort_key);
+
+CREATE TABLE IF NOT EXISTS unit_docs (
+    unit_id text PRIMARY KEY REFERENCES units(id) ON DELETE CASCADE,
+    doc_json text NOT NULL,
+    plain_text text NOT NULL DEFAULT '',
+    char_count integer NOT NULL DEFAULT 0,
+    updated_at integer NOT NULL DEFAULT (unixepoch())
+  );
+
+CREATE TABLE IF NOT EXISTS doc_revisions (
+    id text PRIMARY KEY,
+    unit_id text NOT NULL REFERENCES units(id) ON DELETE CASCADE,
+    doc_json text NOT NULL,
+    plain_text text NOT NULL,
+    char_count integer NOT NULL,
+    reason text NOT NULL,
+    created_at integer NOT NULL DEFAULT (unixepoch())
+  );
+
+CREATE INDEX IF NOT EXISTS idx_revisions_unit ON doc_revisions (unit_id, created_at);
+
+CREATE TABLE IF NOT EXISTS ai_findings (
+    id text PRIMARY KEY,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    unit_id text NOT NULL REFERENCES units(id) ON DELETE CASCADE,
+    mode text NOT NULL DEFAULT 'proofread',
+    kind text NOT NULL,
+    quote_text text NOT NULL,
+    reason text NOT NULL,
+    suggestion text,
+    uncertainty real NOT NULL DEFAULT 0.5,
+    status text NOT NULL DEFAULT 'pending',
+    created_at integer NOT NULL DEFAULT (unixepoch())
+  );
+
+CREATE INDEX IF NOT EXISTS idx_findings_unit ON ai_findings (unit_id, status, created_at);
+
+CREATE TABLE IF NOT EXISTS characters (
+    id text PRIMARY KEY,
+    work_id text NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+    name text NOT NULL,
+    kana text NOT NULL DEFAULT '',
+    aliases text NOT NULL DEFAULT '[]',
+    color text,
+    role text NOT NULL DEFAULT '',
+    age text NOT NULL DEFAULT '',
+    appearance text NOT NULL DEFAULT '',
+    personality text NOT NULL DEFAULT '',
+    background text NOT NULL DEFAULT '',
+    notes text NOT NULL DEFAULT '',
+    is_active integer NOT NULL DEFAULT 1,
+    created_at integer NOT NULL DEFAULT (unixepoch()),
+    updated_at integer NOT NULL DEFAULT (unixepoch())
+  );
+
+CREATE INDEX IF NOT EXISTS idx_characters_work ON characters (work_id, is_active);
+
+CREATE TABLE IF NOT EXISTS world_terms (
+    id text PRIMARY KEY,
+    work_id text NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+    term text NOT NULL,
+    reading text NOT NULL DEFAULT '',
+    category text NOT NULL DEFAULT '',
+    description text NOT NULL DEFAULT '',
+    notes text NOT NULL DEFAULT '',
+    created_at integer NOT NULL DEFAULT (unixepoch()),
+    updated_at integer NOT NULL DEFAULT (unixepoch())
+  );
+
+CREATE INDEX IF NOT EXISTS idx_world_terms_work ON world_terms (work_id, term);
+
+CREATE TABLE IF NOT EXISTS timeline_points (
+    id text PRIMARY KEY,
+    work_id text NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+    title text NOT NULL,
+    date_label text NOT NULL DEFAULT '',
+    description text NOT NULL DEFAULT '',
+    sort_key text NOT NULL,
+    created_at integer NOT NULL DEFAULT (unixepoch()),
+    updated_at integer NOT NULL DEFAULT (unixepoch())
+  );
+
+CREATE INDEX IF NOT EXISTS idx_timeline_work ON timeline_points (work_id, sort_key);
+
+CREATE TABLE IF NOT EXISTS expressions (
+    id text PRIMARY KEY,
+    work_id text NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+    text text NOT NULL,
+    type text NOT NULL,
+    intensity integer NOT NULL DEFAULT 3,
+    emotion_tags text NOT NULL DEFAULT '[]',
+    scene_tags text NOT NULL DEFAULT '[]',
+    usage_conditions text NOT NULL DEFAULT '',
+    avoid_conditions text NOT NULL DEFAULT '',
+    target_char_ids text NOT NULL DEFAULT '[]',
+    source_memo text NOT NULL DEFAULT '',
+    is_fixed integer NOT NULL DEFAULT 0,
+    created_at integer NOT NULL DEFAULT (unixepoch()),
+    updated_at integer NOT NULL DEFAULT (unixepoch())
+  );
+
+CREATE INDEX IF NOT EXISTS idx_expressions_work ON expressions (work_id, type);
+
+CREATE TABLE IF NOT EXISTS expression_usage (
+    id text PRIMARY KEY,
+    expression_id text NOT NULL REFERENCES expressions(id) ON DELETE CASCADE,
+    unit_id text NOT NULL REFERENCES units(id) ON DELETE CASCADE,
+    occurred_at integer NOT NULL DEFAULT (unixepoch()),
+    note text NOT NULL DEFAULT ''
+  );
+
+CREATE INDEX IF NOT EXISTS idx_expression_usage_expr ON expression_usage (expression_id, occurred_at);
+
+CREATE TABLE IF NOT EXISTS webauthn_credentials (
+    id text PRIMARY KEY,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    public_key text NOT NULL,
+    counter integer NOT NULL DEFAULT 0,
+    transports text NOT NULL DEFAULT '[]',
+    created_at integer NOT NULL DEFAULT (unixepoch())
+  );
+
+CREATE INDEX IF NOT EXISTS idx_webauthn_user ON webauthn_credentials (user_id);
+
+CREATE TABLE IF NOT EXISTS passkey_login_tokens (
+    token_hash text PRIMARY KEY,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at integer NOT NULL,
+    used_at integer,
+    created_at integer NOT NULL DEFAULT (unixepoch())
+  );

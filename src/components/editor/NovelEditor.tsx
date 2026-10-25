@@ -4,7 +4,6 @@ import { EditorContent, useEditor, type Editor, type JSONContent } from "@tiptap
 import { StarterKit } from "@tiptap/starter-kit";
 import { Placeholder } from "@tiptap/extensions";
 import { useCallback, useEffect, useState } from "react";
-import { countChars } from "@/lib/docText";
 import { RubyMark } from "./extensions/ruby";
 import { EmphMark } from "./extensions/emph";
 import { convertRubyTags } from "./convertRuby";
@@ -33,7 +32,7 @@ function buildStarterKit() {
 
 export function useNovelEditor(
   docJson: string | null,
-  onUpdate: (docJson: string, charCount: number) => void,
+  onUpdate: (editor: Editor) => void,
 ): Editor | null {
   const editor = useEditor({
     immediatelyRender: false,
@@ -48,8 +47,10 @@ export function useNovelEditor(
       attributes: { class: "novel-editor" },
       transformPastedHTML: (html: string) => convertRubyTags(html),
     },
+    // 1 文字ごとに本文全体を JSON 化すると長編で重くなるため、
+    // シリアライズは保存時に行い、ここでは変更の通知だけする。
     onUpdate: ({ editor: ed }) => {
-      onUpdate(JSON.stringify(ed.getJSON()), countChars(ed.getText()));
+      onUpdate(ed);
     },
   });
 
