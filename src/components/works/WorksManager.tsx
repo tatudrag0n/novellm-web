@@ -1,0 +1,147 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import type { WorkRow } from "@/lib/works/types";
+
+const inputClass =
+  "w-full rounded-md border border-neutral-700 bg-neutral-800 px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-emerald-600";
+
+function formatDate(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+export function WorksManager({ initialWorks }: { initialWorks: WorkRow[] }) {
+  const [works, setWorks] = useState<WorkRow[]>(initialWorks);
+  const [title, setTitle] = useState("");
+  const [author, setAuthor] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const create = async (): Promise<void> => {
+    if (title.trim() === "") {
+      setError("タイトルを入力してください");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/works", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: title.trim(), author: author.trim() }),
+      });
+      const data = (await res.json()) as { work?: WorkRow; error?: string };
+      if (!res.ok || !data.work) throw new Error(data.error ?? "作成に失敗しました");
+      setWorks((ws) => [data.work as WorkRow, ...ws]);
+      setTitle("");
+      setAuthor("");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (work: WorkRow): Promise<void> => {
+    if (!confirm(`作品「${work.title}」を削除しますか?(本文・履歴も削除されます)`)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/works/${work.id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const data = (await res.json()) as { error?: string };
+        throw new Error(data.error ?? "削除に失敗しました");
+      }
+      setWorks((ws) => ws.filter((w) => w.id !== work.id));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <section className="rounded-xl border border-neutral-800 bg-neutral-900/50 p-4">
+        <h2 className="text-sm font-semibold">新規作品</h2>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void create();
+          }}
+          className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_1fr_auto]"
+        >
+          <label className="space-y-0.5 text-xs">
+            <span className="text-neutral-500">タイトル</span>
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="例: 星喰みの少女"
+              className={inputClass}
+            />
+          </label>
+          <label className="space-y-0.5 text-xs">
+            <span className="text-neutral-500">作者名(任意)</span>
+            <input
+              value={author}
+              onChange={(e) => setAuthor(e.target.value)}
+              placeholder="例: 山田太郎"
+              className={inputClass}
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={busy}
+            className="self-end rounded-md bg-emerald-600 px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
+          >
+            {busy ? "処理中…" : "作成"}
+          </button>
+        </form>
+        {error && <p className="mt-2 text-[11px] text-red-400">{error}</p>}
+      </section>
+
+      <section>
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm font-semibold">作品一覧</h2>
+          <span className="rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-400">
+            {works.length} 件
+          </span>
+        </div>
+        <ul className="mt-3 space-y-2.5">
+          {works.map((work) => (
+            <li key={work.id} className="group relative">
+              <Link
+                href={`/works/${work.id}`}
+                className="block rounded-xl border border-neutral-800 bg-neutral-900 px-5 py-4 pr-24 transition-colors hover:border-emerald-700 hover:bg-neutral-800/70"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <span className="truncate font-semibold">{work.title}</span>
+                  <span className="shrink-0 text-xs text-neutral-500">
+                    {formatDate(work.updatedAt)}
+                  </span>
+                </div>
+                <div className="mt-1 text-xs text-neutral-500">
+                  {work.author || "作者未設定"}
+                </div>
+              </Link>
+              <button
+                type="button"
+                onClick={() => void remove(work)}
+                className="absolute right-3 top-3 rounded-md px-2 py-1 text-xs text-red-400 opacity-0 transition-all hover:bg-red-950/40 group-hover:opacity-100"
+              >
+                削除
+              </button>
+            </li>
+          ))}
+          {works.length === 0 && (
+            <li className="rounded-xl border border-dashed border-neutral-700 bg-neutral-900/40 px-6 py-10 text-center text-xs text-neutral-500">
+              作品がありません。上のフォームから作成してください。
+            </li>
+          )}
+        </ul>
+      </section>
+    </div>
+  );
+}

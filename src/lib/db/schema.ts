@@ -1,4 +1,13 @@
-import { integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  type AnyPgColumn,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -32,14 +41,62 @@ export const userApiKeys = pgTable(
   (table) => [uniqueIndex("user_api_keys_user_label_uq").on(table.userId, table.label)],
 );
 
-export const works = pgTable("works", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  title: text("title").notNull(),
-  author: text("author"),
-  storageKey: text("storage_key"),
-  sizeBytes: integer("size_bytes").notNull().default(0),
+export const works = pgTable(
+  "works",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    author: text("author").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("idx_works_user").on(table.userId, table.updatedAt)],
+);
+
+export const units = pgTable(
+  "units",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workId: uuid("work_id")
+      .notNull()
+      .references(() => works.id, { onDelete: "cascade" }),
+    parentId: uuid("parent_id").references((): AnyPgColumn => units.id, {
+      onDelete: "cascade",
+    }),
+    kind: text("kind", { enum: ["volume", "chapter", "episode", "scene"] }).notNull(),
+    title: text("title").notNull().default(""),
+    sortKey: text("sort_key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("idx_units_parent").on(table.parentId, table.sortKey)],
+);
+
+export const unitDocs = pgTable("unit_docs", {
+  unitId: uuid("unit_id")
+    .primaryKey()
+    .references(() => units.id, { onDelete: "cascade" }),
+  docJson: text("doc_json").notNull(),
+  plainText: text("plain_text").notNull().default(""),
+  charCount: integer("char_count").notNull().default(0),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const docRevisions = pgTable(
+  "doc_revisions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    unitId: uuid("unit_id")
+      .notNull()
+      .references(() => units.id, { onDelete: "cascade" }),
+    docJson: text("doc_json").notNull(),
+    plainText: text("plain_text").notNull(),
+    charCount: integer("char_count").notNull(),
+    reason: text("reason", { enum: ["auto", "manual", "restore", "ai_adopt"] }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("idx_revisions_unit").on(table.unitId, table.createdAt)],
+);

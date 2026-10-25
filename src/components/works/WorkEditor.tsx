@@ -1,0 +1,454 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FormatToolbar, NovelEditor, useNovelEditor } from "@/components/editor/NovelEditor";
+import { docJsonToMarkdown, docJsonToNarou, docJsonToPlain } from "@/lib/works/export";
+import type { DocState, RevisionRow, UnitRow, WorkRow } from "@/lib/works/types";
+
+type SaveStatus = "saved" | "dirty" | "saving" | "error";
+
+const KIND_LABEL: Record<UnitRow["kind"], string> = {
+  volume: "巻",
+  chapter: "章",
+  episode: "話",
+  scene: "シーン",
+};
+
+const STATUS_LABEL: Record<SaveStatus, string> = {
+  saved: "保存済み",
+  dirty: "未保存",
+  saving: "保存中…",
+  error: "保存失敗",
+};
+
+function downloadText(content: string, filename: string, mime: string): void {
+  const blob = new Blob([content], { type: `${mime};charset=utf-8` });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export function WorkEditor({
+  work,
+  initialUnits,
+}: {
+  work: WorkRow;
+  initialUnits: UnitRow[];
+}) {
+  const [units, setUnits] = useState<UnitRow[]>(initialUnits);
+  const [activeId, setActiveId] = useState<string | null>(initialUnits[0]?.id ?? null);
+  const [docJson, setDocJson] = useState<string | null>(null);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
+  const [charCount, setCharCount] = useState(0);
+  const [message, setMessage] = useState<string | null>(null);
+  const [newTitle, setNewTitle] = useState("");
+  const [revisions, setRevisions] = useState<RevisionRow[] | null>(null);
+
+  const pendingRef = useRef<string | null>(null);
+  const activeIdRef = useRef<string | null>(activeId);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const save = useCallback(async (reason: "auto" | "manual"): Promise<void> => {
+    const unitId = activeIdRef.current;
+    const json = pendingRef.current;
+    if (!unitId || !json) return;
+    setSaveStatus("saving");
+    try {
+      const res = await fetch(`/api/units/${unitId}/doc`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ docJson: json, reason }),
+      });
+      const data = (await res.json()) as { doc?: DocState; error?: string };
+      if (!res.ok || !data.doc) throw new Error(data.error ?? "保存に失敗しました");
+      if (pendingRef.current === json) {
+        pendingRef.current = null;
+        setSaveStatus("saved");
+      }
+      setUnits((us) =>
+        us.map((u) =>
+          u.id === unitId ? { ...u, charCount: data.doc!.charCount, docExists: true } : u,
+        ),
+      );
+      setMessage(null);
+    } catch (e) {
+      setSaveStatus("error");
+      setMessage((e as Error).message);
+    }
+  }, []);
+
+  const onUpdate = useCallback(
+    (json: string, count: number): void => {
+      setCharCount(count);
+      pendingRef.current = json;
+      setSaveStatus("dirty");
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => {
+        void save("auto");
+      }, 2000);
+    },
+    [save],
+  );
+
+  const editor = useNovelEditor(docJson, onUpdate);
+
+  useEffect(() => {
+    activeIdRef.current = activeId;
+    if (!activeId) return;
+    let cancelled = false;
+    void (async () => {
+      setDocJson(null);
+      setMessage(null);
+      try {
+        const res = await fetch(`/api/units/${activeId}/doc`, { cache: "no-store" });
+        const data = (await res.json()) as { doc?: DocState | null; error?: string };
+        if (cancelled) return;
+        if (!res.ok) throw new Error(data.error ?? "本文の取得に失敗しました");
+        setDocJson(data.doc?.docJson ?? null);
+        setCharCount(data.doc?.charCount ?? 0);
+        setSaveStatus("saved");
+        pendingRef.current = null;
+      } catch (e) {
+        if (!cancelled) setMessage((e as Error).message);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeId]);
+
+  const selectUnit = async (id: string): Promise<void> => {
+    if (id === activeId) return;
+    if (pendingRef.current) await save("auto");
+    setActiveId(id);
+  };
+
+  const addUnit = async (): Promise<void> => {
+    const title = newTitle.trim();
+    if (title === "") return;
+    try {
+      const res = await fetch(`/api/works/${work.id}/units`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "episode", title }),
+      });
+      const data = (await res.json()) as { unit?: UnitRow; error?: string };
+      if (!res.ok || !data.unit) throw new Error(data.error ?? "追加に失敗しました");
+      setUnits((us) => [...us, data.unit as UnitRow]);
+      setNewTitle("");
+      await selectUnit(data.unit.id);
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
+  };
+
+  const renameUnit = async (unit: UnitRow): Promise<void> => {
+    const title = prompt("話のタイトル", unit.title);
+    if (title === null) return;
+    try {
+      const res = await fetch(`/api/units/${unit.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title }),
+      });
+      if (!res.ok) {
+        const data = (await res.json()) as { error?: string };
+        throw new Error(data.error ?? "変更に失敗しました");
+      }
+      setUnits((us) => us.map((u) => (u.id === unit.id ? { ...u, title } : u)));
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
+  };
+
+  const removeUnit = async (unit: UnitRow): Promise<void> => {
+    if (!confirm(`「${unit.title || KIND_LABEL[unit.kind]}」を削除しますか?`)) return;
+    try {
+      const res = await fetch(`/api/units/${unit.id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const data = (await res.json()) as { error?: string };
+        throw new Error(data.error ?? "削除に失敗しました");
+      }
+      const remaining = units.filter((u) => u.id !== unit.id);
+      setUnits(remaining);
+      if (activeId === unit.id) {
+        const nextId = remaining[0]?.id ?? null;
+        setActiveId(nextId);
+        if (!nextId) {
+          setDocJson(null);
+          setCharCount(0);
+          setSaveStatus("saved");
+        }
+      }
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
+  };
+
+  const openRevisions = async (): Promise<void> => {
+    if (!activeId) return;
+    try {
+      const res = await fetch(`/api/units/${activeId}/revisions`, { cache: "no-store" });
+      const data = (await res.json()) as { revisions?: RevisionRow[]; error?: string };
+      if (!res.ok) throw new Error(data.error ?? "履歴の取得に失敗しました");
+      setRevisions(data.revisions ?? []);
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
+  };
+
+  const restoreRevision = async (rev: RevisionRow): Promise<void> => {
+    if (!activeId) return;
+    if (!confirm("この履歴の内容に復元しますか?(現在の内容は自動で履歴に残ります)")) return;
+    try {
+      const res = await fetch(`/api/units/${activeId}/revisions/${rev.id}/restore`, {
+        method: "POST",
+      });
+      const data = (await res.json()) as { doc?: DocState; error?: string };
+      if (!res.ok || !data.doc) throw new Error(data.error ?? "復元に失敗しました");
+      setDocJson(data.doc.docJson);
+      setCharCount(data.doc.charCount);
+      setSaveStatus("saved");
+      pendingRef.current = null;
+      setRevisions(null);
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
+  };
+
+  const currentJson = (): string | null => {
+    if (editor) return JSON.stringify(editor.getJSON());
+    return docJson;
+  };
+
+  const exportAs = (format: "md" | "txt" | "narou"): void => {
+    const json = currentJson();
+    if (!json) return;
+    const unit = units.find((u) => u.id === activeId);
+    const base = `${work.title}_${unit?.title || "本文"}`.replace(/[\\/:*?"<>|]/g, "_");
+    if (format === "md") {
+      downloadText(docJsonToMarkdown(json, unit?.title || undefined), `${base}.md`, "text/markdown");
+    } else if (format === "txt") {
+      downloadText(docJsonToPlain(json, unit?.title || undefined), `${base}.txt`, "text/plain");
+    } else {
+      downloadText(docJsonToNarou(json), `${base}_narou.txt`, "text/plain");
+    }
+  };
+
+  const activeUnit = units.find((u) => u.id === activeId) ?? null;
+
+  return (
+    <div className="flex min-h-0 flex-1 overflow-hidden">
+      <aside className="flex w-64 shrink-0 flex-col border-r border-neutral-800">
+        <div className="border-b border-neutral-800 p-3">
+          <Link
+            href="/works"
+            className="text-[11px] text-neutral-500 transition-colors hover:text-neutral-300"
+          >
+            ← 作品一覧
+          </Link>
+          <h1 className="mt-1 truncate text-sm font-semibold">{work.title}</h1>
+          <p className="truncate text-[11px] text-neutral-500">{work.author || "作者未設定"}</p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void addUnit();
+            }}
+            className="mt-3 flex gap-1"
+          >
+            <input
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="話のタイトル"
+              className="min-w-0 flex-1 rounded-md border border-neutral-700 bg-neutral-800 px-2 py-1 text-[11px] outline-none focus:border-emerald-600"
+            />
+            <button
+              type="submit"
+              className="shrink-0 rounded-md bg-emerald-600 px-2 py-1 text-[11px] text-white transition-colors hover:bg-emerald-500"
+            >
+              追加
+            </button>
+          </form>
+        </div>
+        <ul className="min-h-0 flex-1 overflow-y-auto p-2">
+          {units.map((unit) => (
+            <li key={unit.id} className="group relative">
+              <button
+                type="button"
+                onClick={() => void selectUnit(unit.id)}
+                className={`w-full rounded-md px-2.5 py-2 pr-14 text-left transition-colors ${
+                  unit.id === activeId
+                    ? "bg-emerald-950/40 text-emerald-200"
+                    : "text-neutral-300 hover:bg-neutral-800"
+                }`}
+              >
+                <span className="flex items-center gap-1.5">
+                  <span className="shrink-0 rounded bg-neutral-800 px-1 py-0 text-[9px] text-neutral-500">
+                    {KIND_LABEL[unit.kind]}
+                  </span>
+                  <span className="min-w-0 truncate text-xs">{unit.title || "(無題)"}</span>
+                </span>
+                <span className="mt-0.5 block text-[10px] text-neutral-600">
+                  {unit.charCount.toLocaleString()} 字
+                </span>
+              </button>
+              <span className="absolute right-1.5 top-1.5 hidden gap-0.5 group-hover:flex">
+                <button
+                  type="button"
+                  onClick={() => void renameUnit(unit)}
+                  className="rounded px-1 py-0.5 text-[9px] text-neutral-500 hover:bg-neutral-700 hover:text-neutral-200"
+                  title="タイトル変更"
+                >
+                  編集
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void removeUnit(unit)}
+                  className="rounded px-1 py-0.5 text-[9px] text-red-400 hover:bg-red-950/40"
+                  title="削除"
+                >
+                  削除
+                </button>
+              </span>
+            </li>
+          ))}
+          {units.length === 0 && (
+            <li className="px-2 py-6 text-center text-[11px] text-neutral-600">
+              話がありません。上の欄から追加してください。
+            </li>
+          )}
+        </ul>
+      </aside>
+
+      <section className="flex min-w-0 flex-1 flex-col">
+        <div className="flex items-center gap-2 border-b border-neutral-800 px-4 py-2">
+          <span className="truncate text-xs text-neutral-300">
+            {activeUnit ? activeUnit.title || "(無題)" : "話を選択してください"}
+          </span>
+          <span
+            className={`shrink-0 text-[10px] ${
+              saveStatus === "error"
+                ? "text-red-400"
+                : saveStatus === "dirty"
+                  ? "text-amber-400"
+                  : "text-neutral-500"
+            }`}
+          >
+            {STATUS_LABEL[saveStatus]}
+          </span>
+          <span className="shrink-0 text-[10px] text-neutral-500">
+            {charCount.toLocaleString()} 字
+          </span>
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => void save("manual")}
+              disabled={!activeId || saveStatus === "saving"}
+              className="rounded-md bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+            >
+              保存
+            </button>
+            <button
+              type="button"
+              onClick={() => void openRevisions()}
+              disabled={!activeId}
+              className="rounded-md bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+            >
+              履歴
+            </button>
+            <button
+              type="button"
+              onClick={() => exportAs("md")}
+              disabled={!activeId}
+              className="rounded-md bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+            >
+              Markdown
+            </button>
+            <button
+              type="button"
+              onClick={() => exportAs("txt")}
+              disabled={!activeId}
+              className="rounded-md bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+            >
+              平文
+            </button>
+            <button
+              type="button"
+              onClick={() => exportAs("narou")}
+              disabled={!activeId}
+              className="rounded-md bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+            >
+              なろう
+            </button>
+          </div>
+        </div>
+
+        {message && (
+          <p className="border-b border-red-900/40 bg-red-950/20 px-4 py-1.5 text-[11px] text-red-400">
+            {message}
+          </p>
+        )}
+
+        {activeId ? (
+          <>
+            <FormatToolbar editor={editor} />
+            <NovelEditor editor={editor} />
+          </>
+        ) : (
+          <div className="flex flex-1 items-center justify-center text-sm text-neutral-600">
+            左の一覧から話を選ぶか、新しい話を追加してください。
+          </div>
+        )}
+      </section>
+
+      {revisions && (
+        <aside className="flex w-72 shrink-0 flex-col border-l border-neutral-800 bg-neutral-950">
+          <div className="flex items-center justify-between border-b border-neutral-800 px-3 py-2">
+            <span className="text-xs font-semibold">保存履歴</span>
+            <button
+              type="button"
+              onClick={() => setRevisions(null)}
+              className="text-neutral-500 hover:text-neutral-300"
+            >
+              ×
+            </button>
+          </div>
+          <ul className="min-h-0 flex-1 overflow-y-auto p-2">
+            {revisions.map((rev) => (
+              <li
+                key={rev.id}
+                className="flex items-center justify-between rounded px-2 py-1.5 text-[11px] hover:bg-neutral-800"
+              >
+                <span className="text-neutral-300">
+                  {new Date(rev.createdAt).toLocaleString("ja-JP")}
+                </span>
+                <span className="flex items-center gap-2">
+                  <span className="rounded bg-neutral-800 px-1.5 py-0.5 text-[9px] text-neutral-400">
+                    {rev.reason}
+                  </span>
+                  <span className="text-neutral-500">{rev.charCount}字</span>
+                  <button
+                    type="button"
+                    onClick={() => void restoreRevision(rev)}
+                    className="rounded bg-emerald-700 px-2 py-0.5 text-white hover:bg-emerald-600"
+                  >
+                    復元
+                  </button>
+                </span>
+              </li>
+            ))}
+            {revisions.length === 0 && (
+              <li className="px-2 py-6 text-center text-[11px] text-neutral-600">
+                履歴がまだありません。
+              </li>
+            )}
+          </ul>
+        </aside>
+      )}
+    </div>
+  );
+}

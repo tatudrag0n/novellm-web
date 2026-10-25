@@ -1,0 +1,312 @@
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { getDb, type AppDb } from "@/lib/db";
+import { docRevisions, unitDocs, units, works } from "@/lib/db/schema";
+import { countChars, docToPlainText, type PMNode } from "@/lib/docText";
+import type {
+  DocState,
+  RevisionReason,
+  RevisionRow,
+  UnitKind,
+  UnitRow,
+  WorkRow,
+} from "./types";
+
+export type { DocState, RevisionReason, RevisionRow, UnitKind, UnitRow, WorkRow } from "./types";
+
+const REVISION_INTERVAL_MS = 10 * 60 * 1000;
+
+function toWork(row: typeof works.$inferSelect): WorkRow {
+  return {
+    id: row.id,
+    title: row.title,
+    author: row.author,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+async function assertWorkOwned(db: AppDb, userId: string, workId: string): Promise<void> {
+  const row = (
+    await db
+      .select({ id: works.id })
+      .from(works)
+      .where(and(eq(works.id, workId), eq(works.userId, userId)))
+      .limit(1)
+  )[0];
+  if (!row) throw new Error("作品が見つかりません");
+}
+
+async function assertUnitOwned(db: AppDb, userId: string, unitId: string): Promise<{ workId: string }> {
+  const row = (
+    await db
+      .select({ workId: units.workId })
+      .from(units)
+      .innerJoin(works, eq(units.workId, works.id))
+      .where(and(eq(units.id, unitId), eq(works.userId, userId)))
+      .limit(1)
+  )[0];
+  if (!row) throw new Error("話が見つかりません");
+  return { workId: row.workId };
+}
+
+export async function listWorks(userId: string): Promise<WorkRow[]> {
+  const db = await getDb();
+  const rows = await db
+    .select()
+    .from(works)
+    .where(eq(works.userId, userId))
+    .orderBy(desc(works.updatedAt));
+  return rows.map(toWork);
+}
+
+export async function createWork(
+  userId: string,
+  input: { title: string; author?: string },
+): Promise<WorkRow> {
+  const db = await getDb();
+  const [row] = await db
+    .insert(works)
+    .values({ userId, title: input.title.trim(), author: input.author?.trim() ?? "" })
+    .returning();
+  return toWork(row);
+}
+
+export async function getWork(userId: string, workId: string): Promise<WorkRow | null> {
+  const db = await getDb();
+  const row = (
+    await db
+      .select()
+      .from(works)
+      .where(and(eq(works.id, workId), eq(works.userId, userId)))
+      .limit(1)
+  )[0];
+  return row ? toWork(row) : null;
+}
+
+export async function deleteWork(userId: string, workId: string): Promise<boolean> {
+  const db = await getDb();
+  await assertWorkOwned(db, userId, workId);
+  await db.delete(works).where(and(eq(works.id, workId), eq(works.userId, userId)));
+  return true;
+}
+
+export async function listUnits(userId: string, workId: string): Promise<UnitRow[]> {
+  const db = await getDb();
+  await assertWorkOwned(db, userId, workId);
+  const rows = await db
+    .select({
+      id: units.id,
+      parentId: units.parentId,
+      kind: units.kind,
+      title: units.title,
+      sortKey: units.sortKey,
+      updatedAt: units.updatedAt,
+      charCount: unitDocs.charCount,
+      docUnitId: unitDocs.unitId,
+    })
+    .from(units)
+    .leftJoin(unitDocs, eq(units.id, unitDocs.unitId))
+    .where(eq(units.workId, workId))
+    .orderBy(asc(units.sortKey));
+  return rows.map((r) => ({
+    id: r.id,
+    parentId: r.parentId,
+    kind: r.kind as UnitKind,
+    title: r.title,
+    sortKey: r.sortKey,
+    charCount: r.charCount ?? 0,
+    docExists: r.docUnitId !== null,
+    updatedAt: r.updatedAt.toISOString(),
+  }));
+}
+
+async function nextSortKey(db: AppDb, workId: string, parentId: string | null): Promise<string> {
+  const where = parentId
+    ? and(eq(units.workId, workId), eq(units.parentId, parentId))
+    : and(eq(units.workId, workId), isNull(units.parentId));
+  const siblings = await db.select({ sortKey: units.sortKey }).from(units).where(where);
+  const max = siblings.reduce((m, s) => Math.max(m, parseInt(s.sortKey, 10) || 0), 0);
+  return String(max + 10);
+}
+
+export async function createUnit(
+  userId: string,
+  workId: string,
+  input: { kind: UnitKind; title?: string; parentId?: string | null },
+): Promise<UnitRow> {
+  const db = await getDb();
+  await assertWorkOwned(db, userId, workId);
+  const parentId = input.parentId ?? null;
+  const [row] = await db
+    .insert(units)
+    .values({
+      workId,
+      parentId,
+      kind: input.kind,
+      title: input.title?.trim() ?? "",
+      sortKey: await nextSortKey(db, workId, parentId),
+    })
+    .returning();
+  await db.update(works).set({ updatedAt: new Date() }).where(eq(works.id, workId));
+  return {
+    id: row.id,
+    parentId: row.parentId,
+    kind: row.kind as UnitKind,
+    title: row.title,
+    sortKey: row.sortKey,
+    charCount: 0,
+    docExists: false,
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export async function updateUnitTitle(
+  userId: string,
+  unitId: string,
+  title: string,
+): Promise<void> {
+  const db = await getDb();
+  const { workId } = await assertUnitOwned(db, userId, unitId);
+  await db.update(units).set({ title: title.trim(), updatedAt: new Date() }).where(eq(units.id, unitId));
+  await db.update(works).set({ updatedAt: new Date() }).where(eq(works.id, workId));
+}
+
+export async function deleteUnit(userId: string, unitId: string): Promise<void> {
+  const db = await getDb();
+  const { workId } = await assertUnitOwned(db, userId, unitId);
+  const children = await db.select({ id: units.id }).from(units).where(eq(units.parentId, unitId));
+  if (children.length > 0) {
+    throw new Error("下位の章・話があるため削除できません。先に子を削除してください。");
+  }
+  await db.delete(units).where(eq(units.id, unitId));
+  await db.update(works).set({ updatedAt: new Date() }).where(eq(works.id, workId));
+}
+
+export async function getDoc(userId: string, unitId: string): Promise<DocState | null> {
+  const db = await getDb();
+  await assertUnitOwned(db, userId, unitId);
+  const row = (
+    await db.select().from(unitDocs).where(eq(unitDocs.unitId, unitId)).limit(1)
+  )[0];
+  if (!row) return null;
+  return {
+    docJson: row.docJson,
+    plainText: row.plainText,
+    charCount: row.charCount,
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function parseDoc(docJson: string): { plainText: string; charCount: number } {
+  let plainText: string;
+  try {
+    plainText = docToPlainText(JSON.parse(docJson) as PMNode);
+  } catch (e) {
+    throw new Error(`本文データが不正です: ${(e as Error).message}`);
+  }
+  return { plainText, charCount: countChars(plainText) };
+}
+
+export async function saveDoc(
+  userId: string,
+  unitId: string,
+  docJson: string,
+  reason: RevisionReason = "auto",
+): Promise<DocState> {
+  const db = await getDb();
+  const { workId } = await assertUnitOwned(db, userId, unitId);
+  const { plainText, charCount } = parseDoc(docJson);
+  const now = new Date();
+
+  const [row] = await db
+    .insert(unitDocs)
+    .values({ unitId, docJson, plainText, charCount, updatedAt: now })
+    .onConflictDoUpdate({
+      target: unitDocs.unitId,
+      set: { docJson, plainText, charCount, updatedAt: now },
+    })
+    .returning();
+
+  await db.update(works).set({ updatedAt: now }).where(eq(works.id, workId));
+
+  const last = (
+    await db
+      .select({ createdAt: docRevisions.createdAt, charCount: docRevisions.charCount })
+      .from(docRevisions)
+      .where(eq(docRevisions.unitId, unitId))
+      .orderBy(desc(docRevisions.createdAt))
+      .limit(1)
+  )[0];
+  const intervalOk =
+    !last || now.getTime() - last.createdAt.getTime() >= REVISION_INTERVAL_MS;
+  const contentChanged = !last || last.charCount !== charCount;
+  if (reason !== "auto" || (intervalOk && contentChanged)) {
+    await db.insert(docRevisions).values({
+      unitId,
+      docJson,
+      plainText,
+      charCount,
+      reason,
+    });
+  }
+
+  return {
+    docJson: row.docJson,
+    plainText: row.plainText,
+    charCount: row.charCount,
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export async function listRevisions(userId: string, unitId: string): Promise<RevisionRow[]> {
+  const db = await getDb();
+  await assertUnitOwned(db, userId, unitId);
+  const rows = await db
+    .select({
+      id: docRevisions.id,
+      reason: docRevisions.reason,
+      charCount: docRevisions.charCount,
+      createdAt: docRevisions.createdAt,
+    })
+    .from(docRevisions)
+    .where(eq(docRevisions.unitId, unitId))
+    .orderBy(desc(docRevisions.createdAt))
+    .limit(100);
+  return rows.map((r) => ({
+    id: r.id,
+    reason: r.reason as RevisionReason,
+    charCount: r.charCount,
+    createdAt: r.createdAt.toISOString(),
+  }));
+}
+
+export async function restoreRevision(
+  userId: string,
+  unitId: string,
+  revisionId: string,
+): Promise<DocState> {
+  const db = await getDb();
+  await assertUnitOwned(db, userId, unitId);
+  const rev = (
+    await db
+      .select()
+      .from(docRevisions)
+      .where(and(eq(docRevisions.id, revisionId), eq(docRevisions.unitId, unitId)))
+      .limit(1)
+  )[0];
+  if (!rev) throw new Error("履歴が見つかりません");
+
+  const current = (
+    await db.select().from(unitDocs).where(eq(unitDocs.unitId, unitId)).limit(1)
+  )[0];
+  if (current) {
+    await db.insert(docRevisions).values({
+      unitId,
+      docJson: current.docJson,
+      plainText: current.plainText,
+      charCount: current.charCount,
+      reason: "auto",
+    });
+  }
+  return saveDoc(userId, unitId, rev.docJson, "restore");
+}

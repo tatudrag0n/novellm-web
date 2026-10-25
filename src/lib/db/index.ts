@@ -45,11 +45,54 @@ async function ensureSchema(db: AppDb): Promise<void> {
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       title text NOT NULL,
-      author text,
-      storage_key text,
-      size_bytes integer NOT NULL DEFAULT 0,
+      author text NOT NULL DEFAULT '',
+      created_at timestamptz NOT NULL DEFAULT now(),
       updated_at timestamptz NOT NULL DEFAULT now()
     )
+  `);
+  await db.execute(sql`
+    ALTER TABLE works ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now()
+  `);
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS idx_works_user ON works (user_id, updated_at)
+  `);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS units (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      work_id uuid NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+      parent_id uuid REFERENCES units(id) ON DELETE CASCADE,
+      kind text NOT NULL,
+      title text NOT NULL DEFAULT '',
+      sort_key text NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS idx_units_parent ON units (parent_id, sort_key)
+  `);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS unit_docs (
+      unit_id uuid PRIMARY KEY REFERENCES units(id) ON DELETE CASCADE,
+      doc_json text NOT NULL,
+      plain_text text NOT NULL DEFAULT '',
+      char_count integer NOT NULL DEFAULT 0,
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS doc_revisions (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      unit_id uuid NOT NULL REFERENCES units(id) ON DELETE CASCADE,
+      doc_json text NOT NULL,
+      plain_text text NOT NULL,
+      char_count integer NOT NULL,
+      reason text NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS idx_revisions_unit ON doc_revisions (unit_id, created_at)
   `);
 }
 

@@ -48,3 +48,44 @@ input[type="radio"] {
   outline: 2px solid rgba(16, 185, 129, 0.55);
   outline-offset: 1px;
 }
+
+/* ---------- 本文エディタ ---------- */
+
+.novel-editor {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 32px 40px 240px;
+  font-size: 17px;
+  line-height: 2.1;
+  font-family: "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
+  color: #e7e5e4;
+  outline: none;
+}
+
+.novel-editor p {
+  margin: 0;
+  margin-block-end: 0.35em;
+  text-align: justify;
+}
+
+.novel-editor p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: #57534e;
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+.novel-editor ruby rt {
+  font-size: 0.55em;
+  color: #7dd3fc;
+  font-weight: 400;
+  user-select: none;
+}
+
+.novel-editor [data-emph] {
+  -webkit-text-emphasis: filled dot #fbbf24;
+  text-emphasis: filled dot #fbbf24;
+  -webkit-text-emphasis-position: over right;
+  text-emphasis-position: over right;
+}
