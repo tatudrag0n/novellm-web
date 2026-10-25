@@ -1,0 +1,25 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { errorResponse, getUserIdOr401 } from "@/lib/api-helpers";
+import { runGenerate } from "@/lib/ai/generate";
+
+const Schema = z.object({
+  unitId: z.uuid(),
+  instruction: z.string().min(1).max(2000),
+  providerId: z.uuid().optional(),
+});
+
+export async function POST(request: Request) {
+  const auth = await getUserIdOr401();
+  if ("response" in auth) return auth.response;
+  const parsed = Schema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "指示を入力してください" }, { status: 400 });
+  }
+  try {
+    const result = await runGenerate(auth.userId, parsed.data);
+    return NextResponse.json(result);
+  } catch (e) {
+    return errorResponse(e, 502);
+  }
+}

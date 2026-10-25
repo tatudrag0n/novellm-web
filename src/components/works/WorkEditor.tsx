@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AiPanel } from "@/components/ai/AiPanel";
 import { FormatToolbar, NovelEditor, useNovelEditor } from "@/components/editor/NovelEditor";
 import { docJsonToMarkdown, docJsonToNarou, docJsonToPlain } from "@/lib/works/export";
 import type { DocState, RevisionRow, UnitRow, WorkRow } from "@/lib/works/types";
@@ -47,6 +48,7 @@ export function WorkEditor({
   const [message, setMessage] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState("");
   const [revisions, setRevisions] = useState<RevisionRow[] | null>(null);
+  const [aiOpen, setAiOpen] = useState(false);
 
   const pendingRef = useRef<string | null>(null);
   const activeIdRef = useRef<string | null>(activeId);
@@ -346,6 +348,18 @@ export function WorkEditor({
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <button
               type="button"
+              onClick={() => setAiOpen((v) => !v)}
+              disabled={!activeId}
+              className={`rounded-md px-2.5 py-1 text-[10px] transition-colors disabled:text-neutral-500 ${
+                aiOpen
+                  ? "bg-emerald-700 text-white hover:bg-emerald-600"
+                  : "bg-neutral-800 text-neutral-300 hover:bg-neutral-700"
+              }`}
+            >
+              AI
+            </button>
+            <button
+              type="button"
               onClick={() => void save("manual")}
               disabled={!activeId || saveStatus === "saving"}
               className="rounded-md bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
@@ -404,6 +418,10 @@ export function WorkEditor({
           </div>
         )}
       </section>
+
+      {aiOpen && activeId && (
+        <AiPanel editor={editor} unitId={activeId} onClose={() => setAiOpen(false)} />
+      )}
 
       {revisions && (
         <aside className="flex w-72 shrink-0 flex-col border-l border-neutral-800 bg-neutral-950">

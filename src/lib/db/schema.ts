@@ -3,6 +3,7 @@ import {
   index,
   integer,
   pgTable,
+  real,
   text,
   timestamp,
   uniqueIndex,
@@ -99,4 +100,28 @@ export const docRevisions = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("idx_revisions_unit").on(table.unitId, table.createdAt)],
+);
+
+export const aiFindings = pgTable(
+  "ai_findings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    unitId: uuid("unit_id")
+      .notNull()
+      .references(() => units.id, { onDelete: "cascade" }),
+    mode: text("mode").notNull().default("proofread"),
+    kind: text("kind").notNull(),
+    quoteText: text("quote_text").notNull(),
+    reason: text("reason").notNull(),
+    suggestion: text("suggestion"),
+    uncertainty: real("uncertainty").notNull().default(0.5),
+    status: text("status", { enum: ["pending", "accepted", "rejected"] })
+      .notNull()
+      .default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("idx_findings_unit").on(table.unitId, table.status, table.createdAt)],
 );

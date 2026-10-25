@@ -1,0 +1,380 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import type { Editor } from "@tiptap/react";
+import { findInDoc, replaceInDoc } from "@/lib/editor/search";
+import type { AiFindingRow } from "@/lib/ai/store";
+import type { ProviderRecord } from "@/lib/byok/types";
+
+type Tab = "proofread" | "generate";
+
+const KIND_CLASSES: Record<string, string> = {
+  誤字: "bg-red-950 text-red-300 border-red-800",
+  誤用: "bg-amber-950 text-amber-300 border-amber-800",
+  文法: "bg-sky-950 text-sky-300 border-sky-800",
+};
+
+export function AiPanel({
+  editor,
+  unitId,
+  onClose,
+}: {
+  editor: Editor | null;
+  unitId: string | null;
+  onClose: () => void;
+}) {
+  const [providers, setProviders] = useState<ProviderRecord[]>([]);
+  const [providerId, setProviderId] = useState<string>("");
+  const [tab, setTab] = useState<Tab>("proofread");
+  const [findings, setFindings] = useState<AiFindingRow[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [genInstruction, setGenInstruction] = useState("");
+  const [genResult, setGenResult] = useState<string | null>(null);
+  const [genLoading, setGenLoading] = useState(false);
+
+  useEffect(() => {
+    void (async () => {
+      const res = await fetch("/api/byok/providers", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as { providers: ProviderRecord[] };
+      setProviders(data.providers);
+      if (data.providers[0]) setProviderId((id) => id || data.providers[0].id);
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (!unitId) return;
+    let cancelled = false;
+    void (async () => {
+      const res = await fetch(`/api/ai/findings?unitId=${unitId}`, { cache: "no-store" });
+      if (!res.ok || cancelled) return;
+      const data = (await res.json()) as { findings: AiFindingRow[] };
+      if (!cancelled) setFindings(data.findings);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [unitId]);
+
+  const refreshFindings = async (): Promise<void> => {
+    if (!unitId) return;
+    const res = await fetch(`/api/ai/findings?unitId=${unitId}`, { cache: "no-store" });
+    if (!res.ok) return;
+    const data = (await res.json()) as { findings: AiFindingRow[] };
+    setFindings(data.findings);
+  };
+
+  const runProofread = async (scope: "unit" | "selection"): Promise<void> => {
+    if (!unitId) return;
+    let selectionText: string | undefined;
+    if (scope === "selection") {
+      if (!editor) return;
+      const { from, to } = editor.state.selection;
+      if (from === to) {
+        setError("本文で範囲を選択してから実行してください");
+        return;
+      }
+      selectionText = editor.state.doc.textBetween(from, to, "\n");
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/ai/proofread", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          unitId,
+          scope,
+          selectionText,
+          providerId: providerId || undefined,
+        }),
+      });
+      const data = (await res.json()) as { findings?: AiFindingRow[]; error?: string };
+      if (!res.ok) throw new Error(data.error ?? "校正に失敗しました");
+      await refreshFindings();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resolve = async (finding: AiFindingRow, status: "accepted" | "rejected"): Promise<void> => {
+    try {
+      const res = await fetch(`/api/ai/findings/${finding.id}/resolve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      if (!res.ok) {
+        const data = (await res.json()) as { error?: string };
+        throw new Error(data.error ?? "更新に失敗しました");
+      }
+      setFindings((fs) => fs.map((f) => (f.id === finding.id ? { ...f, status } : f)));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  const adopt = async (finding: AiFindingRow): Promise<void> => {
+    if (!editor) return;
+    if (finding.suggestion) {
+      const hit = findInDoc(editor, finding.quoteText, 0);
+      if (!hit) {
+        setError("本文中に引用が見つかりません(編集済みの可能性があります)");
+        return;
+      }
+      replaceInDoc(editor, hit, finding.suggestion);
+    }
+    await resolve(finding, "accepted");
+  };
+
+  const generate = async (): Promise<void> => {
+    if (!unitId) return;
+    if (genInstruction.trim() === "") {
+      setError("指示を入力してください");
+      return;
+    }
+    setGenLoading(true);
+    setError(null);
+    setGenResult(null);
+    try {
+      const res = await fetch("/api/ai/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          unitId,
+          instruction: genInstruction.trim(),
+          providerId: providerId || undefined,
+        }),
+      });
+      const data = (await res.json()) as { text?: string; error?: string };
+      if (!res.ok || !data.text) throw new Error(data.error ?? "生成に失敗しました");
+      setGenResult(data.text);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setGenLoading(false);
+    }
+  };
+
+  const insertGenerated = (): void => {
+    if (!editor || !genResult) return;
+    editor.chain().focus().insertContent(genResult).run();
+    setGenResult(null);
+  };
+
+  const pendingFindings = findings.filter((f) => f.status === "pending");
+
+  return (
+    <aside className="flex w-80 shrink-0 flex-col border-l border-neutral-800 bg-neutral-950">
+      <div className="flex items-center justify-between border-b border-neutral-800 px-3 py-2">
+        <span className="text-xs font-semibold">AI アシスタント</span>
+        <button
+          type="button"
+          onClick={onClose}
+          className="text-neutral-500 transition-colors hover:text-neutral-300"
+        >
+          ×
+        </button>
+      </div>
+
+      <div className="border-b border-neutral-800 px-3 py-2">
+        {providers.length > 0 ? (
+          <label className="block text-[10px] text-neutral-500">
+            使用するプロバイダー
+            <select
+              value={providerId}
+              onChange={(e) => setProviderId(e.target.value)}
+              className="mt-1 w-full rounded-md border border-neutral-700 bg-neutral-800 px-2 py-1 text-[11px] text-neutral-200 outline-none focus:border-emerald-600"
+            >
+              {providers.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label} / {p.model}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <p className="text-[11px] text-neutral-500">
+            AI プロバイダーが未設定です。{" "}
+            <Link href="/settings/ai" className="text-emerald-400 hover:underline">
+              AI設定
+            </Link>{" "}
+            で登録してください。
+          </p>
+        )}
+      </div>
+
+      <div className="flex border-b border-neutral-800">
+        <button
+          type="button"
+          onClick={() => setTab("proofread")}
+          className={`flex-1 px-3 py-2 text-xs transition-colors ${
+            tab === "proofread"
+              ? "border-b-2 border-emerald-500 font-semibold text-emerald-400"
+              : "text-neutral-400 hover:text-neutral-200"
+          }`}
+        >
+          校正
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("generate")}
+          className={`flex-1 px-3 py-2 text-xs transition-colors ${
+            tab === "generate"
+              ? "border-b-2 border-emerald-500 font-semibold text-emerald-400"
+              : "text-neutral-400 hover:text-neutral-200"
+          }`}
+        >
+          生成
+        </button>
+      </div>
+
+      {error && (
+        <p className="border-b border-red-900/40 bg-red-950/20 px-3 py-1.5 text-[11px] text-red-400">
+          {error}
+        </p>
+      )}
+
+      {tab === "proofread" ? (
+        <>
+          <div className="flex gap-1.5 border-b border-neutral-800 px-3 py-2">
+            <button
+              type="button"
+              onClick={() => void runProofread("unit")}
+              disabled={loading || !unitId || providers.length === 0}
+              className="flex-1 rounded-md bg-emerald-600 px-2 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
+            >
+              {loading ? "校正中…" : "全体を校正"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void runProofread("selection")}
+              disabled={loading || !unitId || providers.length === 0}
+              className="flex-1 rounded-md bg-neutral-800 px-2 py-1.5 text-[11px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+            >
+              選択範囲
+            </button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto p-2">
+            <p className="px-1 pb-1 text-[10px] text-neutral-600">
+              未対応の指摘: {pendingFindings.length} 件
+            </p>
+            {findings.map((f) => (
+              <div
+                key={f.id}
+                className="mb-1.5 rounded-lg border border-neutral-800 bg-neutral-900/60 p-2 text-xs"
+              >
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={`rounded border px-1 py-0 text-[9px] ${
+                      KIND_CLASSES[f.kind] ?? "border-neutral-700 text-neutral-400"
+                    }`}
+                  >
+                    {f.kind}
+                  </span>
+                  <span
+                    className={`ml-auto text-[9px] ${
+                      f.uncertainty <= 0.3
+                        ? "text-emerald-500"
+                        : f.uncertainty <= 0.6
+                          ? "text-amber-500"
+                          : "text-neutral-500"
+                    }`}
+                    title="不確実性"
+                  >
+                    不確実 {Math.round(f.uncertainty * 100)}%
+                  </span>
+                </div>
+                <p className="mt-1 text-neutral-200">
+                  <span className="bg-red-950/60">{f.quoteText}</span>
+                  {f.suggestion && (
+                    <>
+                      <span className="mx-1 text-neutral-600">→</span>
+                      <span className="bg-emerald-950/60">{f.suggestion}</span>
+                    </>
+                  )}
+                </p>
+                <p className="mt-0.5 text-[10px] text-neutral-500">{f.reason}</p>
+                {f.status === "pending" ? (
+                  <div className="mt-1.5 flex gap-1">
+                    <button
+                      type="button"
+                      onClick={() => void adopt(f)}
+                      className="rounded bg-emerald-700 px-1.5 py-0.5 text-[10px] text-white transition-colors hover:bg-emerald-600"
+                    >
+                      採用
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void resolve(f, "rejected")}
+                      className="rounded bg-neutral-800 px-1.5 py-0.5 text-[10px] text-neutral-400 transition-colors hover:bg-neutral-700"
+                    >
+                      却下
+                    </button>
+                  </div>
+                ) : (
+                  <p className="mt-1 text-[10px] text-neutral-600">
+                    {f.status === "accepted" ? "採用済み" : "却下済み"}
+                  </p>
+                )}
+              </div>
+            ))}
+            {findings.length === 0 && (
+              <p className="px-1 py-6 text-center text-[11px] text-neutral-600">
+                指摘はまだありません。
+              </p>
+            )}
+          </div>
+        </>
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col gap-2 p-3">
+          <label className="block text-[10px] text-neutral-500">
+            生成の指示
+            <textarea
+              value={genInstruction}
+              onChange={(e) => setGenInstruction(e.target.value)}
+              placeholder="例: 主人公が雨の街を歩きながら、昔のことを思い出す場面を書いて"
+              rows={4}
+              className="mt-1 w-full resize-none rounded-md border border-neutral-700 bg-neutral-800 px-2 py-1.5 text-[11px] text-neutral-200 outline-none focus:border-emerald-600"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => void generate()}
+            disabled={genLoading || !unitId || providers.length === 0}
+            className="rounded-md bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
+          >
+            {genLoading ? "生成中…" : "生成"}
+          </button>
+          {genResult && (
+            <div className="flex min-h-0 flex-1 flex-col rounded-md border border-neutral-700 bg-neutral-900 p-2">
+              <p className="min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap text-[11px] leading-relaxed text-neutral-200">
+                {genResult}
+              </p>
+              <div className="mt-2 flex gap-1">
+                <button
+                  type="button"
+                  onClick={insertGenerated}
+                  className="flex-1 rounded bg-emerald-700 px-2 py-1 text-[10px] text-white transition-colors hover:bg-emerald-600"
+                >
+                  カーソル位置に挿入
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void navigator.clipboard.writeText(genResult)}
+                  className="rounded bg-neutral-800 px-2 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700"
+                >
+                  コピー
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </aside>
+  );
+}

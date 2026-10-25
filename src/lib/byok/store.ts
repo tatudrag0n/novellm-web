@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { getDb, type AppDb } from "@/lib/db";
 import { userApiKeys, users } from "@/lib/db/schema";
 import { decryptApiKey, encryptApiKey, maskApiKey } from "@/lib/crypto/key-vault";
@@ -134,6 +134,38 @@ export async function getProviderWithKey(
       .where(and(eq(userApiKeys.id, id), eq(userApiKeys.userId, userId)))
       .limit(1)
   )[0];
+  if (!row) return null;
+  return {
+    ...toRecord(row),
+    apiKey: decryptApiKey(row.encryptedKey, row.keyVersion),
+  };
+}
+
+/**
+ * AI 呼び出し用のプロバイダーを解決する。
+ * providerId 指定がなければ最初に登録したプロバイダーを使う。
+ */
+export async function getDefaultProviderWithKey(
+  userId: string,
+  providerId?: string,
+): Promise<ProviderWithKey | null> {
+  const db = await getDb();
+  const row = providerId
+    ? (
+        await db
+          .select()
+          .from(userApiKeys)
+          .where(and(eq(userApiKeys.id, providerId), eq(userApiKeys.userId, userId)))
+          .limit(1)
+      )[0]
+    : (
+        await db
+          .select()
+          .from(userApiKeys)
+          .where(eq(userApiKeys.userId, userId))
+          .orderBy(asc(userApiKeys.createdAt))
+          .limit(1)
+      )[0];
   if (!row) return null;
   return {
     ...toRecord(row),

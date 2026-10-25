@@ -94,6 +94,24 @@ async function ensureSchema(db: AppDb): Promise<void> {
   await db.execute(sql`
     CREATE INDEX IF NOT EXISTS idx_revisions_unit ON doc_revisions (unit_id, created_at)
   `);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS ai_findings (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      unit_id uuid NOT NULL REFERENCES units(id) ON DELETE CASCADE,
+      mode text NOT NULL DEFAULT 'proofread',
+      kind text NOT NULL,
+      quote_text text NOT NULL,
+      reason text NOT NULL,
+      suggestion text,
+      uncertainty real NOT NULL DEFAULT 0.5,
+      status text NOT NULL DEFAULT 'pending',
+      created_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS idx_findings_unit ON ai_findings (unit_id, status, created_at)
+  `);
 }
 
 async function createDb(): Promise<AppDb> {
