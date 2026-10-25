@@ -15,6 +15,9 @@ export async function POST(request: Request) {
   }
   const input = parsed.data;
   const userId = await getCurrentUserId();
+  if (!userId) {
+    return NextResponse.json({ ok: false, message: "ログインが必要です" }, { status: 401 });
+  }
 
   let target: {
     baseUrl: string;

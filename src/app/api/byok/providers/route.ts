@@ -6,6 +6,9 @@ import { validateProviderInput } from "@/lib/byok/validate";
 export async function GET() {
   try {
     const userId = await getCurrentUserId();
+    if (!userId) {
+      return NextResponse.json({ error: "ログインが必要です" }, { status: 401 });
+    }
     const providers = await listProviders(userId);
     return NextResponse.json({ providers });
   } catch (e) {
@@ -24,6 +27,9 @@ export async function POST(request: Request) {
   }
   try {
     const userId = await getCurrentUserId();
+    if (!userId) {
+      return NextResponse.json({ error: "ログインが必要です" }, { status: 401 });
+    }
     const provider = await saveProvider(userId, parsed.value);
     return NextResponse.json({ provider });
   } catch (e) {

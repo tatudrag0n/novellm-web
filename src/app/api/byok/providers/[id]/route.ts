@@ -9,6 +9,9 @@ export async function DELETE(
   const { id } = await params;
   try {
     const userId = await getCurrentUserId();
+    if (!userId) {
+      return NextResponse.json({ error: "ログインが必要です" }, { status: 401 });
+    }
     const deleted = await deleteProvider(userId, id);
     if (!deleted) {
       return NextResponse.json({ error: "プロバイダーが見つかりません" }, { status: 404 });
