@@ -56,6 +56,12 @@ function toTimeline(row: typeof timelinePoints.$inferSelect): TimelinePointRow {
 export async function listTerms(userId: string, workId: string): Promise<WorldTermRow[]> {
   const db = await getDb();
   await assertWorkOwned(db, userId, workId);
+  return listTermsForWork(workId);
+}
+
+/** 所有者確認済みの workId 用。呼び出し側で所有権を確認すること */
+export async function listTermsForWork(workId: string): Promise<WorldTermRow[]> {
+  const db = await getDb();
   const rows = await db
     .select()
     .from(worldTerms)
@@ -136,6 +142,12 @@ export async function listTimeline(
 ): Promise<TimelinePointRow[]> {
   const db = await getDb();
   await assertWorkOwned(db, userId, workId);
+  return listTimelineForWork(workId);
+}
+
+/** 所有者確認済みの workId 用。呼び出し側で所有権を確認すること */
+export async function listTimelineForWork(workId: string): Promise<TimelinePointRow[]> {
+  const db = await getDb();
   const rows = await db
     .select()
     .from(timelinePoints)

@@ -259,3 +259,24 @@ export const passkeyLoginTokens = sqliteTable("passkey_login_tokens", {
   usedAt: integer("used_at", { mode: "timestamp" }),
   createdAt: createdAt(),
 });
+
+/**
+ * 設定集(取り込んだ設定資料)。
+ * AI 自動振り分けの入力元になるテキストをそのまま保持する。
+ */
+export const settingDocuments = sqliteTable(
+  "setting_documents",
+  {
+    id: text("id").primaryKey(),
+    workId: text("work_id")
+      .notNull()
+      .references(() => works.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    body: text("body").notNull().default(""),
+    sourceName: text("source_name").notNull().default(""),
+    distributedAt: integer("distributed_at", { mode: "timestamp" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index("idx_setting_docs_work").on(table.workId, table.updatedAt)],
+);

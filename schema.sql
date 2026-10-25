@@ -177,3 +177,16 @@ CREATE TABLE IF NOT EXISTS passkey_login_tokens (
     used_at integer,
     created_at integer NOT NULL DEFAULT (unixepoch())
   );
+
+CREATE TABLE IF NOT EXISTS setting_documents (
+    id text PRIMARY KEY,
+    work_id text NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+    title text NOT NULL,
+    body text NOT NULL DEFAULT '',
+    source_name text NOT NULL DEFAULT '',
+    distributed_at integer,
+    created_at integer NOT NULL DEFAULT (unixepoch()),
+    updated_at integer NOT NULL DEFAULT (unixepoch())
+  );
+
+CREATE INDEX IF NOT EXISTS idx_setting_docs_work ON setting_documents (work_id, updated_at);

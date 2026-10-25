@@ -114,6 +114,18 @@ export async function listExpressions(
   return rows.map((r) => toRow(r.row, Number(r.usageCount)));
 }
 
+/** 所有者確認済みの workId 用(絞り込みなし) */
+export async function listExpressionsForWork(workId: string): Promise<ExpressionRow[]> {
+  const db = await getDb();
+  const rows = await db
+    .select({ row: expressions, usageCount: usageCountSql })
+    .from(expressions)
+    .where(eq(expressions.workId, workId))
+    .orderBy(desc(expressions.updatedAt))
+    .limit(500);
+  return rows.map((r) => toRow(r.row, Number(r.usageCount)));
+}
+
 export async function getExpression(
   userId: string,
   expressionId: string,

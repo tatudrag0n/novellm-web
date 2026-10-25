@@ -323,6 +323,12 @@ export function WorkEditor({
             >
               表現集
             </Link>
+            <Link
+              href={`/works/${work.id}/settings`}
+              className="text-[11px] text-emerald-400 transition-colors hover:text-emerald-300"
+            >
+              設定集
+            </Link>
           </div>
           <h1 className="mt-1 truncate text-sm font-semibold">{work.title}</h1>
           <p className="truncate text-[11px] text-neutral-500">{work.author || "作者未設定"}</p>

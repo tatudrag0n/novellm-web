@@ -60,6 +60,12 @@ async function assertCharacterOwned(db: AppDb, userId: string, characterId: stri
 export async function listCharacters(userId: string, workId: string): Promise<CharacterRow[]> {
   const db = await getDb();
   await assertWorkOwned(db, userId, workId);
+  return listCharactersForWork(workId);
+}
+
+/** 所有者確認済みの workId 用。呼び出し側で所有権を確認すること */
+export async function listCharactersForWork(workId: string): Promise<CharacterRow[]> {
+  const db = await getDb();
   const rows = await db
     .select()
     .from(characters)

@@ -63,7 +63,19 @@ Novellm を**無料で公開する Web サイト**として開発する。
 - `src/app/api/byok/*` — 一覧・保存・削除・接続テスト
 - `src/lib/db/` — Drizzle スキーマと D1 / better-sqlite3 接続
 - `src/lib/works` / `characters` / `world` / `expressions` — 各機能のデータ層
-- `src/lib/ai/` — 校正・設定チェック・生成
+- `src/lib/settings/` — 設定集(取り込んだ設定資料)のデータ層
+- `src/lib/ai/` — 校正・設定チェック・生成・自動振り分け
+
+### 設定集と AI 自動振り分け
+
+`/works/[id]/settings` で設定資料(`.txt` / `.md`)を取り込み、AI で内容を分類して
+人物設定・世界観(用語)・年表・表現集へ保存する。
+
+- 取り込んだ資料は `setting_documents` にそのまま保存する
+- `POST /api/ai/distribute` が資料を解析し、保存前の計画(JSON)を返す
+- `POST /api/ai/distribute/apply` が計画を検証し、既存と重複する項目を除いて保存する
+- 1 回の解析対象は先頭 30,000 字。長い場合はその旨を表示する
+- 分類は推論モデルでも安定するよう `max_tokens` を 16,000 にしている
 
 ### 認証
 

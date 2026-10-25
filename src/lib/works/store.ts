@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { getDb, type AppDb } from "@/lib/db";
+import { runBatch } from "@/lib/db/batch";
 import { docRevisions, unitDocs, units, works } from "@/lib/db/schema";
 import { countChars, docToPlainText, type PMNode } from "@/lib/docText";
 import type {
@@ -265,20 +266,6 @@ async function loadUnitForSave(
   )[0];
   if (!row) throw new Error("話が見つかりません");
   return row;
-}
-
-type BatchCapable = { batch?: (queries: unknown[]) => Promise<unknown> };
-
-/** D1 は batch で 1 往復にまとめる。better-sqlite3 は逐次実行 */
-async function runBatch(db: AppDb, queries: unknown[]): Promise<void> {
-  const batch = (db as unknown as BatchCapable).batch;
-  if (typeof batch === "function") {
-    await batch.call(db, queries);
-    return;
-  }
-  for (const query of queries) {
-    await (query as Promise<unknown>);
-  }
 }
 
 export async function saveDoc(

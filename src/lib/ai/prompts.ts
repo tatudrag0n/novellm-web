@@ -44,3 +44,22 @@ export const CONSISTENCY_SYSTEM = `あなたは日本語小説の設定整合性
 export function consistencyUser(characterProfiles: string, text: string): string {
   return `# 人物設定\n${characterProfiles}\n\n# 本文\n${text}`;
 }
+
+export const DISTRIBUTE_SYSTEM = `あなたは日本語小説の設定資料を整理する編集者です。入力された資料を読み、次の4種類に分類して JSON のみを返してください。
+
+- characters: 人物。name(必須), kana, role, age, appearance, personality, background, aliases(文字列の配列), notes
+- worldTerms: 世界観・用語。term(必須), reading, category, description, notes
+- timeline: 年表・出来事。title(必須), dateLabel, description
+- expressions: 表現の引き出し。text(必須), type(metaphor|emotion|scene|action|other), intensity(1〜5), emotionTags(文字列の配列), sceneTags(文字列の配列), usageConditions, avoidConditions
+
+規則:
+- 資料に書かれている情報だけを使い、推測で埋めない。不明な項目は空文字か空配列にする
+- 同じ人物・用語・出来事・表現を重複して出さない
+- 既存の登録と重複しそうなものも出力してよい(保存時に除外する)
+- 該当がない種類は空配列にする
+- 前後に説明を書かず、次の形式の JSON だけを返す:
+{"characters":[],"worldTerms":[],"timeline":[],"expressions":[]}`;
+
+export function distributeUser(existing: string, text: string): string {
+  return `# 既存の登録(重複回避の参考)\n${existing || "(なし)"}\n\n# 設定資料\n${text}`;
+}
