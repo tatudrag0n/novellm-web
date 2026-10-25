@@ -1,9 +1,9 @@
 /**
  * Novellm のプラン定義(実装用の単一の真実の源)。
- * 金額は税込・JPY。クレジットはテキスト 1 トークン = 1 を基準とする。
+ * 金額は税込・JPY。AI クレジットは「AI 原価 ¥0.0002 = 1 クレジット」を基準とする。
  *
- * 注意: 有料版は商用利用可能な別 AI プロバイダーを利用する前提。
- * クレジット量はプロバイダーの単価確定後に config/ai-pricing.ts と合わせて再調整する。
+ * 注意: 有料版は商用利用可能な AI プロバイダーを利用する前提。
+ * 単価は config/ai-pricing.ts に集約し、ベンダー変更・値下げ時に反映する。
  */
 
 export type PlanId = 'free' | 'light' | 'medium' | 'heavy' | 'nova'
@@ -13,16 +13,24 @@ export interface PlanConfig {
   name: string
   /** 月額(税込・円)。0 は無料 */
   monthlyJpy: number
+  /** 年額(税込・円)。2 か月分無料 */
+  annualJpy: number
   /** 作品数の上限。null は無制限 */
   maxWorks: number | null
-  /** 月間 AI クレジット。0 は AI なし */
+  /** 月間 AI クレジット(1 クレジット = AI 原価 ¥0.0002) */
   monthlyCredits: number
   /** クラウド保存容量(MB)。0 はローカルのみ */
   storageMb: number
   /** 利用可能な機能フラグ */
   features: string[]
+  /** 標準テキストモデル */
+  textModel: string | null
+  /** 高品質モードのテキストモデル */
+  premiumTextModel: string | null
   /** Stripe Price ID(環境変数名) */
   stripePriceEnv: string | null
+  /** Stripe 年額 Price ID(環境変数名) */
+  stripeAnnualPriceEnv: string | null
 }
 
 export const PLAN_ORDER: PlanId[] = ['free', 'light', 'medium', 'heavy', 'nova']
@@ -32,16 +40,21 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     id: 'free',
     name: 'Free',
     monthlyJpy: 0,
+    annualJpy: 0,
     maxWorks: 2,
     monthlyCredits: 0,
     storageMb: 0,
     features: ['editor', 'local_save', 'file_save', 'markdown_export', 'revisions_10'],
-    stripePriceEnv: null
+    textModel: null,
+    premiumTextModel: null,
+    stripePriceEnv: null,
+    stripeAnnualPriceEnv: null
   },
   light: {
     id: 'light',
     name: 'Light',
     monthlyJpy: 500,
+    annualJpy: 5_000,
     maxWorks: null,
     monthlyCredits: 500_000,
     storageMb: 100,
@@ -56,12 +69,16 @@ export const PLANS: Record<PlanId, PlanConfig> = {
       'proofread',
       'auto_import'
     ],
-    stripePriceEnv: 'STRIPE_PRICE_LIGHT'
+    textModel: 'claude-haiku-5.5',
+    premiumTextModel: null,
+    stripePriceEnv: 'STRIPE_PRICE_LIGHT',
+    stripeAnnualPriceEnv: 'STRIPE_PRICE_LIGHT_ANNUAL'
   },
   medium: {
     id: 'medium',
     name: 'Medium',
-    monthlyJpy: 3_000,
+    monthlyJpy: 1_980,
+    annualJpy: 19_800,
     maxWorks: null,
     monthlyCredits: 3_500_000,
     storageMb: 500,
@@ -79,12 +96,16 @@ export const PLANS: Record<PlanId, PlanConfig> = {
       'character_simulation',
       'relationship_organize'
     ],
-    stripePriceEnv: 'STRIPE_PRICE_MEDIUM'
+    textModel: 'claude-haiku-5.5',
+    premiumTextModel: 'claude-sonnet-5.5',
+    stripePriceEnv: 'STRIPE_PRICE_MEDIUM',
+    stripeAnnualPriceEnv: 'STRIPE_PRICE_MEDIUM_ANNUAL'
   },
   heavy: {
     id: 'heavy',
     name: 'Heavy',
     monthlyJpy: 10_000,
+    annualJpy: 100_000,
     maxWorks: null,
     monthlyCredits: 12_500_000,
     storageMb: 2_048,
@@ -107,12 +128,16 @@ export const PLANS: Record<PlanId, PlanConfig> = {
       'image_song',
       'auto_post'
     ],
-    stripePriceEnv: 'STRIPE_PRICE_HEAVY'
+    textModel: 'claude-sonnet-5.5',
+    premiumTextModel: null,
+    stripePriceEnv: 'STRIPE_PRICE_HEAVY',
+    stripeAnnualPriceEnv: 'STRIPE_PRICE_HEAVY_ANNUAL'
   },
   nova: {
     id: 'nova',
     name: 'Nova',
     monthlyJpy: 30_000,
+    annualJpy: 300_000,
     maxWorks: null,
     monthlyCredits: 50_000_000,
     storageMb: 10_240,
@@ -137,13 +162,22 @@ export const PLANS: Record<PlanId, PlanConfig> = {
       'bulk_usage',
       'priority_support'
     ],
-    stripePriceEnv: 'STRIPE_PRICE_NOVA'
+    textModel: 'claude-sonnet-5.5',
+    premiumTextModel: null,
+    stripePriceEnv: 'STRIPE_PRICE_NOVA',
+    stripeAnnualPriceEnv: 'STRIPE_PRICE_NOVA_ANNUAL'
   }
 }
 
-/** AI 操作ごとのクレジット消費量 */
+/**
+ * クレジット換算の基準額(円)。
+ * 1 クレジット = この金額分の AI 原価。機能・モデルが変わっても残量の意味が変わらない。
+ * テキストのクレジットは config/ai-pricing.ts の単価から逆算する。
+ */
+export const CREDIT_JPY = 0.0002
+
+/** AI 操作ごとのクレジット消費量(テキストは単価から逆算するため対象外) */
 export const CREDIT_COSTS = {
-  textToken: 1,
   image: 20_000,
   mangaPage: 80_000,
   imageSong: 50_000,
@@ -170,4 +204,11 @@ export const FEATURE_CAPS: Partial<
 
 export function canUseFeature(plan: PlanId, feature: string): boolean {
   return PLANS[plan].features.includes(feature)
+}
+
+/** 年払いの割引率(2 か月分無料 = 約 16.7%) */
+export function annualDiscountRate(plan: PlanId): number {
+  const p = PLANS[plan]
+  if (p.monthlyJpy === 0) return 0
+  return 1 - p.annualJpy / (p.monthlyJpy * 12)
 }
