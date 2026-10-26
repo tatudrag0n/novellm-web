@@ -208,3 +208,19 @@ CREATE TABLE IF NOT EXISTS stripe_events (
     type text NOT NULL,
     processed_at integer NOT NULL DEFAULT (unixepoch())
   );
+
+CREATE TABLE IF NOT EXISTS passkey_recovery_codes (
+    id text PRIMARY KEY,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    code_hash text NOT NULL UNIQUE,
+    used_at integer,
+    created_at integer NOT NULL DEFAULT (unixepoch())
+  );
+
+CREATE TABLE IF NOT EXISTS passkey_recovery_tokens (
+    token_hash text PRIMARY KEY,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at integer NOT NULL,
+    used_at integer,
+    created_at integer NOT NULL DEFAULT (unixepoch())
+  );

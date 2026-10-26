@@ -30,6 +30,12 @@ export async function AppHeader() {
         >
           プラン
         </Link>
+        <Link
+          href="/settings/security"
+          className="rounded-md px-2.5 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+        >
+          セキュリティ
+        </Link>
       </nav>
       <div className="ml-auto flex items-center gap-2">
         <span className="max-w-[16rem] truncate text-[11px] text-neutral-500">

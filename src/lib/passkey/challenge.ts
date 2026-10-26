@@ -5,7 +5,7 @@ const COOKIE_NAME = "novellm_passkey_challenge";
 export interface ChallengeData {
   challenge: string;
   userId: string;
-  type: "registration" | "authentication";
+  type: "registration" | "authentication" | "recovery";
 }
 
 export async function setChallengeCookie(data: ChallengeData): Promise<void> {

@@ -8,7 +8,7 @@ import type {
   AuthenticationResponseJSON,
   RegistrationResponseJSON,
 } from "@simplewebauthn/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { passkeyLoginTokens, users, webauthnCredentials } from "@/lib/db/schema";
 
@@ -103,11 +103,17 @@ export async function createRegistrationOptions(input: { email: string; name?: s
   return { options, userId: user.id };
 }
 
-export async function verifyRegistration(
+interface VerifiedCredential {
+  id: string;
+  publicKey: string;
+  counter: number;
+  transports: string[];
+}
+
+async function verifyRegistrationData(
   credential: RegistrationResponseJSON,
   expectedChallenge: string,
-  userId: string,
-): Promise<void> {
+): Promise<VerifiedCredential> {
   const verification = await verifyRegistrationResponse({
     response: credential,
     expectedChallenge,
@@ -118,14 +124,97 @@ export async function verifyRegistration(
     throw new Error("パスキーの登録に失敗しました");
   }
   const { credential: cred } = verification.registrationInfo;
+  return {
+    id: cred.id,
+    publicKey: bytesToBase64Url(cred.publicKey),
+    counter: cred.counter,
+    transports: cred.transports ?? [],
+  };
+}
+
+export async function verifyRegistration(
+  credential: RegistrationResponseJSON,
+  expectedChallenge: string,
+  userId: string,
+): Promise<void> {
+  const cred = await verifyRegistrationData(credential, expectedChallenge);
   const db = await getDb();
   await db.insert(webauthnCredentials).values({
     id: cred.id,
     userId,
-    publicKey: bytesToBase64Url(cred.publicKey),
+    publicKey: cred.publicKey,
     counter: cred.counter,
-    transports: JSON.stringify(cred.transports ?? []),
+    transports: JSON.stringify(cred.transports),
   });
+}
+
+/**
+ * 復旧時: 既存のパスキーをすべて削除し、新しい 1 本に置き換える。
+ * (紛失した端末のパスキーを無効化するため)
+ */
+export async function replaceUserCredentials(
+  credential: RegistrationResponseJSON,
+  expectedChallenge: string,
+  userId: string,
+): Promise<void> {
+  const cred = await verifyRegistrationData(credential, expectedChallenge);
+  const db = await getDb();
+  await db.delete(webauthnCredentials).where(eq(webauthnCredentials.userId, userId));
+  await db.insert(webauthnCredentials).values({
+    id: cred.id,
+    userId,
+    publicKey: cred.publicKey,
+    counter: cred.counter,
+    transports: JSON.stringify(cred.transports),
+  });
+}
+
+/** 復旧コード確認後のパスキー再登録オプション */
+export async function createRecoveryRegistrationOptions(userId: string) {
+  const db = await getDb();
+  const user = (
+    await db.select().from(users).where(eq(users.id, userId)).limit(1)
+  )[0];
+  if (!user) throw new Error("ユーザーが見つかりません");
+  const options = await generateRegistrationOptions({
+    rpName: RP_NAME,
+    rpID: rpId(),
+    userID: new TextEncoder().encode(user.id),
+    userName: user.email,
+    userDisplayName: user.name ?? user.email,
+    attestationType: "none",
+    excludeCredentials: [],
+    authenticatorSelection: {
+      residentKey: "preferred",
+      userVerification: "preferred",
+    },
+  });
+  return options;
+}
+
+export async function listCredentialSummaries(userId: string) {
+  const rows = await listCredentials(userId);
+  return rows.map((row) => ({
+    id: row.id,
+    createdAt: row.createdAt.toISOString(),
+    transports: JSON.parse(row.transports) as string[],
+  }));
+}
+
+export async function deleteCredential(userId: string, credentialId: string): Promise<void> {
+  const db = await getDb();
+  const rows = await listCredentials(userId);
+  if (rows.length <= 1) {
+    throw new Error("最後のパスキーは削除できません");
+  }
+  if (!rows.some((row) => row.id === credentialId)) {
+    throw new Error("パスキーが見つかりません");
+  }
+  await db
+    .delete(webauthnCredentials)
+    .where(
+      and(eq(webauthnCredentials.id, credentialId), eq(webauthnCredentials.userId, userId)),
+    );
 }
 
 export async function createAuthenticationOptions(email?: string) {

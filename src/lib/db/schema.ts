@@ -308,3 +308,25 @@ export const stripeEvents = sqliteTable("stripe_events", {
   type: text("type").notNull(),
   processedAt: createdAt(),
 });
+
+/** パスキー復旧コード(平文は保存せず SHA-256 のみ) */
+export const passkeyRecoveryCodes = sqliteTable("passkey_recovery_codes", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  codeHash: text("code_hash").notNull().unique(),
+  usedAt: integer("used_at", { mode: "timestamp" }),
+  createdAt: createdAt(),
+});
+
+/** 復旧コード確認後に発行する、パスキー再登録用の短命トークン */
+export const passkeyRecoveryTokens = sqliteTable("passkey_recovery_tokens", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+  usedAt: integer("used_at", { mode: "timestamp" }),
+  createdAt: createdAt(),
+});

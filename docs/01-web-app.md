@@ -86,14 +86,25 @@ Auth.js の Credentials provider(`id: "passkey"`)と `@simplewebauthn` でパス
 - ログイン: `/api/passkey/login/options` → `navigator.credentials.get` → `/api/passkey/login/verify`
 - 検証後は使い捨ての `loginToken`(5 分・1 回限り)を発行し、`signIn("passkey", { loginToken })` でセッションを作る
 - 認証情報は `webauthn_credentials`(公開鍵・カウンタ・トランスポート)に保存する
-- パスキーの追加登録・復旧機能は未実装(1 アカウント 1 パスキー)
+- `/settings/security` でパスキーの一覧・削除と復旧コードの発行ができる(最後の 1 本は削除不可)
+
+#### 復旧コード
+
+端末を失った場合に、パスキーを再登録するための使い捨てコード。
+
+- ログイン後に `/settings/security` で 10 個発行する。平文は一度だけ表示し、DB には SHA-256 のみ保存する
+- ログイン画面の「復旧」タブでメールアドレス + コードを入力する
+- 確認後、10 分間有効な `recoveryToken` を発行し、新しいパスキーを登録する
+- 再登録時は**既存のパスキーをすべて削除**し、新しい 1 本に置き換える(紛失端末の無効化)
+- 使用後は残りの復旧コードもすべて破棄する。再度発行が必要
+- コードは 1 回限り。使用済みコードの再利用は 400 になる
 
 ---
 
 ## 4. 公開形態(決定)
 
 **B. アカウントあり** を採用した。Auth.js + Cloudflare D1 で作品・設定をクラウド保存する。
-無料公開・収益化なし。API キーはサーバーで暗号化して保存する。
+BYOK のため AI 原価は運営に乗らない。Free + 4 段階の有料プラン(Stripe)で収益化する。
 
 ---
 

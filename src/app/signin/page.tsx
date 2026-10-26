@@ -5,15 +5,22 @@ import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
 
-type Mode = "login" | "register";
+type Mode = "login" | "register" | "recover";
 
 const inputClass =
   "mt-1 w-full rounded-md border border-neutral-700 bg-neutral-800 px-2.5 py-2 text-sm text-neutral-100 outline-none transition-colors focus:border-emerald-600";
+
+const TABS: Array<{ id: Mode; label: string }> = [
+  { id: "login", label: "ログイン" },
+  { id: "register", label: "新規登録" },
+  { id: "recover", label: "復旧" },
+];
 
 export default function SignInPage() {
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
+  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -85,6 +92,60 @@ export default function SignInPage() {
     }
   };
 
+  const recover = async (): Promise<void> => {
+    if (email.trim() === "" || code.trim() === "") {
+      setError("メールアドレスと復旧コードを入力してください");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const verRes = await fetch("/api/passkey/recover/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), code: code.trim() }),
+      });
+      const verified = (await verRes.json()) as { recoveryToken?: string; error?: string };
+      if (!verRes.ok || !verified.recoveryToken) {
+        throw new Error(verified.error ?? "復旧コードを確認できませんでした");
+      }
+
+      const optRes = await fetch("/api/passkey/recover/register/options", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recoveryToken: verified.recoveryToken }),
+      });
+      const options = (await optRes.json()) as Record<string, unknown> & { error?: string };
+      if (!optRes.ok) throw new Error(options.error ?? "再登録を開始できませんでした");
+
+      const credential = await startRegistration({
+        optionsJSON: options as unknown as Parameters<
+          typeof startRegistration
+        >[0]["optionsJSON"],
+      });
+      const regRes = await fetch("/api/passkey/recover/register/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recoveryToken: verified.recoveryToken, credential }),
+      });
+      const data = (await regRes.json()) as { loginToken?: string; error?: string };
+      if (!regRes.ok || !data.loginToken) {
+        throw new Error(data.error ?? "パスキーの再登録に失敗しました");
+      }
+      await signIn("passkey", { loginToken: data.loginToken, redirectTo: "/works" });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submit = (): void => {
+    if (mode === "login") void login();
+    else if (mode === "register") void register();
+    else void recover();
+  };
+
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-16">
       <div className="flex items-center gap-2.5">
@@ -98,34 +159,23 @@ export default function SignInPage() {
       </p>
 
       <div className="mt-5 flex rounded-lg border border-neutral-800 bg-neutral-900/50 p-1">
-        <button
-          type="button"
-          onClick={() => {
-            setMode("login");
-            setError(null);
-          }}
-          className={`flex-1 rounded-md px-3 py-1.5 text-xs transition-colors ${
-            mode === "login"
-              ? "bg-emerald-600 font-medium text-white"
-              : "text-neutral-400 hover:text-neutral-200"
-          }`}
-        >
-          ログイン
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setMode("register");
-            setError(null);
-          }}
-          className={`flex-1 rounded-md px-3 py-1.5 text-xs transition-colors ${
-            mode === "register"
-              ? "bg-emerald-600 font-medium text-white"
-              : "text-neutral-400 hover:text-neutral-200"
-          }`}
-        >
-          新規登録
-        </button>
+        {TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => {
+              setMode(tab.id);
+              setError(null);
+            }}
+            className={`flex-1 rounded-md px-3 py-1.5 text-xs transition-colors ${
+              mode === tab.id
+                ? "bg-emerald-600 font-medium text-white"
+                : "text-neutral-400 hover:text-neutral-200"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       <div className="mt-4 rounded-xl border border-neutral-800 bg-neutral-900/50 p-4">
@@ -156,10 +206,22 @@ export default function SignInPage() {
             />
           </label>
         )}
+        {mode === "recover" && (
+          <label className="mt-3 block text-[11px] text-neutral-500">
+            復旧コード
+            <input
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="ABCD-EFGH-JKLM"
+              className={`${inputClass} font-mono tracking-wider`}
+              autoComplete="one-time-code"
+            />
+          </label>
+        )}
 
         <button
           type="button"
-          onClick={() => void (mode === "login" ? login() : register())}
+          onClick={submit}
           disabled={busy}
           className="mt-4 w-full rounded-md bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
         >
@@ -167,16 +229,26 @@ export default function SignInPage() {
             ? "処理中…"
             : mode === "login"
               ? "パスキーでログイン"
-              : "パスキーを登録"}
+              : mode === "register"
+                ? "パスキーを登録"
+                : "復旧コードで確認"}
         </button>
 
         {error && <p className="mt-3 text-[11px] text-red-400">{error}</p>}
       </div>
 
-      <p className="mt-4 text-center text-[10px] leading-relaxed text-neutral-600">
-        パスキーは端末の生体認証(指紋・顔)やPINで保護されます。
-        秘密鍵がサーバーに送られることはありません。
-      </p>
+      {mode === "recover" ? (
+        <p className="mt-4 text-center text-[10px] leading-relaxed text-neutral-600">
+          復旧すると、このアカウントの既存のパスキーはすべて削除され、
+          新しいパスキーに置き換わります。復旧コードはログイン後に
+          「セキュリティ」から発行できます。
+        </p>
+      ) : (
+        <p className="mt-4 text-center text-[10px] leading-relaxed text-neutral-600">
+          パスキーは端末の生体認証(指紋・顔)やPINで保護されます。
+          秘密鍵がサーバーに送られることはありません。
+        </p>
+      )}
 
       <Link
         href="/"
