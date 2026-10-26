@@ -90,7 +90,8 @@ Novellm を**無料で公開する Web サイト**として開発する。
 - `POST /api/ai/image` が作品(表紙)または人物(キャラクター)の情報から
   テキスト AI で英語の画像プロンプトを作り、画像プロバイダーで生成する
 - 画像プロバイダーは `user_api_keys.kind = 'image'` として登録する
-  (OpenAI 互換の `/images/generations`、例: `gpt-image-1`)
+  - OpenAI Images … `/images/generations`(例: `gpt-image-1`)
+  - OpenRouter Images … `/images`(例: `google/gemini-3.1-flash-image-preview`、`openai/gpt-image-1`)
 - 生成画像は Cloudflare KV(`IMAGES`)に保存し、`/api/images/[id]` から
   所有者だけが取得できる。生成直後は KV の反映待ちを避けるためデータ URL を返す
 - 同じ作品の表紙、同じ人物の画像は置き換える

@@ -6,13 +6,23 @@
  *   openai_chat        … POST /chat/completions(OpenAI 互換)
  *   anthropic_messages … POST /messages(Anthropic 互換)
  *   openai_responses   … POST /responses(OpenAI Responses)
+ *   openai_images      … POST /images/generations(OpenAI 画像)
+ *   openrouter_images  … POST /images(OpenRouter 画像)
  */
 
-export type ProviderProtocol = 'openai_chat' | 'anthropic_messages' | 'openai_responses'
+export type ProviderProtocol =
+  | 'openai_chat'
+  | 'anthropic_messages'
+  | 'openai_responses'
+  | 'openai_images'
+  | 'openrouter_images'
+
+export type ProviderKind = 'text' | 'image'
 
 export interface ProviderPreset {
   id: string
   label: string
+  kind: ProviderKind
   baseUrl: string
   protocol: ProviderProtocol
   models: string[]
@@ -23,6 +33,7 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
   {
     id: 'opencode-go',
     label: 'OpenCode Go',
+    kind: 'text',
     baseUrl: 'https://opencode.ai/zen/go/v1',
     protocol: 'openai_chat',
     models: ['deepseek-v4.1-flash', 'kimi-k3', 'glm-5.3', 'mimo-v2.5-pro'],
@@ -32,6 +43,7 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
   {
     id: 'sarashina',
     label: 'Sarashina',
+    kind: 'text',
     baseUrl: 'https://api.sarashina.ai/v1',
     protocol: 'openai_chat',
     models: ['sarashina3-mini', 'sarashina3-nano'],
@@ -40,6 +52,7 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
   {
     id: 'openai',
     label: 'OpenAI',
+    kind: 'text',
     baseUrl: 'https://api.openai.com/v1',
     protocol: 'openai_chat',
     models: ['gpt-4o-mini'],
@@ -48,6 +61,7 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
   {
     id: 'anthropic',
     label: 'Anthropic',
+    kind: 'text',
     baseUrl: 'https://api.anthropic.com/v1',
     protocol: 'anthropic_messages',
     models: ['claude-haiku-5-5', 'claude-sonnet-5-5'],
@@ -56,6 +70,7 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
   {
     id: 'openrouter',
     label: 'OpenRouter',
+    kind: 'text',
     baseUrl: 'https://openrouter.ai/api/v1',
     protocol: 'openai_chat',
     models: [],
@@ -64,6 +79,7 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
   {
     id: 'lmstudio',
     label: 'LM Studio(ローカル)',
+    kind: 'text',
     baseUrl: 'http://127.0.0.1:1234/v1',
     protocol: 'openai_chat',
     models: [],
@@ -72,10 +88,34 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
   {
     id: 'ollama',
     label: 'Ollama(ローカル)',
+    kind: 'text',
     baseUrl: 'http://127.0.0.1:11434/v1',
     protocol: 'openai_chat',
     models: [],
     description: 'PC 内の Ollama サーバ。API キーは任意の文字列'
+  },
+  {
+    id: 'openai-image',
+    label: 'OpenAI Images',
+    kind: 'image',
+    baseUrl: 'https://api.openai.com/v1',
+    protocol: 'openai_images',
+    models: ['gpt-image-1'],
+    description: 'OpenAI の画像生成。/images/generations を使用'
+  },
+  {
+    id: 'openrouter-image',
+    label: 'OpenRouter Images',
+    kind: 'image',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    protocol: 'openrouter_images',
+    models: [
+      'google/gemini-3.1-flash-image-preview',
+      'google/gemini-2.5-flash-image',
+      'openai/gpt-image-1'
+    ],
+    description:
+      'OpenRouter の Image API(/images)。1 キーで複数の画像モデルを利用できる'
   }
 ]
 

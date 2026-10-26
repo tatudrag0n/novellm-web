@@ -32,7 +32,16 @@ const PROTOCOL_LABEL: Record<ProviderProtocol, string> = {
   openai_chat: "OpenAI Chat Completions",
   anthropic_messages: "Anthropic Messages",
   openai_responses: "OpenAI Responses",
+  openai_images: "OpenAI Images",
+  openrouter_images: "OpenRouter Images",
 };
+
+const TEXT_PROTOCOLS: ProviderProtocol[] = [
+  "openai_chat",
+  "anthropic_messages",
+  "openai_responses",
+];
+const IMAGE_PROTOCOLS: ProviderProtocol[] = ["openai_images", "openrouter_images"];
 
 const inputClass =
   "w-full rounded-md border border-neutral-700 bg-neutral-800 px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-emerald-600";
@@ -65,6 +74,7 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
       const autoLabel = current.label === "" || PROVIDER_PRESETS.some((p) => p.label === current.label);
       return {
         ...current,
+        kind: preset.kind,
         provider: preset.id,
         label: autoLabel ? preset.label : current.label,
         baseUrl: preset.baseUrl,
@@ -278,7 +288,7 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
             <div className="mt-2">
               <p className="text-[10px] text-neutral-500">プリセットから選ぶと各項目が入力されます</p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {PROVIDER_PRESETS.map((preset) => (
+                {PROVIDER_PRESETS.filter((preset) => preset.kind === form.kind).map((preset) => (
                   <button
                     key={preset.id}
                     type="button"
@@ -302,7 +312,13 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
               <span className="text-neutral-500">用途</span>
               <select
                 value={form.kind}
-                onChange={(e) => patch({ kind: e.target.value as ProviderKind })}
+                onChange={(e) => {
+                  const kind = e.target.value as ProviderKind;
+                  patch({
+                    kind,
+                    protocol: kind === "image" ? "openai_images" : "openai_chat",
+                  });
+                }}
                 className={inputClass}
               >
                 <option value="text">テキスト(AI 校正・生成)</option>
@@ -311,8 +327,9 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
             </label>
             {form.kind === "image" && (
               <p className="col-span-2 text-[10px] leading-relaxed text-neutral-500">
-                画像生成は OpenAI 互換の /images/generations に対応したプロバイダーを指定してください
-                (例: base URL https://api.openai.com/v1、モデル gpt-image-1)。
+                画像生成は「OpenAI Images」(/images/generations)または「OpenRouter
+                Images」(/images)を選べます。OpenRouter なら 1
+                キーで複数の画像モデルを利用できます。
               </p>
             )}
             <label className="space-y-0.5">
@@ -331,7 +348,7 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
                 onChange={(e) => patch({ protocol: e.target.value as ProviderProtocol })}
                 className={inputClass}
               >
-                {(Object.keys(PROTOCOL_LABEL) as ProviderProtocol[]).map((p) => (
+                {(form.kind === "image" ? IMAGE_PROTOCOLS : TEXT_PROTOCOLS).map((p) => (
                   <option key={p} value={p}>
                     {PROTOCOL_LABEL[p]}
                   </option>

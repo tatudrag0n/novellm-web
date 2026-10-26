@@ -3,6 +3,7 @@ import { getCurrentUserId } from "@/lib/auth";
 import { getProviderWithKey } from "@/lib/byok/store";
 import { testConnection } from "@/lib/byok/test-connection";
 import { isAllowedBaseUrl, testConnectionSchema } from "@/lib/byok/validate";
+import type { ProviderProtocol } from "@/lib/byok/types";
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -22,7 +23,7 @@ export async function POST(request: Request) {
   let target: {
     baseUrl: string;
     model: string;
-    protocol: "openai_chat" | "anthropic_messages" | "openai_responses";
+    protocol: ProviderProtocol;
     apiKey: string;
   };
 

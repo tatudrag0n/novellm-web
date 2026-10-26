@@ -35,6 +35,12 @@ export async function testConnection(
   target: TestTarget,
   timeoutMs = 20_000,
 ): Promise<TestResult> {
+  if (target.protocol === "openai_images" || target.protocol === "openrouter_images") {
+    return {
+      ok: false,
+      message: "画像プロバイダーの接続テストは未対応です。表紙・キャラクター画像の生成から確認してください。",
+    };
+  }
   const base = target.baseUrl.replace(/\/+$/, "");
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);

@@ -7,6 +7,8 @@ export const providerProtocolSchema = z.enum([
   "openai_chat",
   "anthropic_messages",
   "openai_responses",
+  "openai_images",
+  "openrouter_images",
 ]);
 
 export const providerKindSchema = z.enum(["text", "image"]);
