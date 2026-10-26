@@ -4,6 +4,7 @@ import { errorResponse, getUserIdOr401 } from "@/lib/api-helpers";
 import { assertFeature } from "@/lib/billing/guard";
 import { applyDistribution, normalizeDistribution } from "@/lib/ai/distribute";
 import { markDocumentDistributed } from "@/lib/settings/store";
+import { checkRateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
 const Schema = z.object({
   workId: z.uuid(),
@@ -14,6 +15,9 @@ const Schema = z.object({
 export async function POST(request: Request) {
   const auth = await getUserIdOr401();
   if ("response" in auth) return auth.response;
+  if (!(await checkRateLimit(`ai:${auth.userId}`, 20, 60))) {
+    return rateLimitedResponse();
+  }
   const parsed = Schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: "入力が不正です" }, { status: 400 });

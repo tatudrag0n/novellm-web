@@ -21,6 +21,7 @@ export default function SignInPage() {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
+  const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -61,13 +62,21 @@ export default function SignInPage() {
       setError("メールアドレスを入力してください");
       return;
     }
+    if (!agreed) {
+      setError("利用規約とプライバシーポリシーへの同意が必要です");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       const optRes = await fetch("/api/passkey/register/options", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), name: name.trim() || undefined }),
+        body: JSON.stringify({
+          email: email.trim(),
+          name: name.trim() || undefined,
+          acceptedTerms: agreed,
+        }),
       });
       const options = (await optRes.json()) as Record<string, unknown> & { error?: string };
       if (!optRes.ok) throw new Error(options.error ?? "登録を開始できませんでした");
@@ -196,15 +205,35 @@ export default function SignInPage() {
           </p>
         )}
         {mode === "register" && (
-          <label className="mt-3 block text-[11px] text-neutral-500">
-            表示名(任意)
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="例: 山田太郎"
-              className={inputClass}
-            />
-          </label>
+          <>
+            <label className="mt-3 block text-[11px] text-neutral-500">
+              表示名(任意)
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="例: 山田太郎"
+                className={inputClass}
+              />
+            </label>
+            <label className="mt-3 flex items-start gap-2 text-[10px] leading-relaxed text-neutral-400">
+              <input
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => setAgreed(e.target.checked)}
+                className="mt-0.5 h-3.5 w-3.5 accent-emerald-600"
+              />
+              <span>
+                <Link href="/terms" className="text-emerald-400 hover:underline">
+                  利用規約
+                </Link>
+                と
+                <Link href="/privacy" className="text-emerald-400 hover:underline">
+                  プライバシーポリシー
+                </Link>
+                に同意します
+              </span>
+            </label>
+          </>
         )}
         {mode === "recover" && (
           <label className="mt-3 block text-[11px] text-neutral-500">

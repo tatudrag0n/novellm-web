@@ -23,6 +23,7 @@ export const users = sqliteTable("users", {
   id: text("id").primaryKey(),
   email: text("email").notNull().unique(),
   name: text("name"),
+  termsAcceptedAt: integer("terms_accepted_at", { mode: "timestamp" }),
   createdAt: createdAt(),
 });
 
@@ -329,4 +330,11 @@ export const passkeyRecoveryTokens = sqliteTable("passkey_recovery_tokens", {
   expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
   usedAt: integer("used_at", { mode: "timestamp" }),
   createdAt: createdAt(),
+});
+
+/** 簡易レート制限(固定ウィンドウ)。キーは用途 + ユーザーID / IP */
+export const rateLimits = sqliteTable("rate_limits", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull().default(0),
+  windowStart: integer("window_start").notNull().default(0),
 });

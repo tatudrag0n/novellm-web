@@ -1,0 +1,150 @@
+import Link from "next/link";
+import { LEGAL_CONFIG } from "@/lib/legal/config";
+
+const SECTIONS: Array<{ title: string; items: Array<{ q: string; a: string }> }> = [
+  {
+    title: "使い方",
+    items: [
+      {
+        q: "何から始めればいいですか?",
+        a: "ログイン後、「新規作品」で作品を作り、左の一覧から話を追加して本文を書きます。人物設定・世界観・表現集は上部のタブから開けます。",
+      },
+      {
+        q: "自動保存はされますか?",
+        a: "本文は入力が止まって約2秒後に自動保存されます。手動保存と、10分間隔の保存履歴も残ります。",
+      },
+      {
+        q: "エクスポートできますか?",
+        a: "本文画面の「Markdown」「平文」「なろう」から出力できます。",
+      },
+    ],
+  },
+  {
+    title: "AI と BYOK",
+    items: [
+      {
+        q: "AI の料金はかかりますか?",
+        a: "サービス利用料に AI の費用は含まれません。AI はご自身の API キー(BYOK)で、各プロバイダーに直接支払います。",
+      },
+      {
+        q: "どのプロバイダーに対応していますか?",
+        a: "OpenCode Go / Sarashina / OpenAI / Anthropic / OpenRouter / LM Studio / Ollama に対応しています。AI設定から登録してください。",
+      },
+      {
+        q: "AI がタイムアウトします。",
+        a: "推論の多いモデルは時間がかかります。AI設定で flash 系のモデルに変えるか、少し待ってから再実行してください。",
+      },
+    ],
+  },
+  {
+    title: "料金と契約",
+    items: [
+      {
+        q: "無料プランでできることは?",
+        a: "作品2件、保存履歴10件、本文エディタ、BYOK の AI 校正・設定チェックが使えます。",
+      },
+      {
+        q: "解約はできますか?",
+        a: "「プラン」画面の「契約を管理」からいつでも解約できます。契約期間の終了までは有料機能を利用できます。",
+      },
+      {
+        q: "返金はできますか?",
+        a: "デジタルサービスの性質上、決済後の返金は原則として行いません。二重決済や重大な障害があった場合は個別に対応します。",
+      },
+    ],
+  },
+  {
+    title: "アカウントとセキュリティ",
+    items: [
+      {
+        q: "パスワードは必要ですか?",
+        a: "不要です。パスキー(生体認証・PIN)でログインします。",
+      },
+      {
+        q: "端末をなくしました。",
+        a: "「セキュリティ」で発行した復旧コードがあれば、ログイン画面の「復旧」タブから新しいパスキーを登録できます。",
+      },
+      {
+        q: "アカウントを削除したい。",
+        a: "「アカウント」画面から削除できます。作品・設定・API キー・パスキーがすべて削除され、有効な契約は解約されます。",
+      },
+    ],
+  },
+];
+
+export const metadata = {
+  title: "ヘルプ",
+  description: "Novellm の使い方、AI(BYOK)、料金、アカウントに関するよくある質問。",
+};
+
+export default function HelpPage() {
+  return (
+    <div className="mx-auto w-full max-w-3xl px-6 py-10">
+      <header className="flex items-center gap-3">
+        <Link href="/" className="flex items-center gap-2">
+          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-gradient-to-br from-emerald-400 to-emerald-600 text-sm font-bold text-white">
+            N
+          </span>
+          <span className="text-sm font-semibold tracking-wide">Novellm</span>
+        </Link>
+        <Link
+          href="/signin"
+          className="ml-auto rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
+        >
+          ログイン / 新規登録
+        </Link>
+      </header>
+
+      <h1 className="mt-10 text-2xl font-bold">ヘルプ</h1>
+      <p className="mt-2 text-xs text-neutral-400">
+        よくある質問をまとめています。解決しない場合は下記の連絡先までご連絡ください。
+      </p>
+
+      <div className="mt-8 space-y-8">
+        {SECTIONS.map((section) => (
+          <section key={section.title}>
+            <h2 className="text-sm font-semibold text-emerald-300">{section.title}</h2>
+            <dl className="mt-3 space-y-3">
+              {section.items.map((item) => (
+                <div
+                  key={item.q}
+                  className="rounded-lg border border-neutral-800 bg-neutral-900/60 p-3"
+                >
+                  <dt className="text-xs font-medium text-neutral-200">{item.q}</dt>
+                  <dd className="mt-1 text-[11px] leading-relaxed text-neutral-400">
+                    {item.a}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+      </div>
+
+      <section className="mt-10 rounded-xl border border-neutral-800 bg-neutral-900/40 p-4">
+        <h2 className="text-sm font-semibold">お問い合わせ</h2>
+        <p className="mt-1 text-[11px] text-neutral-400">
+          メール:{" "}
+          <a href={`mailto:${LEGAL_CONFIG.email}`} className="text-emerald-400 hover:underline">
+            {LEGAL_CONFIG.email}
+          </a>
+        </p>
+      </section>
+
+      <div className="mt-8 flex flex-wrap gap-4 border-t border-neutral-800 pt-4 text-[10px] text-neutral-600">
+        <Link href="/terms" className="hover:text-neutral-300">
+          利用規約
+        </Link>
+        <Link href="/privacy" className="hover:text-neutral-300">
+          プライバシーポリシー
+        </Link>
+        <Link href="/legal" className="hover:text-neutral-300">
+          特定商取引法に基づく表記
+        </Link>
+        <Link href="/pricing" className="hover:text-neutral-300">
+          料金
+        </Link>
+      </div>
+    </div>
+  );
+}

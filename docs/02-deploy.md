@@ -216,7 +216,45 @@ Stripe → Developers → Webhooks で `https://novellm.mct-official.com/api/bil
 
 ---
 
-## 9. トラブルシューティング
+## 9. 運用
+
+### CI とバックアップ(GitHub Actions)
+
+- `.github/workflows/ci.yml` — push / PR で typecheck・lint・test
+- `.github/workflows/backup.yml` — 毎日 03:00 JST に D1 をエクスポートし、Artifact に 30 日保存
+
+バックアップを動かすには、GitHub リポジトリの Secrets に次を登録する。
+
+- `CLOUDFLARE_API_TOKEN`(D1 の読み取り権限)
+- `CLOUDFLARE_ACCOUNT_ID`
+
+### 監視
+
+- Cloudflare ダッシュボード → Workers & Pages → `novellm-web` → Logs で
+  `[ai] error` / `[billing] webhook handler failed` を確認できる
+- Cloudflare の Notifications で Worker エラー率のアラートをメール通知する
+- Stripe の Webhook 失敗通知を有効にする
+
+### レート制限
+
+`rate_limits` テーブルで固定ウィンドウの制限をしている。
+
+| 対象 | 制限 |
+|---|---|
+| AI(校正・設定チェック・生成・振り分け) | 20 回/分/ユーザー |
+| 新規登録 | 10 回/10 分/IP |
+| ログイン開始 | 30 回/分/IP |
+| 復旧コード確認 | 10 回/10 分/IP |
+
+### アカウント削除・規約同意
+
+- `/settings/account` から削除できる。有効な契約は Stripe 側で解約してから削除する
+- 新規登録時に利用規約・プライバシーポリシーへの同意を必須にし、`users.terms_accepted_at` に記録する
+- 既存 DB には `ALTER TABLE users ADD COLUMN terms_accepted_at integer` を一度実行する(適用済み)
+
+---
+
+## 10. トラブルシューティング
 
 | 症状 | 確認 |
 |---|---|

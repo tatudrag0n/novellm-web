@@ -1,43 +1,132 @@
 import Link from "next/link";
 
+const FEATURES = [
+  {
+    title: "ルビ・圏点の本文エディタ",
+    body: "日本語小説に必要なルビと圏点に対応。2 秒ごとの自動保存と履歴で、書きながら安心して進められます。",
+  },
+  {
+    title: "人物・世界観・表現集",
+    body: "人物プロフィール、用語集、年表、表現の引き出しを作品ごとに整理。書いた本文と設定を往復できます。",
+  },
+  {
+    title: "設定集と AI 自動振り分け",
+    body: "設定資料のテキストを投下すると、AI が人物・用語・年表・表現に分類。確認してからまとめて保存できます。",
+  },
+  {
+    title: "AI 校正・設定チェック",
+    body: "誤字・誤用・表記ゆれ・設定矛盾を指摘。採用すると本文に反映されます。",
+  },
+  {
+    title: "BYOK で AI を選べる",
+    body: "OpenCode Go / Sarashina / OpenAI / Anthropic / OpenRouter / LM Studio / Ollama を自分のキーで利用。",
+  },
+  {
+    title: "エクスポート",
+    body: "Markdown・平文・なろう記法で出力。書いたものを閉じ込めません。",
+  },
+];
+
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-6 py-16">
-      <div className="flex items-center gap-2.5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-md bg-gradient-to-br from-emerald-400 to-emerald-600 text-sm font-bold text-white">
-          N
+    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-10">
+      <header className="flex items-center gap-3">
+        <Link href="/" className="flex items-center gap-2">
+          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-gradient-to-br from-emerald-400 to-emerald-600 text-sm font-bold text-white">
+            N
+          </span>
+          <span className="text-sm font-semibold tracking-wide">Novellm</span>
+        </Link>
+        <nav className="ml-auto flex items-center gap-1 text-xs">
+          <Link
+            href="/pricing"
+            className="rounded-md px-2.5 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+          >
+            料金
+          </Link>
+          <Link
+            href="/help"
+            className="rounded-md px-2.5 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+          >
+            ヘルプ
+          </Link>
+          <Link
+            href="/signin"
+            className="rounded-md bg-emerald-600 px-3 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500"
+          >
+            ログイン / 新規登録
+          </Link>
+        </nav>
+      </header>
+
+      <section className="py-16 text-center sm:py-24">
+        <p className="text-[11px] tracking-[0.2em] text-emerald-500">
+          JAPANESE NOVEL WRITING
+        </p>
+        <h1 className="mt-3 text-3xl font-bold leading-tight sm:text-4xl">
+          書く・整える・溜めるを、
+          <br className="sm:hidden" />
+          ひとつに。
+        </h1>
+        <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-neutral-400">
+          ルビと圏点の本文エディタ、人物設定、世界観、表現集。
+          設定資料は AI が自動で振り分けます。AI は BYOK
+          なので、使うモデルと費用はあなたが選べます。
+        </p>
+        <div className="mt-7 flex flex-wrap justify-center gap-3">
+          <Link
+            href="/signin"
+            className="rounded-md bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-500"
+          >
+            無料で始める
+          </Link>
+          <Link
+            href="/pricing"
+            className="rounded-md border border-neutral-700 bg-neutral-900 px-5 py-2.5 text-sm text-neutral-300 transition-colors hover:bg-neutral-800"
+          >
+            料金を見る
+          </Link>
         </div>
-        <h1 className="text-2xl font-semibold tracking-wide">Novellm</h1>
-        <span className="rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-400">
-          Web preview
-        </span>
-      </div>
-      <p className="mt-4 max-w-xl text-sm leading-relaxed text-neutral-400">
-        AI 支援の小説執筆ワークスペース。AI は BYOK(持ち込みキー)方式で、
-        Sarashina / OpenCode Go / OpenAI / Anthropic などの API キーを登録して利用します。
-      </p>
-      <div className="mt-8 flex flex-wrap gap-3">
-        <Link
-          href="/works"
-          className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-500"
-        >
-          作品一覧へ
+        <p className="mt-3 text-[10px] text-neutral-600">
+          パスキーでログイン。クレジットカード不要で無料プランから。
+        </p>
+      </section>
+
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {FEATURES.map((f) => (
+          <div
+            key={f.title}
+            className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-4"
+          >
+            <h2 className="text-sm font-semibold">{f.title}</h2>
+            <p className="mt-1 text-[11px] leading-relaxed text-neutral-400">{f.body}</p>
+          </div>
+        ))}
+      </section>
+
+      <section className="mt-12 rounded-xl border border-neutral-800 bg-neutral-900/40 p-6 text-center">
+        <h2 className="text-sm font-semibold">AI の費用は、あなたのキーで。</h2>
+        <p className="mx-auto mt-1 max-w-2xl text-[11px] leading-relaxed text-neutral-400">
+          本文や設定は、あなたが登録した AI プロバイダーへ送信されます。
+          運営が AI を再販することはありません。使った分だけ、プロバイダーとの契約に従って支払います。
+        </p>
+      </section>
+
+      <footer className="mt-auto flex flex-wrap items-center gap-4 border-t border-neutral-800 pt-4 text-[10px] text-neutral-600">
+        <span>© Novellm</span>
+        <Link href="/terms" className="hover:text-neutral-300">
+          利用規約
         </Link>
-        <Link
-          href="/settings/ai"
-          className="rounded-md border border-neutral-700 bg-neutral-900 px-4 py-2 text-sm text-neutral-300 transition-colors hover:bg-neutral-800"
-        >
-          AI プロバイダーを設定
+        <Link href="/privacy" className="hover:text-neutral-300">
+          プライバシーポリシー
         </Link>
-        <a
-          href="https://github.com/tatudrag0n/novellm"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="rounded-md border border-neutral-700 bg-neutral-900 px-4 py-2 text-sm text-neutral-300 transition-colors hover:bg-neutral-800"
-        >
-          デスクトップ版
-        </a>
-      </div>
-    </main>
+        <Link href="/legal" className="hover:text-neutral-300">
+          特定商取引法に基づく表記
+        </Link>
+        <Link href="/help" className="hover:text-neutral-300">
+          ヘルプ
+        </Link>
+      </footer>
+    </div>
   );
 }

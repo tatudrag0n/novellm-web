@@ -67,7 +67,12 @@ async function createUser(email: string, name: string) {
   const db = await getDb();
   const [row] = await db
     .insert(users)
-    .values({ id: crypto.randomUUID(), email: email.trim().toLowerCase(), name })
+    .values({
+      id: crypto.randomUUID(),
+      email: email.trim().toLowerCase(),
+      name,
+      termsAcceptedAt: new Date(),
+    })
     .returning();
   return row;
 }
@@ -77,9 +82,16 @@ async function listCredentials(userId: string) {
   return db.select().from(webauthnCredentials).where(eq(webauthnCredentials.userId, userId));
 }
 
-export async function createRegistrationOptions(input: { email: string; name?: string }) {
+export async function createRegistrationOptions(input: {
+  email: string;
+  name?: string;
+  acceptedTerms?: boolean;
+}) {
   const email = input.email.trim().toLowerCase();
   if (email === "") throw new Error("メールアドレスを入力してください");
+  if (input.acceptedTerms !== true) {
+    throw new Error("利用規約とプライバシーポリシーへの同意が必要です");
+  }
 
   let user = await findUserByEmail(email);
   if (user) {

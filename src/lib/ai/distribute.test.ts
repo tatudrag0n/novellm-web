@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { applyDistribution, normalizeDistribution } from "./distribute";
 
+// テストごとに新しい SQLite ファイルを使う(スキーマ変更の影響を受けない)
+const DB_PATH = `.data/test-distribute-${crypto.randomUUID()}.db`;
+process.env.SQLITE_PATH = DB_PATH;
+
 describe("normalizeDistribution", () => {
   it("空の入力は空の計画になる", () => {
     expect(normalizeDistribution(null)).toEqual({
@@ -47,7 +51,6 @@ describe("normalizeDistribution", () => {
 
 describe("applyDistribution", () => {
   it("保存し、2 回目は重複をスキップする", async () => {
-    process.env.SQLITE_PATH = ".data/test-distribute.db";
     const { getDb } = await import("@/lib/db");
     const { users, works, characters, worldTerms } = await import("@/lib/db/schema");
     const db = await getDb();

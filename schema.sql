@@ -2,6 +2,7 @@ CREATE TABLE IF NOT EXISTS users (
     id text PRIMARY KEY,
     email text NOT NULL UNIQUE,
     name text,
+    terms_accepted_at integer,
     created_at integer NOT NULL DEFAULT (unixepoch())
   );
 
@@ -223,4 +224,10 @@ CREATE TABLE IF NOT EXISTS passkey_recovery_tokens (
     expires_at integer NOT NULL,
     used_at integer,
     created_at integer NOT NULL DEFAULT (unixepoch())
+  );
+
+CREATE TABLE IF NOT EXISTS rate_limits (
+    key text PRIMARY KEY,
+    count integer NOT NULL DEFAULT 0,
+    window_start integer NOT NULL DEFAULT 0
   );
