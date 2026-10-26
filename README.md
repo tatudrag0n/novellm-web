@@ -11,6 +11,7 @@ Novellm を**無料で公開する Web サイト**として開発するプロジ
 
 - [Web アプリ設計](./docs/01-web-app.md) — 機能・アーキテクチャ・公開形態・ロードマップ
 - [デプロイ手順](./docs/02-deploy.md) — Cloudflare Workers + D1 + パスキー
+- [収益化までのプロセス](./docs/03-launch.md) — Stripe・法務・運用・β検証・ローンチ判定
 - [プロバイダープリセット](./config/providers.ts) — OpenCode Go / Sarashina / OpenAI 等の接続定義
 - [AI 単価の参考表](./config/ai-pricing.ts) — ユーザー向けの推定利用料表示用
 
