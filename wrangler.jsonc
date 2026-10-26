@@ -18,6 +18,12 @@
   "observability": {
     "enabled": true
   },
+  "kv_namespaces": [
+    {
+      "binding": "IMAGES",
+      "id": "5ca448f4f298481f86d7c9183fe8861d"
+    }
+  ],
   "routes": [
     {
       "pattern": "novellm.mct-official.com",

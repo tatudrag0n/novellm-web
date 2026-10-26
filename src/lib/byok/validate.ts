@@ -9,6 +9,8 @@ export const providerProtocolSchema = z.enum([
   "openai_responses",
 ]);
 
+export const providerKindSchema = z.enum(["text", "image"]);
+
 export const providerInputSchema = z.object({
   id: z.uuid().optional(),
   provider: z.string().min(1).max(50),
@@ -16,6 +18,7 @@ export const providerInputSchema = z.object({
   baseUrl: z.url().max(500),
   model: z.string().min(1).max(200),
   protocol: providerProtocolSchema.default("openai_chat"),
+  kind: providerKindSchema.default("text"),
   /** 新規登録時は必須。編集時は空なら既存キーを維持する */
   apiKey: z.string().min(1).max(500).optional(),
 });

@@ -2,14 +2,18 @@ import { NextResponse } from "next/server";
 import { getCurrentUserId } from "@/lib/auth";
 import { listProviders, saveProvider } from "@/lib/byok/store";
 import { validateProviderInput } from "@/lib/byok/validate";
+import type { ProviderKind } from "@/lib/byok/types";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const userId = await getCurrentUserId();
     if (!userId) {
       return NextResponse.json({ error: "ログインが必要です" }, { status: 401 });
     }
-    const providers = await listProviders(userId);
+    const kindParam = new URL(request.url).searchParams.get("kind");
+    const kind: ProviderKind | undefined =
+      kindParam === "image" ? "image" : kindParam === "text" ? "text" : undefined;
+    const providers = await listProviders(userId, kind);
     return NextResponse.json({ providers });
   } catch (e) {
     return NextResponse.json(

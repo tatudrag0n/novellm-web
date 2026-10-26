@@ -1,4 +1,6 @@
 import { getDefaultProviderWithKey } from "@/lib/byok/store";
+import { getEffectivePlan } from "@/lib/billing/store";
+import { aiLimits } from "@/lib/billing/plans";
 import { getDoc } from "@/lib/works/store";
 import { callTextProvider, extractJson } from "./client";
 import { PROOFREAD_SYSTEM, proofreadUser } from "./prompts";
@@ -61,7 +63,8 @@ export async function runProofread(
     input.scope === "selection" ? (input.selectionText ?? "").trim() : (doc?.plainText ?? "").trim();
   if (sourceText === "") throw new Error("対象の本文がありません");
 
-  const text = sourceText.slice(0, 30_000);
+  const plan = await getEffectivePlan(userId);
+  const text = sourceText.slice(0, aiLimits(plan).maxInputChars);
   const result = await callTextProvider({
     provider,
     system: PROOFREAD_SYSTEM,

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { PROVIDER_PRESETS, type ProviderPreset } from "../../../config/providers";
-import type { ProviderProtocol, ProviderRecord } from "@/lib/byok/types";
+import type { ProviderKind, ProviderProtocol, ProviderRecord } from "@/lib/byok/types";
 
 interface FormState {
   id: string | null;
@@ -11,6 +11,7 @@ interface FormState {
   baseUrl: string;
   model: string;
   protocol: ProviderProtocol;
+  kind: ProviderKind;
   apiKey: string;
 }
 
@@ -23,6 +24,7 @@ const EMPTY_FORM: FormState = {
   baseUrl: DEFAULT_PRESET.baseUrl,
   model: DEFAULT_PRESET.models[0] ?? "",
   protocol: DEFAULT_PRESET.protocol,
+  kind: "text",
   apiKey: "",
 };
 
@@ -81,6 +83,7 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
       baseUrl: p.baseUrl,
       model: p.model,
       protocol: p.protocol,
+      kind: p.kind,
       apiKey: "",
     });
     setTestResult(null);
@@ -110,6 +113,7 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
           baseUrl: form.baseUrl.trim(),
           model: form.model.trim(),
           protocol: form.protocol,
+          kind: form.kind,
           apiKey: form.apiKey.trim() === "" ? undefined : form.apiKey.trim(),
         }),
       });
@@ -209,18 +213,25 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
                 <span className="shrink-0 rounded bg-neutral-800 px-1.5 py-0.5 text-[9px] text-neutral-400">
                   {p.provider}
                 </span>
+                {p.kind === "image" && (
+                  <span className="shrink-0 rounded bg-sky-950 px-1.5 py-0.5 text-[9px] text-sky-300">
+                    画像
+                  </span>
+                )}
                 <span className="shrink-0 rounded bg-neutral-800/70 px-1.5 py-0.5 text-[9px] text-neutral-500">
                   {PROTOCOL_LABEL[p.protocol]}
                 </span>
                 <span className="ml-auto flex shrink-0 items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => void test(p)}
-                    disabled={busy}
-                    className="rounded-md bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
-                  >
-                    接続テスト
-                  </button>
+                  {p.kind === "text" && (
+                    <button
+                      type="button"
+                      onClick={() => void test(p)}
+                      disabled={busy}
+                      className="rounded-md bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+                    >
+                      接続テスト
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => startEdit(p)}
@@ -287,6 +298,23 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
           )}
 
           <div className="mt-3 grid grid-cols-2 gap-2.5 text-xs">
+            <label className="col-span-2 space-y-0.5">
+              <span className="text-neutral-500">用途</span>
+              <select
+                value={form.kind}
+                onChange={(e) => patch({ kind: e.target.value as ProviderKind })}
+                className={inputClass}
+              >
+                <option value="text">テキスト(AI 校正・生成)</option>
+                <option value="image">画像生成(表紙・キャラクター)</option>
+              </select>
+            </label>
+            {form.kind === "image" && (
+              <p className="col-span-2 text-[10px] leading-relaxed text-neutral-500">
+                画像生成は OpenAI 互換の /images/generations に対応したプロバイダーを指定してください
+                (例: base URL https://api.openai.com/v1、モデル gpt-image-1)。
+              </p>
+            )}
             <label className="space-y-0.5">
               <span className="text-neutral-500">ラベル</span>
               <input
@@ -360,14 +388,16 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
           )}
 
           <div className="mt-3 flex justify-end gap-2 text-xs">
-            <button
-              type="button"
-              onClick={() => void test()}
-              disabled={busy || form.apiKey === "" && !form.id}
-              className="rounded-md bg-neutral-800 px-3 py-1.5 text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
-            >
-              接続テスト
-            </button>
+            {form.kind === "text" && (
+              <button
+                type="button"
+                onClick={() => void test()}
+                disabled={busy || (form.apiKey === "" && !form.id)}
+                className="rounded-md bg-neutral-800 px-3 py-1.5 text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+              >
+                接続テスト
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setForm(null)}

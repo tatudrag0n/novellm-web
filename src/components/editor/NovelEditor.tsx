@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { RubyMark } from "./extensions/ruby";
 import { EmphMark } from "./extensions/emph";
 import { convertRubyTags } from "./convertRuby";
+import { VoiceInput } from "./VoiceInput";
 
 function buildStarterKit() {
   return StarterKit.configure({
@@ -74,7 +75,13 @@ export function NovelEditor({ editor }: { editor: Editor | null }) {
   );
 }
 
-export function FormatToolbar({ editor }: { editor: Editor | null }) {
+export function FormatToolbar({
+  editor,
+  voiceEnabled,
+}: {
+  editor: Editor | null;
+  voiceEnabled: boolean;
+}) {
   const [rubyInput, setRubyInput] = useState(false);
   const [rubyText, setRubyText] = useState("");
 
@@ -99,6 +106,8 @@ export function FormatToolbar({ editor }: { editor: Editor | null }) {
 
   return (
     <div className="relative flex items-center gap-1 border-b border-neutral-800 px-4 py-1.5">
+      <VoiceInput editor={editor} enabled={voiceEnabled} />
+      <span className="mx-1 h-4 w-px bg-neutral-800" />
       <button
         type="button"
         onClick={openRubyInput}

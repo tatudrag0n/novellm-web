@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS user_api_keys (
     base_url text NOT NULL,
     model text NOT NULL,
     protocol text NOT NULL,
+    kind text NOT NULL DEFAULT 'text',
     encrypted_key text NOT NULL,
     key_mask text NOT NULL,
     key_version integer NOT NULL DEFAULT 1,
@@ -231,3 +232,16 @@ CREATE TABLE IF NOT EXISTS rate_limits (
     count integer NOT NULL DEFAULT 0,
     window_start integer NOT NULL DEFAULT 0
   );
+
+CREATE TABLE IF NOT EXISTS work_images (
+    id text PRIMARY KEY,
+    work_id text NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+    character_id text REFERENCES characters(id) ON DELETE CASCADE,
+    kind text NOT NULL,
+    storage_key text NOT NULL,
+    mime_type text NOT NULL,
+    prompt text NOT NULL DEFAULT '',
+    created_at integer NOT NULL DEFAULT (unixepoch())
+  );
+
+CREATE INDEX IF NOT EXISTS idx_work_images_work ON work_images (work_id, kind);

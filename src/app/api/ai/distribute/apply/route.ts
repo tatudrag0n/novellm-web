@@ -5,6 +5,8 @@ import { assertFeature } from "@/lib/billing/guard";
 import { applyDistribution, normalizeDistribution } from "@/lib/ai/distribute";
 import { markDocumentDistributed } from "@/lib/settings/store";
 import { checkRateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { getEffectivePlan } from "@/lib/billing/store";
+import { aiLimits } from "@/lib/billing/plans";
 
 const Schema = z.object({
   workId: z.uuid(),
@@ -15,7 +17,8 @@ const Schema = z.object({
 export async function POST(request: Request) {
   const auth = await getUserIdOr401();
   if ("response" in auth) return auth.response;
-  if (!(await checkRateLimit(`ai:${auth.userId}`, 20, 60))) {
+  const plan = await getEffectivePlan(auth.userId);
+  if (!(await checkRateLimit(`ai:${auth.userId}`, aiLimits(plan).requestsPerMinute, 60))) {
     return rateLimitedResponse();
   }
   const parsed = Schema.safeParse(await request.json().catch(() => null));

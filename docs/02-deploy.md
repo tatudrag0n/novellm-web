@@ -241,10 +241,16 @@ Stripe → Developers → Webhooks で `https://novellm.mct-official.com/api/bil
 
 | 対象 | 制限 |
 |---|---|
-| AI(校正・設定チェック・生成・振り分け) | 20 回/分/ユーザー |
+| AI(校正・設定チェック・生成・振り分け・画像) | プランごと(Free 20 〜 Nova 100 回/分) |
 | 新規登録 | 10 回/10 分/IP |
 | ログイン開始 | 30 回/分/IP |
 | 復旧コード確認 | 10 回/10 分/IP |
+
+### 画像ストレージ
+
+生成画像は Cloudflare KV の `IMAGES` バインディングに保存する
+(バケットは `wrangler kv namespace create novellm-images` で作成済み)。
+R2 は未使用。ローカル開発では `.data/images/` に保存する。
 
 ### アカウント削除・規約同意
 

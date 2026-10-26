@@ -9,6 +9,7 @@ const TABS = [
   { key: "world", label: "世界観", path: "/world" },
   { key: "expressions", label: "表現集", path: "/expressions" },
   { key: "settings", label: "設定集", path: "/settings" },
+  { key: "cover", label: "表紙", path: "/cover" },
 ];
 
 /** 作品内のタブ。先読みされるので移動が速い */

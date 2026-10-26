@@ -93,7 +93,7 @@ export function SettingsLibraryManager({
 
   useEffect(() => {
     void (async () => {
-      const res = await fetch("/api/byok/providers", { cache: "no-store" });
+      const res = await fetch("/api/byok/providers?kind=text", { cache: "no-store" });
       if (!res.ok) return;
       const data = (await res.json()) as { providers: ProviderRecord[] };
       setProviders(data.providers);

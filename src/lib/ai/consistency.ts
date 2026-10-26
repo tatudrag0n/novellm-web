@@ -1,4 +1,6 @@
 import { getDefaultProviderWithKey } from "@/lib/byok/store";
+import { getEffectivePlan } from "@/lib/billing/store";
+import { aiLimits } from "@/lib/billing/plans";
 import { listCharacters } from "@/lib/characters/store";
 import type { CharacterRow } from "@/lib/characters/types";
 import { getDoc, getUnitWorkId } from "@/lib/works/store";
@@ -93,7 +95,10 @@ export async function runConsistency(
   const result = await callTextProvider({
     provider,
     system: CONSISTENCY_SYSTEM,
-    user: consistencyUser(formatCharacters(characters), text.slice(0, 30_000)),
+    user: consistencyUser(
+      formatCharacters(characters),
+      text.slice(0, aiLimits(await getEffectivePlan(userId)).maxInputChars),
+    ),
     maxTokens: 16000,
     reasoningEffort: "low",
   });

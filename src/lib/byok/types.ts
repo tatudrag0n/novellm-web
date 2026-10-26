@@ -1,6 +1,7 @@
 /** クライアント・サーバー共通の BYOK 型定義 */
 
 export type ProviderProtocol = "openai_chat" | "anthropic_messages" | "openai_responses";
+export type ProviderKind = "text" | "image";
 
 export interface ProviderRecord {
   id: string;
@@ -9,6 +10,7 @@ export interface ProviderRecord {
   baseUrl: string;
   model: string;
   protocol: ProviderProtocol;
+  kind: ProviderKind;
   keyMask: string;
   updatedAt: string;
 }

@@ -3,7 +3,10 @@ import { AppHeader } from "@/components/layout/AppHeader";
 import { WorkTabs } from "@/components/layout/WorkTabs";
 import { CharactersManager } from "@/components/characters/CharactersManager";
 import { getCurrentUserId } from "@/lib/auth";
+import { getEffectivePlan } from "@/lib/billing/store";
+import { hasFeature } from "@/lib/billing/plans";
 import { listCharactersForWork } from "@/lib/characters/store";
+import { listImagesForWork } from "@/lib/images/store";
 import { getWork } from "@/lib/works/store";
 
 export default async function CharactersPage({ params }: { params: Promise<{ id: string }> }) {
@@ -11,9 +14,11 @@ export default async function CharactersPage({ params }: { params: Promise<{ id:
   if (!userId) redirect("/signin");
   const { id } = await params;
   // 作品と一覧を並列で取得して待ち時間を短縮する
-  const [work, characters] = await Promise.all([
+  const [work, characters, images, plan] = await Promise.all([
     getWork(userId, id),
     listCharactersForWork(id),
+    listImagesForWork(userId, id),
+    getEffectivePlan(userId),
   ]);
   if (!work) notFound();
 
@@ -28,7 +33,12 @@ export default async function CharactersPage({ params }: { params: Promise<{ id:
         </div>
         <WorkTabs workId={id} />
         <div className="mt-4">
-          <CharactersManager workId={id} initialCharacters={characters} />
+          <CharactersManager
+            workId={id}
+            initialCharacters={characters}
+            initialImages={images}
+            imageEnabled={hasFeature(plan, "image_generation")}
+          />
         </div>
       </main>
     </div>

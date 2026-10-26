@@ -3,7 +3,12 @@ import { getDb, type AppDb } from "@/lib/db";
 import { userApiKeys, users } from "@/lib/db/schema";
 import { decryptApiKey, encryptApiKey, maskApiKey } from "@/lib/crypto/key-vault";
 import type { ProviderInput } from "./validate";
-import type { ProviderProtocol, ProviderRecord, ProviderWithKey } from "./types";
+import type {
+  ProviderKind,
+  ProviderProtocol,
+  ProviderRecord,
+  ProviderWithKey,
+} from "./types";
 
 export type { ProviderRecord, ProviderWithKey } from "./types";
 
@@ -22,15 +27,26 @@ function toRecord(row: typeof userApiKeys.$inferSelect): ProviderRecord {
     baseUrl: row.baseUrl,
     model: row.model,
     protocol: row.protocol as ProviderProtocol,
+    kind: row.kind as ProviderKind,
     keyMask: row.keyMask,
     updatedAt: row.updatedAt.toISOString(),
   };
 }
 
-export async function listProviders(userId: string): Promise<ProviderRecord[]> {
+export async function listProviders(
+  userId: string,
+  kind?: ProviderKind,
+): Promise<ProviderRecord[]> {
   const db = await getDb();
   await ensureUser(db, userId);
-  const rows = await db.select().from(userApiKeys).where(eq(userApiKeys.userId, userId));
+  const rows = await db
+    .select()
+    .from(userApiKeys)
+    .where(
+      kind
+        ? and(eq(userApiKeys.userId, userId), eq(userApiKeys.kind, kind))
+        : eq(userApiKeys.userId, userId),
+    );
   return rows
     .map(toRecord)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -77,6 +93,7 @@ export async function saveProvider(
         baseUrl: input.baseUrl,
         model: input.model,
         protocol: input.protocol,
+        kind: input.kind,
         encryptedKey,
         keyMask,
         keyVersion,
@@ -98,6 +115,7 @@ export async function saveProvider(
         baseUrl: input.baseUrl,
         model: input.model,
         protocol: input.protocol,
+        kind: input.kind,
         encryptedKey,
         keyMask,
         keyVersion,
@@ -149,6 +167,7 @@ export async function getProviderWithKey(
 export async function getDefaultProviderWithKey(
   userId: string,
   providerId?: string,
+  kind: ProviderKind = "text",
 ): Promise<ProviderWithKey | null> {
   const db = await getDb();
   const row = providerId
@@ -156,14 +175,20 @@ export async function getDefaultProviderWithKey(
         await db
           .select()
           .from(userApiKeys)
-          .where(and(eq(userApiKeys.id, providerId), eq(userApiKeys.userId, userId)))
+          .where(
+            and(
+              eq(userApiKeys.id, providerId),
+              eq(userApiKeys.userId, userId),
+              eq(userApiKeys.kind, kind),
+            ),
+          )
           .limit(1)
       )[0]
     : (
         await db
           .select()
           .from(userApiKeys)
-          .where(eq(userApiKeys.userId, userId))
+          .where(and(eq(userApiKeys.userId, userId), eq(userApiKeys.kind, kind)))
           .orderBy(asc(userApiKeys.createdAt))
           .limit(1)
       )[0];
@@ -172,4 +197,12 @@ export async function getDefaultProviderWithKey(
     ...toRecord(row),
     apiKey: await decryptApiKey(row.encryptedKey, row.keyVersion),
   };
+}
+
+/** 画像生成用のプロバイダー(kind=image) */
+export async function getDefaultImageProviderWithKey(
+  userId: string,
+  providerId?: string,
+): Promise<ProviderWithKey | null> {
+  return getDefaultProviderWithKey(userId, providerId, "image");
 }

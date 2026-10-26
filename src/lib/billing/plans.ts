@@ -1,6 +1,6 @@
 export type PlanId = "free" | "light" | "medium" | "heavy" | "nova";
 export type BillingInterval = "month" | "year";
-export type Feature = "settings_library" | "generate";
+export type Feature = "settings_library" | "generate" | "voice_input" | "image_generation";
 
 export interface PlanDefinition {
   id: PlanId;
@@ -10,6 +10,10 @@ export interface PlanDefinition {
   worksLimit: number | null;
   revisionsLimit: number | null;
   features: Feature[];
+  /** AI 呼び出しの上限(回/分) */
+  aiRequestsPerMinute: number;
+  /** 1 回の AI 入力に渡す最大文字数 */
+  aiMaxInputChars: number;
   tagline: string;
   highlights: string[];
 }
@@ -25,6 +29,8 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     worksLimit: 2,
     revisionsLimit: 10,
     features: [],
+    aiRequestsPerMinute: 20,
+    aiMaxInputChars: 30_000,
     tagline: "まずは試す",
     highlights: [
       "作品 2 件まで",
@@ -40,11 +46,14 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     yearly: 5_000,
     worksLimit: null,
     revisionsLimit: null,
-    features: ["settings_library"],
-    tagline: "クラウド保存と設定集",
+    features: ["settings_library", "voice_input"],
+    aiRequestsPerMinute: 30,
+    aiMaxInputChars: 30_000,
+    tagline: "クラウド保存・設定集・音声入力",
     highlights: [
       "作品数・保存履歴が無制限",
       "設定集 + AI 自動振り分け",
+      "音声入力",
       "BYOK の AI 校正・設定チェック",
     ],
   },
@@ -55,9 +64,15 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     yearly: 19_800,
     worksLimit: null,
     revisionsLimit: null,
-    features: ["settings_library", "generate"],
+    features: ["settings_library", "voice_input", "generate"],
+    aiRequestsPerMinute: 40,
+    aiMaxInputChars: 60_000,
     tagline: "AI 執筆支援まで",
-    highlights: ["Light のすべて", "AI 本文生成", "今後:相関整理・バージョン履歴"],
+    highlights: [
+      "Light のすべて",
+      "AI 本文生成",
+      "AI 入力 60,000 字 / 40 回/分",
+    ],
   },
   heavy: {
     id: "heavy",
@@ -66,9 +81,16 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     yearly: 50_000,
     worksLimit: null,
     revisionsLimit: null,
-    features: ["settings_library", "generate"],
-    tagline: "制作を広げる",
-    highlights: ["Medium のすべて", "今後:人物画像・表紙・投稿連携"],
+    features: ["settings_library", "voice_input", "generate", "image_generation"],
+    aiRequestsPerMinute: 60,
+    aiMaxInputChars: 120_000,
+    tagline: "表紙・キャラクター画像まで",
+    highlights: [
+      "Medium のすべて",
+      "表紙絵の AI 生成",
+      "キャラクター画像の AI 生成",
+      "AI 入力 120,000 字 / 60 回/分",
+    ],
   },
   nova: {
     id: "nova",
@@ -77,20 +99,30 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     yearly: 100_000,
     worksLimit: null,
     revisionsLimit: null,
-    features: ["settings_library", "generate"],
+    features: ["settings_library", "voice_input", "generate", "image_generation"],
+    aiRequestsPerMinute: 100,
+    aiMaxInputChars: 200_000,
     tagline: "大容量・優先サポート",
-    highlights: ["Heavy のすべて", "大容量", "優先サポート"],
+    highlights: [
+      "Heavy のすべて",
+      "AI 入力 200,000 字 / 100 回/分",
+      "大容量・優先サポート",
+    ],
   },
 };
 
 export const FEATURE_LABELS: Record<Feature, string> = {
   settings_library: "設定集・AI 自動振り分け",
   generate: "AI 本文生成",
+  voice_input: "音声入力",
+  image_generation: "表紙・キャラクター画像の生成",
 };
 
 export const FEATURE_MIN_PLAN: Record<Feature, PlanId> = {
   settings_library: "light",
   generate: "medium",
+  voice_input: "light",
+  image_generation: "heavy",
 };
 
 export function planRank(plan: PlanId): number {
@@ -103,6 +135,14 @@ export function hasFeature(plan: PlanId, feature: Feature): boolean {
 
 export function planPrice(plan: PlanId, interval: BillingInterval): number {
   return interval === "month" ? PLANS[plan].monthly : PLANS[plan].yearly;
+}
+
+/** プランごとの AI 利用上限 */
+export function aiLimits(plan: PlanId): { requestsPerMinute: number; maxInputChars: number } {
+  return {
+    requestsPerMinute: PLANS[plan].aiRequestsPerMinute,
+    maxInputChars: PLANS[plan].aiMaxInputChars,
+  };
 }
 
 /** Stripe の Price ID を環境変数から引く */

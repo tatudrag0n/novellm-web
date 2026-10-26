@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { CharacterRow } from "@/lib/characters/types";
+import type { WorkImageRow } from "@/lib/images/store";
 
 interface FormState {
   id: string | null;
@@ -53,15 +54,22 @@ function toForm(c: CharacterRow): FormState {
 export function CharactersManager({
   workId,
   initialCharacters,
+  initialImages,
+  imageEnabled,
 }: {
   workId: string;
   initialCharacters: CharacterRow[];
+  initialImages: WorkImageRow[];
+  imageEnabled: boolean;
 }) {
   const [characters, setCharacters] = useState<CharacterRow[]>(initialCharacters);
+  const [images, setImages] = useState<WorkImageRow[]>(initialImages);
   const [form, setForm] = useState<FormState | null>(null);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [imageBusy, setImageBusy] = useState(false);
+  const [imageError, setImageError] = useState<string | null>(null);
 
   const patch = (p: Partial<FormState>): void =>
     setForm((f) => (f ? { ...f, ...p } : f));
@@ -141,6 +149,51 @@ export function CharactersManager({
       setError((e as Error).message);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const characterImage = form?.id
+    ? (images.find((i) => i.kind === "character" && i.characterId === form.id) ?? null)
+    : null;
+
+  const generateImage = async (characterId: string): Promise<void> => {
+    setImageBusy(true);
+    setImageError(null);
+    try {
+      const res = await fetch("/api/ai/image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workId, kind: "character", characterId }),
+      });
+      const data = (await res.json()) as { image?: WorkImageRow; error?: string };
+      if (!res.ok || !data.image) throw new Error(data.error ?? "画像を生成できませんでした");
+      const image = data.image;
+      setImages((prev) => [
+        image,
+        ...prev.filter((i) => !(i.kind === "character" && i.characterId === characterId)),
+      ]);
+    } catch (e) {
+      setImageError((e as Error).message);
+    } finally {
+      setImageBusy(false);
+    }
+  };
+
+  const removeImage = async (image: WorkImageRow): Promise<void> => {
+    if (!confirm("この画像を削除しますか?")) return;
+    setImageBusy(true);
+    setImageError(null);
+    try {
+      const res = await fetch(`/api/images/${image.id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const data = (await res.json()) as { error?: string };
+        throw new Error(data.error ?? "削除に失敗しました");
+      }
+      setImages((prev) => prev.filter((i) => i.id !== image.id));
+    } catch (e) {
+      setImageError((e as Error).message);
+    } finally {
+      setImageBusy(false);
     }
   };
 
@@ -333,6 +386,50 @@ export function CharactersManager({
                 className={`${inputClass} resize-none`}
               />
             </label>
+            {form.id && (
+              <div className="border-t border-neutral-800 pt-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-neutral-500">キャラクター画像</span>
+                  {imageEnabled && (
+                    <button
+                      type="button"
+                      onClick={() => void generateImage(form.id as string)}
+                      disabled={imageBusy}
+                      className="rounded bg-emerald-700 px-2 py-0.5 text-[10px] text-white transition-colors hover:bg-emerald-600 disabled:bg-neutral-800 disabled:text-neutral-500"
+                    >
+                      {imageBusy ? "生成中…" : characterImage ? "作り直す" : "AIで生成"}
+                    </button>
+                  )}
+                </div>
+                {!imageEnabled ? (
+                  <p className="mt-1 text-[10px] text-neutral-600">
+                    画像生成は Heavy プラン以上で利用できます。
+                  </p>
+                ) : characterImage ? (
+                  <div className="mt-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={characterImage.url}
+                      alt={form.name}
+                      className="w-full rounded-lg border border-neutral-800"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void removeImage(characterImage)}
+                      disabled={imageBusy}
+                      className="mt-1 rounded px-2 py-0.5 text-[10px] text-red-400 transition-colors hover:bg-red-950/40 disabled:text-neutral-600"
+                    >
+                      画像を削除
+                    </button>
+                  </div>
+                ) : (
+                  <div className="mt-2 flex h-28 items-center justify-center rounded-lg border border-dashed border-neutral-700 text-[10px] text-neutral-600">
+                    まだ画像がありません
+                  </div>
+                )}
+                {imageError && <p className="mt-1 text-[10px] text-red-400">{imageError}</p>}
+              </div>
+            )}
           </div>
           {error && <p className="mt-2 text-[11px] text-red-400">{error}</p>}
           <div className="mt-3 flex justify-end gap-2 text-xs">

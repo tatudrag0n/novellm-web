@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AiPanel } from "@/components/ai/AiPanel";
 import { FormatToolbar, NovelEditor, useNovelEditor } from "@/components/editor/NovelEditor";
 import { countChars } from "@/lib/docText";
+import { hasFeature, type PlanId } from "@/lib/billing/plans";
 import { docJsonToMarkdown, docJsonToNarou, docJsonToPlain } from "@/lib/works/export";
 import type { DocState, RevisionRow, UnitRow, WorkRow } from "@/lib/works/types";
 
@@ -39,10 +40,12 @@ export function WorkEditor({
   work,
   initialUnits,
   initialDoc,
+  plan,
 }: {
   work: WorkRow;
   initialUnits: UnitRow[];
   initialDoc: DocState | null;
+  plan: PlanId;
 }) {
   const firstUnitId = initialUnits[0]?.id ?? null;
   const [units, setUnits] = useState<UnitRow[]>(initialUnits);
@@ -486,7 +489,7 @@ export function WorkEditor({
 
         {activeId ? (
           <>
-            <FormatToolbar editor={editor} />
+            <FormatToolbar editor={editor} voiceEnabled={hasFeature(plan, "voice_input")} />
             <NovelEditor editor={editor} />
           </>
         ) : (

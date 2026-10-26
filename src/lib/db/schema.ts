@@ -43,6 +43,7 @@ export const userApiKeys = sqliteTable(
     baseUrl: text("base_url").notNull(),
     model: text("model").notNull(),
     protocol: text("protocol").notNull(),
+    kind: text("kind", { enum: ["text", "image"] }).notNull().default("text"),
     encryptedKey: text("encrypted_key").notNull(),
     keyMask: text("key_mask").notNull(),
     keyVersion: integer("key_version").notNull().default(1),
@@ -338,3 +339,23 @@ export const rateLimits = sqliteTable("rate_limits", {
   count: integer("count").notNull().default(0),
   windowStart: integer("window_start").notNull().default(0),
 });
+
+/** 生成した表紙・キャラクター画像(R2 のキーを保持) */
+export const workImages = sqliteTable(
+  "work_images",
+  {
+    id: text("id").primaryKey(),
+    workId: text("work_id")
+      .notNull()
+      .references(() => works.id, { onDelete: "cascade" }),
+    characterId: text("character_id").references(() => characters.id, {
+      onDelete: "cascade",
+    }),
+    kind: text("kind", { enum: ["cover", "character"] }).notNull(),
+    storageKey: text("storage_key").notNull(),
+    mimeType: text("mime_type").notNull(),
+    prompt: text("prompt").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (table) => [index("idx_work_images_work").on(table.workId, table.kind)],
+);
