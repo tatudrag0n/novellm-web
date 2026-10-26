@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { errorResponse, getUserIdOr401 } from "@/lib/api-helpers";
+import { assertFeature } from "@/lib/billing/guard";
 import { createSettingDocument, listSettingDocuments } from "@/lib/settings/store";
 import { settingDocumentSchema } from "@/lib/settings/validate";
 
@@ -29,6 +30,7 @@ export async function POST(
     return NextResponse.json({ error: "入力が不正です(タイトルは必須)" }, { status: 400 });
   }
   try {
+    await assertFeature(auth.userId, "settings_library");
     const document = await createSettingDocument(auth.userId, id, parsed.data);
     return NextResponse.json({ document });
   } catch (e) {

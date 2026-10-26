@@ -147,13 +147,76 @@ Cloudflare ダッシュボード → Workers & Pages → `novellm-web` → Setti
 - API キーは AES-GCM で暗号化し、ログ・レスポンスに出さない
 - D1 の無料枠: 読み取り 500 万行/日、書き込み 10 万行/日、保存 5GB
 - バックアップ: `wrangler d1 export novellm-web --remote --output backup.sql`
-- 利用規約・プライバシーポリシーを公開する(無料でも必要)
+- 利用規約・プライバシーポリシー・特定商取引法に基づく表記を公開する
 - AI の利用料はユーザーとプロバイダーの契約に依存する旨を明記
-- 収益化は行わない(Stripe・特商法表記は不要)
+- 有料プランを提供する場合は Stripe と法務ページの設定が必要(§8)
 
 ---
 
-## 8. トラブルシューティング
+## 8. 課金(Stripe)
+
+有料プランは Stripe のサブスクリプションで提供する。未設定でもアプリは動き、課金画面は「準備中」になる。
+
+### 8.1 商品と Price を作る
+
+Stripe ダッシュボードで商品を 4 つ作り、月額・年額の Price を登録する(税込)。
+
+| プラン | 月額 | 年額 |
+|---|---|---|
+| Light | ¥500 | ¥5,000 |
+| Medium | ¥1,980 | ¥19,800 |
+| Heavy | ¥5,000 | ¥50,000 |
+| Nova | ¥10,000 | ¥100,000 |
+
+### 8.2 シークレット
+
+```sh
+"sk_live_..." | wrangler secret put STRIPE_SECRET_KEY
+"whsec_..." | wrangler secret put STRIPE_WEBHOOK_SECRET
+"price_..." | wrangler secret put STRIPE_PRICE_LIGHT_MONTH
+"price_..." | wrangler secret put STRIPE_PRICE_LIGHT_YEAR
+# Medium / Heavy / Nova も同様に _MONTH / _YEAR を設定
+"tatudragon0327@gmail.com" | wrangler secret put BILLING_OWNER_EMAILS
+```
+
+### 8.3 Webhook
+
+Stripe → Developers → Webhooks で `https://novellm.mct-official.com/api/billing/webhook` を登録し、
+次のイベントを送る。
+
+- `checkout.session.completed`
+- `customer.subscription.created`
+- `customer.subscription.updated`
+- `customer.subscription.deleted`
+- `invoice.payment_failed`
+
+署名シークレットを `STRIPE_WEBHOOK_SECRET` に設定する。同じイベントは `stripe_events` で冪等に処理する。
+
+### 8.4 法務ページ
+
+`/terms` `/privacy` `/legal` を実装済み。次の環境変数を設定する。
+
+```sh
+"事業者名" | wrangler secret put LEGAL_OPERATOR_NAME
+"所在地" | wrangler secret put LEGAL_ADDRESS
+"電話番号" | wrangler secret put LEGAL_PHONE
+"メールアドレス" | wrangler secret put LEGAL_EMAIL
+```
+
+### 8.5 プランと制限
+
+| プラン | 作品数 | 保存履歴 | 設定集/AI振り分け | 本文生成 |
+|---|---|---|---|---|
+| Free | 2 | 10 | - | - |
+| Light | 無制限 | 無制限 | ○ | - |
+| Medium 以上 | 無制限 | 無制限 | ○ | ○ |
+
+- 運営アカウント(`BILLING_OWNER_EMAILS`)は常に Nova として扱う
+- 既存ユーザーは Free になるため、必要なら `subscriptions` に個別の行を追加する
+
+---
+
+## 9. トラブルシューティング
 
 | 症状 | 確認 |
 |---|---|

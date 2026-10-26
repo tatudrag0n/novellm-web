@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { errorResponse, getUserIdOr401 } from "@/lib/api-helpers";
+import { assertFeature } from "@/lib/billing/guard";
 import { applyDistribution, normalizeDistribution } from "@/lib/ai/distribute";
 import { markDocumentDistributed } from "@/lib/settings/store";
 
@@ -18,6 +19,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "入力が不正です" }, { status: 400 });
   }
   try {
+    await assertFeature(auth.userId, "settings_library");
     // クライアントから返ってきた内容も再検証する
     const plan = normalizeDistribution(parsed.data.plan);
     const counts = await applyDistribution(auth.userId, parsed.data.workId, plan);

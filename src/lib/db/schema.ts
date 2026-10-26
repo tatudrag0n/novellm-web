@@ -280,3 +280,31 @@ export const settingDocuments = sqliteTable(
   },
   (table) => [index("idx_setting_docs_work").on(table.workId, table.updatedAt)],
 );
+
+/** Stripe のサブスクリプション状態(Stripe が正、ここは表示・認可用の写し) */
+export const subscriptions = sqliteTable("subscriptions", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  plan: text("plan", { enum: ["free", "light", "medium", "heavy", "nova"] })
+    .notNull()
+    .default("free"),
+  status: text("status", {
+    enum: ["active", "trialing", "past_due", "canceled", "inactive"],
+  })
+    .notNull()
+    .default("inactive"),
+  interval: text("interval", { enum: ["month", "year"] }).notNull().default("month"),
+  stripeCustomerId: text("stripe_customer_id"),
+  stripeSubscriptionId: text("stripe_subscription_id"),
+  currentPeriodEnd: integer("current_period_end", { mode: "timestamp" }),
+  cancelAtPeriodEnd: integer("cancel_at_period_end").notNull().default(0),
+  updatedAt: updatedAt(),
+});
+
+/** Webhook の冪等性チェック用 */
+export const stripeEvents = sqliteTable("stripe_events", {
+  id: text("id").primaryKey(),
+  type: text("type").notNull(),
+  processedAt: createdAt(),
+});

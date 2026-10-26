@@ -179,6 +179,22 @@ export const SCHEMA_STATEMENTS = [
     updated_at integer NOT NULL DEFAULT (unixepoch())
   )`,
   `CREATE INDEX IF NOT EXISTS idx_setting_docs_work ON setting_documents (work_id, updated_at)`,
+  `CREATE TABLE IF NOT EXISTS subscriptions (
+    user_id text PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    plan text NOT NULL DEFAULT 'free',
+    status text NOT NULL DEFAULT 'inactive',
+    interval text NOT NULL DEFAULT 'month',
+    stripe_customer_id text,
+    stripe_subscription_id text,
+    current_period_end integer,
+    cancel_at_period_end integer NOT NULL DEFAULT 0,
+    updated_at integer NOT NULL DEFAULT (unixepoch())
+  )`,
+  `CREATE TABLE IF NOT EXISTS stripe_events (
+    id text PRIMARY KEY,
+    type text NOT NULL,
+    processed_at integer NOT NULL DEFAULT (unixepoch())
+  )`,
 ];
 
 async function ensureSchema(db: AppDb): Promise<void> {

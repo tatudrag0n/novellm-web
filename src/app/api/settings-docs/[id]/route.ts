@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { errorResponse, getUserIdOr401 } from "@/lib/api-helpers";
+import { assertFeature } from "@/lib/billing/guard";
 import { deleteSettingDocument, updateSettingDocument } from "@/lib/settings/store";
 import { settingDocumentSchema } from "@/lib/settings/validate";
 
@@ -15,6 +16,7 @@ export async function PATCH(
     return NextResponse.json({ error: "入力が不正です(タイトルは必須)" }, { status: 400 });
   }
   try {
+    await assertFeature(auth.userId, "settings_library");
     const document = await updateSettingDocument(auth.userId, id, parsed.data);
     return NextResponse.json({ document });
   } catch (e) {
@@ -30,6 +32,7 @@ export async function DELETE(
   if ("response" in auth) return auth.response;
   const { id } = await params;
   try {
+    await assertFeature(auth.userId, "settings_library");
     await deleteSettingDocument(auth.userId, id);
     return NextResponse.json({ ok: true });
   } catch (e) {

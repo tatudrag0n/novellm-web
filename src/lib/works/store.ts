@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { getDb, type AppDb } from "@/lib/db";
 import { runBatch } from "@/lib/db/batch";
+import { getEffectivePlan, planLimits } from "@/lib/billing/store";
 import { docRevisions, unitDocs, units, works } from "@/lib/db/schema";
 import { countChars, docToPlainText, type PMNode } from "@/lib/docText";
 import type {
@@ -318,6 +319,8 @@ export async function saveDoc(
 export async function listRevisions(userId: string, unitId: string): Promise<RevisionRow[]> {
   const db = await getDb();
   await assertUnitOwned(db, userId, unitId);
+  const plan = await getEffectivePlan(userId);
+  const limit = planLimits(plan).revisions ?? 100;
   const rows = await db
     .select({
       id: docRevisions.id,
@@ -328,7 +331,7 @@ export async function listRevisions(userId: string, unitId: string): Promise<Rev
     .from(docRevisions)
     .where(eq(docRevisions.unitId, unitId))
     .orderBy(desc(docRevisions.createdAt))
-    .limit(100);
+    .limit(limit);
   return rows.map((r) => ({
     id: r.id,
     reason: r.reason as RevisionReason,

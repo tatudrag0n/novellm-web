@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { errorResponse, getUserIdOr401 } from "@/lib/api-helpers";
+import { assertFeature } from "@/lib/billing/guard";
 import { runGenerate } from "@/lib/ai/generate";
 
 const Schema = z.object({
@@ -17,6 +18,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "指示を入力してください" }, { status: 400 });
   }
   try {
+    await assertFeature(auth.userId, "generate");
     const result = await runGenerate(auth.userId, parsed.data);
     return NextResponse.json(result);
   } catch (e) {

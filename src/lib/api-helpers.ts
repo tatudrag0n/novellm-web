@@ -10,5 +10,9 @@ export async function getUserIdOr401(): Promise<{ userId: string } | { response:
 }
 
 export function errorResponse(e: unknown, status = 400): NextResponse {
-  return NextResponse.json({ error: (e as Error).message }, { status });
+  const err = e as Error & { code?: string };
+  if (err.code === "PLAN_REQUIRED") {
+    return NextResponse.json({ error: err.message, code: "PLAN_REQUIRED" }, { status: 403 });
+  }
+  return NextResponse.json({ error: err.message }, { status });
 }
