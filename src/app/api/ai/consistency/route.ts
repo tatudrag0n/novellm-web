@@ -3,6 +3,7 @@ import { z } from "zod";
 import { errorResponse, getUserIdOr401 } from "@/lib/api-helpers";
 import { runConsistency } from "@/lib/ai/consistency";
 import { checkRateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { assertAiQuota } from "@/lib/ai/quota";
 import { getEffectivePlan } from "@/lib/billing/store";
 import { aiLimits } from "@/lib/billing/plans";
 
@@ -23,6 +24,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "入力が不正です" }, { status: 400 });
   }
   try {
+    await assertAiQuota(auth.userId, plan, "text");
     const result = await runConsistency(auth.userId, parsed.data);
     return NextResponse.json(result);
   } catch (e) {

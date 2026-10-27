@@ -4,6 +4,7 @@ import { errorResponse, getUserIdOr401 } from "@/lib/api-helpers";
 import { assertFeature } from "@/lib/billing/guard";
 import { planDistribution } from "@/lib/ai/distribute";
 import { checkRateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { assertAiQuota } from "@/lib/ai/quota";
 import { getEffectivePlan } from "@/lib/billing/store";
 import { aiLimits } from "@/lib/billing/plans";
 
@@ -28,6 +29,7 @@ export async function POST(request: Request) {
   }
   try {
     await assertFeature(auth.userId, "settings_library");
+    await assertAiQuota(auth.userId, plan, "text");
     const result = await planDistribution(auth.userId, parsed.data);
     return NextResponse.json(result);
   } catch (e) {

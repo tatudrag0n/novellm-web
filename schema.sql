@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS users (
     email text NOT NULL UNIQUE,
     name text,
     terms_accepted_at integer,
+    ai_mode text NOT NULL DEFAULT 'operator',
     created_at integer NOT NULL DEFAULT (unixepoch())
   );
 
@@ -245,3 +246,14 @@ CREATE TABLE IF NOT EXISTS work_images (
   );
 
 CREATE INDEX IF NOT EXISTS idx_work_images_work ON work_images (work_id, kind);
+
+CREATE TABLE IF NOT EXISTS ai_usage (
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    period text NOT NULL,
+    text_tokens integer NOT NULL DEFAULT 0,
+    image_count integer NOT NULL DEFAULT 0,
+    cost_usd real NOT NULL DEFAULT 0,
+    request_count integer NOT NULL DEFAULT 0,
+    updated_at integer NOT NULL DEFAULT (unixepoch()),
+    PRIMARY KEY (user_id, period)
+  );

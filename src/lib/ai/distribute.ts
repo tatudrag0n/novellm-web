@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { getDefaultProviderWithKey } from "@/lib/byok/store";
+import { getEffectivePlan } from "@/lib/billing/store";
 import { getDb, type AppDb } from "@/lib/db";
 import { runBatch } from "@/lib/db/batch";
 import {
@@ -13,6 +13,8 @@ import { getSettingDocument } from "@/lib/settings/store";
 import type { ExpressionType } from "@/lib/expressions/types";
 import { callTextProvider, extractJson } from "./client";
 import { DISTRIBUTE_SYSTEM, distributeUser } from "./prompts";
+import { recordAiUsage } from "./quota";
+import { resolveTextProvider } from "./system-provider";
 
 export interface PlanCharacter {
   name: string;
@@ -273,9 +275,10 @@ export async function planDistribution(
   userId: string,
   input: PlanDistributionInput,
 ): Promise<PlanDistributionResult> {
-  const provider = await getDefaultProviderWithKey(userId, input.providerId);
+  const plan = await getEffectivePlan(userId);
+  const provider = await resolveTextProvider(userId, plan, input.providerId);
   if (!provider) {
-    throw new Error("AI プロバイダーが未設定です。AI設定で登録してください。");
+    throw new Error("AI が利用できません。AI設定を確認してください。");
   }
   const document = await getSettingDocument(userId, input.documentId);
   if (!document) throw new Error("設定資料が見つかりません");
@@ -297,10 +300,14 @@ export async function planDistribution(
     maxTokens: 16000,
     reasoningEffort: "low",
   });
-  const plan = normalizeDistribution(extractJson(result.text));
+  const distributionPlan = normalizeDistribution(extractJson(result.text));
+  await recordAiUsage(userId, {
+    textTokens: (result.usage?.inputTokens ?? 0) + (result.usage?.outputTokens ?? 0),
+    costUsd: result.usage?.costUsd,
+  });
   const nextOffset = Math.min(offset + chunkSize, body.length);
   return {
-    plan,
+    plan: distributionPlan,
     provider: provider.label,
     model: provider.model,
     documentTitle: document.title,

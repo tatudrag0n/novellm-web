@@ -14,5 +14,11 @@ export function errorResponse(e: unknown, status = 400): NextResponse {
   if (err.code === "PLAN_REQUIRED") {
     return NextResponse.json({ error: err.message, code: "PLAN_REQUIRED" }, { status: 403 });
   }
+  if (err.code === "AI_QUOTA_EXCEEDED") {
+    return NextResponse.json(
+      { error: err.message, code: "AI_QUOTA_EXCEEDED" },
+      { status: 402 },
+    );
+  }
   return NextResponse.json({ error: err.message }, { status });
 }

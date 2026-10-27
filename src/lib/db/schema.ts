@@ -3,6 +3,7 @@ import {
   type AnySQLiteColumn,
   index,
   integer,
+  primaryKey,
   real,
   sqliteTable,
   text,
@@ -24,6 +25,7 @@ export const users = sqliteTable("users", {
   email: text("email").notNull().unique(),
   name: text("name"),
   termsAcceptedAt: integer("terms_accepted_at", { mode: "timestamp" }),
+  aiMode: text("ai_mode", { enum: ["operator", "byok"] }).notNull().default("operator"),
   createdAt: createdAt(),
 });
 
@@ -358,4 +360,21 @@ export const workImages = sqliteTable(
     createdAt: createdAt(),
   },
   (table) => [index("idx_work_images_work").on(table.workId, table.kind)],
+);
+
+/** 運営 AI の月次利用量(period は JST の YYYY-MM) */
+export const aiUsage = sqliteTable(
+  "ai_usage",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    period: text("period").notNull(),
+    textTokens: integer("text_tokens").notNull().default(0),
+    imageCount: integer("image_count").notNull().default(0),
+    costUsd: real("cost_usd").notNull().default(0),
+    requestCount: integer("request_count").notNull().default(0),
+    updatedAt: updatedAt(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.period] })],
 );

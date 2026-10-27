@@ -4,6 +4,7 @@ import type { ProviderWithKey } from "@/lib/byok/types";
 export interface GeneratedImage {
   bytes: Uint8Array;
   mimeType: string;
+  usage?: { costUsd?: number };
 }
 
 type ImageResponse = {
@@ -13,6 +14,7 @@ type ImageResponse = {
     mime_type?: string;
     media_type?: string;
   }>;
+  usage?: { cost?: number };
   error?: { message?: string };
 };
 
@@ -39,6 +41,7 @@ async function parseImageResponse(res: Response): Promise<GeneratedImage> {
     return {
       bytes: base64ToBytes(item.b64_json),
       mimeType: item.mime_type ?? item.media_type ?? "image/png",
+      usage: { costUsd: data?.usage?.cost },
     };
   }
   if (item?.url) {
@@ -47,6 +50,7 @@ async function parseImageResponse(res: Response): Promise<GeneratedImage> {
     return {
       bytes: new Uint8Array(await imageRes.arrayBuffer()),
       mimeType: imageRes.headers.get("content-type") ?? "image/png",
+      usage: { costUsd: data?.usage?.cost },
     };
   }
   throw new Error("画像データが空でした");

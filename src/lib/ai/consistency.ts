@@ -1,4 +1,3 @@
-import { getDefaultProviderWithKey } from "@/lib/byok/store";
 import { getEffectivePlan } from "@/lib/billing/store";
 import { aiLimits } from "@/lib/billing/plans";
 import { listCharacters } from "@/lib/characters/store";
@@ -7,6 +6,8 @@ import { getDoc, getUnitWorkId } from "@/lib/works/store";
 import { callTextProvider, extractJson } from "./client";
 import { CONSISTENCY_SYSTEM, consistencyUser } from "./prompts";
 import { insertFindings, type AiFindingRow, type NormalizedFinding } from "./store";
+import { recordAiUsage } from "./quota";
+import { resolveTextProvider } from "./system-provider";
 
 export interface ConsistencyInput {
   unitId: string;
@@ -77,9 +78,10 @@ export async function runConsistency(
   userId: string,
   input: ConsistencyInput,
 ): Promise<ConsistencyResult> {
-  const provider = await getDefaultProviderWithKey(userId, input.providerId);
+  const plan = await getEffectivePlan(userId);
+  const provider = await resolveTextProvider(userId, plan, input.providerId);
   if (!provider) {
-    throw new Error("AI プロバイダーが未設定です。AI設定で登録してください。");
+    throw new Error("AI が利用できません。AI設定を確認してください。");
   }
   const workId = await getUnitWorkId(userId, input.unitId);
   const [doc, characters] = await Promise.all([
@@ -97,10 +99,14 @@ export async function runConsistency(
     system: CONSISTENCY_SYSTEM,
     user: consistencyUser(
       formatCharacters(characters),
-      text.slice(0, aiLimits(await getEffectivePlan(userId)).maxInputChars),
+      text.slice(0, aiLimits(plan).maxInputChars),
     ),
     maxTokens: 16000,
     reasoningEffort: "low",
+  });
+  await recordAiUsage(userId, {
+    textTokens: (result.usage?.inputTokens ?? 0) + (result.usage?.outputTokens ?? 0),
+    costUsd: result.usage?.costUsd,
   });
   const parsed = extractJson(result.text) as { findings?: unknown };
   const findings = normalizeConsistencyFindings(parsed.findings, text);

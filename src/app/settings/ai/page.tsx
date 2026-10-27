@@ -3,7 +3,10 @@ import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
 import { getCurrentUserId } from "@/lib/auth";
 import { listProviders } from "@/lib/byok/store";
-import { ProviderSettings } from "@/components/byok/ProviderSettings";
+import { getAiMode } from "@/lib/ai/settings";
+import { getAiUsage } from "@/lib/ai/quota";
+import { getEffectivePlan } from "@/lib/billing/store";
+import { AiModeSettings } from "@/components/byok/AiModeSettings";
 
 
 export default async function AiSettingsPage() {
@@ -11,7 +14,12 @@ export default async function AiSettingsPage() {
   if (!userId) redirect("/signin");
 
   const session = await auth();
-  const providers = await listProviders(userId);
+  const [providers, mode, plan, usage] = await Promise.all([
+    listProviders(userId),
+    getAiMode(userId),
+    getEffectivePlan(userId),
+    getAiUsage(userId),
+  ]);
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-8">
@@ -22,7 +30,7 @@ export default async function AiSettingsPage() {
         >
           ← 戻る
         </Link>
-        <h1 className="text-xl font-bold">AI プロバイダー設定</h1>
+        <h1 className="text-xl font-bold">AI 設定</h1>
         <div className="ml-auto flex items-center gap-2">
           <span className="max-w-[16rem] truncate text-[11px] text-neutral-500">
             {session?.user?.email ?? "開発ユーザー"}
@@ -42,7 +50,12 @@ export default async function AiSettingsPage() {
           </form>
         </div>
       </div>
-      <ProviderSettings initialProviders={providers} />
+      <AiModeSettings
+        initialMode={mode}
+        plan={plan}
+        usage={usage}
+        providers={providers}
+      />
     </main>
   );
 }

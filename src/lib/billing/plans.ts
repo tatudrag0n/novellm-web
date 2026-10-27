@@ -14,6 +14,10 @@ export interface PlanDefinition {
   aiRequestsPerMinute: number;
   /** 1 回の AI 入力に渡す最大文字数 */
   aiMaxInputChars: number;
+  /** 月あたりのテキストトークン上限 */
+  aiTextTokensPerMonth: number;
+  /** 月あたりの画像生成枚数 */
+  aiImagesPerMonth: number;
   tagline: string;
   highlights: string[];
 }
@@ -29,14 +33,16 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     worksLimit: 2,
     revisionsLimit: 10,
     features: [],
-    aiRequestsPerMinute: 20,
-    aiMaxInputChars: 30_000,
+    aiRequestsPerMinute: 10,
+    aiMaxInputChars: 15_000,
+    aiTextTokensPerMonth: 20_000,
+    aiImagesPerMonth: 0,
     tagline: "まずは試す",
     highlights: [
       "作品 2 件まで",
       "保存履歴 10 件",
       "本文エディタ(ルビ・圏点)",
-      "BYOK の AI 校正・設定チェック",
+      "運営 AI 2万トークン/月",
     ],
   },
   light: {
@@ -47,14 +53,16 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     worksLimit: null,
     revisionsLimit: null,
     features: ["settings_library", "voice_input"],
-    aiRequestsPerMinute: 30,
+    aiRequestsPerMinute: 20,
     aiMaxInputChars: 30_000,
+    aiTextTokensPerMonth: 200_000,
+    aiImagesPerMonth: 0,
     tagline: "クラウド保存・設定集・音声入力",
     highlights: [
       "作品数・保存履歴が無制限",
       "設定集 + AI 自動振り分け",
       "音声入力",
-      "BYOK の AI 校正・設定チェック",
+      "運営 AI 20万トークン/月",
     ],
   },
   medium: {
@@ -65,13 +73,15 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     worksLimit: null,
     revisionsLimit: null,
     features: ["settings_library", "voice_input", "generate"],
-    aiRequestsPerMinute: 40,
+    aiRequestsPerMinute: 30,
     aiMaxInputChars: 60_000,
+    aiTextTokensPerMonth: 800_000,
+    aiImagesPerMonth: 5,
     tagline: "AI 執筆支援まで",
     highlights: [
       "Light のすべて",
       "AI 本文生成",
-      "AI 入力 60,000 字 / 40 回/分",
+      "AI 80万トークン + 画像5枚/月",
     ],
   },
   heavy: {
@@ -82,14 +92,16 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     worksLimit: null,
     revisionsLimit: null,
     features: ["settings_library", "voice_input", "generate", "image_generation"],
-    aiRequestsPerMinute: 60,
+    aiRequestsPerMinute: 40,
     aiMaxInputChars: 120_000,
+    aiTextTokensPerMonth: 2_000_000,
+    aiImagesPerMonth: 20,
     tagline: "表紙・キャラクター画像まで",
     highlights: [
       "Medium のすべて",
       "表紙絵の AI 生成",
       "キャラクター画像の AI 生成",
-      "AI 入力 120,000 字 / 60 回/分",
+      "AI 200万トークン + 画像20枚/月",
     ],
   },
   nova: {
@@ -100,12 +112,14 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     worksLimit: null,
     revisionsLimit: null,
     features: ["settings_library", "voice_input", "generate", "image_generation"],
-    aiRequestsPerMinute: 100,
+    aiRequestsPerMinute: 60,
     aiMaxInputChars: 200_000,
+    aiTextTokensPerMonth: 5_000_000,
+    aiImagesPerMonth: 50,
     tagline: "大容量・優先サポート",
     highlights: [
       "Heavy のすべて",
-      "AI 入力 200,000 字 / 100 回/分",
+      "AI 500万トークン + 画像50枚/月",
       "大容量・優先サポート",
     ],
   },
@@ -138,10 +152,17 @@ export function planPrice(plan: PlanId, interval: BillingInterval): number {
 }
 
 /** プランごとの AI 利用上限 */
-export function aiLimits(plan: PlanId): { requestsPerMinute: number; maxInputChars: number } {
+export function aiLimits(plan: PlanId): {
+  requestsPerMinute: number;
+  maxInputChars: number;
+  textTokensPerMonth: number;
+  imagesPerMonth: number;
+} {
   return {
     requestsPerMinute: PLANS[plan].aiRequestsPerMinute,
     maxInputChars: PLANS[plan].aiMaxInputChars,
+    textTokensPerMonth: PLANS[plan].aiTextTokensPerMonth,
+    imagesPerMonth: PLANS[plan].aiImagesPerMonth,
   };
 }
 

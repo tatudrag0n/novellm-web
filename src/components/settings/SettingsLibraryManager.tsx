@@ -77,6 +77,8 @@ export function SettingsLibraryManager({
 
   const [providers, setProviders] = useState<ProviderRecord[]>([]);
   const [providerId, setProviderId] = useState("");
+  const [aiMode, setAiMode] = useState<"operator" | "byok">("operator");
+  const [aiRemaining, setAiRemaining] = useState<number | null>(null);
   const [plan, setPlan] = useState<DistributionPlan | null>(null);
   const [planMeta, setPlanMeta] = useState<{
     provider: string;
@@ -93,11 +95,26 @@ export function SettingsLibraryManager({
 
   useEffect(() => {
     void (async () => {
-      const res = await fetch("/api/byok/providers?kind=text", { cache: "no-store" });
-      if (!res.ok) return;
-      const data = (await res.json()) as { providers: ProviderRecord[] };
-      setProviders(data.providers);
-      if (data.providers[0]) setProviderId((id) => id || data.providers[0].id);
+      const [res, settingsRes] = await Promise.all([
+        fetch("/api/byok/providers?kind=text", { cache: "no-store" }),
+        fetch("/api/ai/settings", { cache: "no-store" }),
+      ]);
+      if (res.ok) {
+        const data = (await res.json()) as { providers: ProviderRecord[] };
+        setProviders(data.providers);
+        if (data.providers[0]) setProviderId((id) => id || data.providers[0].id);
+      }
+      if (settingsRes.ok) {
+        const settings = (await settingsRes.json()) as {
+          mode: "operator" | "byok";
+          usage: { textTokens: number };
+          limits: { textTokensPerMonth: number };
+        };
+        setAiMode(settings.mode);
+        setAiRemaining(
+          Math.max(0, settings.limits.textTokensPerMonth - settings.usage.textTokens),
+        );
+      }
     })();
   }, []);
 
@@ -498,7 +515,12 @@ export function SettingsLibraryManager({
                 <span className="text-[10px] text-neutral-500">
                   人物設定・世界観・年表・表現集へ自動で保存
                 </span>
-                {providers.length > 0 && (
+                {aiMode === "operator" ? (
+                  <span className="ml-auto text-[10px] text-neutral-500">
+                    運営 AI
+                    {aiRemaining !== null && ` ・ 残り ${aiRemaining.toLocaleString()} トークン`}
+                  </span>
+                ) : providers.length > 0 ? (
                   <select
                     value={providerId}
                     onChange={(e) => setProviderId(e.target.value)}
@@ -510,7 +532,7 @@ export function SettingsLibraryManager({
                       </option>
                     ))}
                   </select>
-                )}
+                ) : null}
               </div>
 
               <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -540,7 +562,7 @@ export function SettingsLibraryManager({
                     </button>
                   </>
                 )}
-                {providers.length === 0 && (
+                {aiMode === "byok" && providers.length === 0 && (
                   <span className="text-[10px] text-amber-400">
                     AI設定でプロバイダーを登録してください
                   </span>

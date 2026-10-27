@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { workImages } from "@/lib/db/schema";
-import { getDefaultImageProviderWithKey, getDefaultProviderWithKey } from "@/lib/byok/store";
+import { getEffectivePlan } from "@/lib/billing/store";
 import { listCharacters } from "@/lib/characters/store";
 import { listTerms } from "@/lib/world/store";
 import { getWork } from "@/lib/works/store";
@@ -9,6 +9,8 @@ import { deleteImage, putImage } from "@/lib/images/storage";
 import { callTextProvider } from "./client";
 import { callImageProvider } from "./image";
 import { IMAGE_PROMPT_SYSTEM, characterPromptUser, coverPromptUser } from "./image-prompts";
+import { recordAiUsage } from "./quota";
+import { resolveImageProvider, resolveTextProvider } from "./system-provider";
 
 export type ImageKind = "cover" | "character";
 
@@ -61,15 +63,14 @@ export async function generateWorkImage(
   const work = await getWork(userId, input.workId);
   if (!work) throw new Error("作品が見つかりません");
 
-  const textProvider = await getDefaultProviderWithKey(userId, input.textProviderId);
+  const plan = await getEffectivePlan(userId);
+  const textProvider = await resolveTextProvider(userId, plan, input.textProviderId);
   if (!textProvider) {
-    throw new Error("テキスト用の AI プロバイダーが未設定です。AI設定で登録してください。");
+    throw new Error("AI が利用できません。AI設定を確認してください。");
   }
-  const imageProvider = await getDefaultImageProviderWithKey(userId, input.imageProviderId);
+  const imageProvider = await resolveImageProvider(userId, input.imageProviderId);
   if (!imageProvider) {
-    throw new Error(
-      "画像生成用のプロバイダーが未設定です。AI設定で種類を「画像」にして登録してください。",
-    );
+    throw new Error("画像生成が利用できません。AI設定を確認してください。");
   }
 
   let prompt: string;
@@ -88,6 +89,10 @@ export async function generateWorkImage(
       maxTokens: 2000,
       reasoningEffort: "low",
     });
+    await recordAiUsage(userId, {
+      textTokens: (result.usage?.inputTokens ?? 0) + (result.usage?.outputTokens ?? 0),
+      costUsd: result.usage?.costUsd,
+    });
     prompt = cleanPrompt(result.text);
     size = "1024x1536";
   } else {
@@ -103,6 +108,10 @@ export async function generateWorkImage(
       maxTokens: 2000,
       reasoningEffort: "low",
     });
+    await recordAiUsage(userId, {
+      textTokens: (result.usage?.inputTokens ?? 0) + (result.usage?.outputTokens ?? 0),
+      costUsd: result.usage?.costUsd,
+    });
     prompt = cleanPrompt(result.text);
     size = "1024x1024";
   }
@@ -110,6 +119,7 @@ export async function generateWorkImage(
   if (prompt === "") throw new Error("画像プロンプトを作れませんでした");
 
   const image = await callImageProvider(imageProvider, prompt, size);
+  await recordAiUsage(userId, { images: 1, costUsd: image.usage?.costUsd });
   const id = crypto.randomUUID();
   const storageKey = `${input.workId}/${input.kind}-${id}`;
   await putImage(storageKey, image.bytes, image.mimeType);

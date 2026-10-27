@@ -15,6 +15,11 @@ export interface TextCallRequest {
 
 export interface TextCallResult {
   text: string;
+  usage?: {
+    inputTokens: number;
+    outputTokens: number;
+    costUsd?: number;
+  };
 }
 
 /** LLM 応答から JSON を抽出する(コードフェンスや前後文を許容) */
@@ -79,6 +84,7 @@ export async function callTextProvider(
   try {
     let res: Response;
     let text = "";
+    let usage: TextCallResult["usage"];
 
     if (req.provider.protocol === "anthropic_messages") {
       res = await fetch(`${base}/messages`, {
@@ -97,6 +103,7 @@ export async function callTextProvider(
       });
       const data = (await res.json().catch(() => null)) as {
         content?: Array<{ type?: string; text?: string }>;
+        usage?: { input_tokens?: number; output_tokens?: number };
         error?: { message?: string };
       } | null;
       if (!res.ok) throw new Error(`HTTP ${res.status}: ${data?.error?.message ?? (await readError(res))}`);
@@ -104,6 +111,12 @@ export async function callTextProvider(
         .filter((c) => c.type === "text" && typeof c.text === "string")
         .map((c) => c.text)
         .join("\n");
+      if (data?.usage) {
+        usage = {
+          inputTokens: data.usage.input_tokens ?? 0,
+          outputTokens: data.usage.output_tokens ?? 0,
+        };
+      }
     } else if (req.provider.protocol === "openai_responses") {
       res = await fetch(`${base}/responses`, {
         method: "POST",
@@ -118,6 +131,7 @@ export async function callTextProvider(
       const data = (await res.json().catch(() => null)) as {
         output_text?: string;
         output?: Array<{ content?: Array<{ text?: string }> }>;
+        usage?: { input_tokens?: number; output_tokens?: number };
         error?: { message?: string };
       } | null;
       if (!res.ok) throw new Error(`HTTP ${res.status}: ${data?.error?.message ?? (await readError(res))}`);
@@ -127,12 +141,23 @@ export async function callTextProvider(
           .flatMap((o) => o.content ?? [])
           .map((c) => c.text ?? "")
           .join("");
+      if (data?.usage) {
+        usage = {
+          inputTokens: data.usage.input_tokens ?? 0,
+          outputTokens: data.usage.output_tokens ?? 0,
+        };
+      }
     } else {
       type ChatResponse = {
         choices?: Array<{
           finish_reason?: string | null;
           message?: { content?: string | null; reasoning_content?: string | null };
         }>;
+        usage?: {
+          prompt_tokens?: number;
+          completion_tokens?: number;
+          cost?: number;
+        };
         error?: { message?: string };
       };
       // 推論モデルは思考トークンで上限を使い切ることがあるため、
@@ -204,6 +229,13 @@ export async function callTextProvider(
         }
         const choice = data?.choices?.[0];
         text = choice?.message?.content ?? "";
+        if (data?.usage) {
+          usage = {
+            inputTokens: data.usage.prompt_tokens ?? 0,
+            outputTokens: data.usage.completion_tokens ?? 0,
+            costUsd: data.usage.cost,
+          };
+        }
         const finishReason = choice?.finish_reason ?? null;
         if (text.trim() !== "" || finishReason !== "length" || attempt === 1) {
           if (text.trim() === "") {
@@ -218,9 +250,16 @@ export async function callTextProvider(
       }
     }
 
+    if (!usage || (usage.inputTokens === 0 && usage.outputTokens === 0)) {
+      // usage を返さないプロバイダー向けの概算(日本語は 1 文字 ≒ 0.7 トークン)
+      usage = {
+        inputTokens: Math.ceil(req.user.length * 0.7),
+        outputTokens: Math.ceil(text.length * 0.7),
+      };
+    }
     if (text.trim() === "") throw new Error("AI 応答が空でした");
     console.log(`[ai] done status=200 elapsedMs=${Date.now() - startedAt} outputChars=${text.length}`);
-    return { text };
+    return { text, usage };
   } catch (e) {
     const err = e as Error;
     console.error(`[ai] error elapsedMs=${Date.now() - startedAt} name=${err.name} message=${err.message}`);

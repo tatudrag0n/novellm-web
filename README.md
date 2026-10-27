@@ -1,10 +1,10 @@
 # Novellm Web
 
-Novellm を**無料で公開する Web サイト**として開発するプロジェクト。
+Novellm を Web サービスとして公開するプロジェクト。
 デスクトップ版(既存の Electron アプリ)はそのまま残す。
 
-- **収益化はしない**(プラン・課金・Stripe は対象外)
-- **AI は BYOK**(ユーザー自身の API キー)。運営は AI 原価を負担しない
+- **収益化する**(Free + 4 段階の有料プラン、Stripe)
+- **AI は運営 AI が既定**(月次上限つき)。上級者は BYOK(自分の API キー)に切り替え可能
 - 技術: Next.js 16 + Tailwind + Drizzle + Cloudflare D1 + Auth.js + Cloudflare Workers(OpenNext)
 
 ## ドキュメント

@@ -89,6 +89,32 @@ Novellm を有料サービスとして公開するまでの手順。実装済み
 # Medium / Heavy / Nova も _MONTH / _YEAR を設定
 ```
 
+### 2.4 運営 AI
+
+既定の AI は運営側のキーで動く。Free 用・有料用・画像用を分けて設定する。
+
+```sh
+# Free プラン用(別プロバイダ / 無料モデル)
+"https://..." | wrangler secret put AI_FREE_BASE_URL
+"..."         | wrangler secret put AI_FREE_API_KEY
+"..."         | wrangler secret put AI_FREE_MODEL
+"openai_chat" | wrangler secret put AI_FREE_PROTOCOL
+
+# Light 以上のテキスト用
+"https://openrouter.ai/api/v1" | wrangler secret put AI_TEXT_BASE_URL
+"sk-or-..."                    | wrangler secret put AI_TEXT_API_KEY
+"deepseek/deepseek-v4.1-flash" | wrangler secret put AI_TEXT_MODEL
+"openai_chat"                  | wrangler secret put AI_TEXT_PROTOCOL
+
+# Heavy 以上の画像用
+"https://openrouter.ai/api/v1" | wrangler secret put AI_IMAGE_BASE_URL
+"sk-or-..."                    | wrangler secret put AI_IMAGE_API_KEY
+"google/gemini-3.1-flash-image-preview" | wrangler secret put AI_IMAGE_MODEL
+"openrouter_images"            | wrangler secret put AI_IMAGE_PROTOCOL
+```
+
+未設定の場合は既存の BYOK にフォールバックする。月次上限は `ai_usage` で管理する。
+
 ### 2.4 Webhook
 
 - URL: `https://novellm.mct-official.com/api/billing/webhook`

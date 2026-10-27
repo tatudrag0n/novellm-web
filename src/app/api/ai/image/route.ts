@@ -6,6 +6,7 @@ import { getEffectivePlan } from "@/lib/billing/store";
 import { aiLimits } from "@/lib/billing/plans";
 import { generateWorkImage } from "@/lib/ai/image-service";
 import { checkRateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+import { assertAiQuota } from "@/lib/ai/quota";
 
 const Schema = z.object({
   workId: z.uuid(),
@@ -28,6 +29,7 @@ export async function POST(request: Request) {
   }
   try {
     await assertFeature(auth.userId, "image_generation");
+    await assertAiQuota(auth.userId, plan, "image");
     const image = await generateWorkImage(auth.userId, parsed.data);
     return NextResponse.json({ image });
   } catch (e) {

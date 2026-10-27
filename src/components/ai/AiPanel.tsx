@@ -31,6 +31,8 @@ export function AiPanel({
 }) {
   const [providers, setProviders] = useState<ProviderRecord[]>([]);
   const [providerId, setProviderId] = useState<string>("");
+  const [aiMode, setAiMode] = useState<"operator" | "byok">("operator");
+  const [aiRemaining, setAiRemaining] = useState<number | null>(null);
   const [tab, setTab] = useState<Tab>("proofread");
   const [findings, setFindings] = useState<AiFindingRow[]>([]);
   const [loading, setLoading] = useState(false);
@@ -85,11 +87,26 @@ export function AiPanel({
 
   useEffect(() => {
     void (async () => {
-      const res = await fetch("/api/byok/providers?kind=text", { cache: "no-store" });
-      if (!res.ok) return;
-      const data = (await res.json()) as { providers: ProviderRecord[] };
-      setProviders(data.providers);
-      if (data.providers[0]) setProviderId((id) => id || data.providers[0].id);
+      const [res, settingsRes] = await Promise.all([
+        fetch("/api/byok/providers?kind=text", { cache: "no-store" }),
+        fetch("/api/ai/settings", { cache: "no-store" }),
+      ]);
+      if (res.ok) {
+        const data = (await res.json()) as { providers: ProviderRecord[] };
+        setProviders(data.providers);
+        if (data.providers[0]) setProviderId((id) => id || data.providers[0].id);
+      }
+      if (settingsRes.ok) {
+        const settings = (await settingsRes.json()) as {
+          mode: "operator" | "byok";
+          usage: { textTokens: number };
+          limits: { textTokensPerMonth: number };
+        };
+        setAiMode(settings.mode);
+        setAiRemaining(
+          Math.max(0, settings.limits.textTokensPerMonth - settings.usage.textTokens),
+        );
+      }
     })();
   }, []);
 
@@ -254,7 +271,12 @@ export function AiPanel({
       </div>
 
       <div className="border-b border-neutral-800 px-3 py-2">
-        {providers.length > 0 ? (
+        {aiMode === "operator" ? (
+          <p className="text-[11px] text-neutral-500">
+            運営 AI を使用中
+            {aiRemaining !== null && `(残り ${aiRemaining.toLocaleString()} トークン)`}
+          </p>
+        ) : providers.length > 0 ? (
           <label className="block text-[10px] text-neutral-500">
             使用するプロバイダー
             <select
@@ -338,7 +360,7 @@ export function AiPanel({
           <button
             type="button"
             onClick={() => void generate()}
-            disabled={genLoading || !unitId || providers.length === 0}
+            disabled={genLoading || !unitId || (aiMode === "byok" && providers.length === 0)}
             className="rounded-md bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
           >
             {genLoading ? "生成中…" : "生成"}
@@ -375,7 +397,7 @@ export function AiPanel({
                 <button
                   type="button"
                   onClick={() => void runProofread("unit")}
-                  disabled={loading || !unitId || providers.length === 0}
+                  disabled={loading || !unitId || (aiMode === "byok" && providers.length === 0)}
                   className="flex-1 rounded-md bg-emerald-600 px-2 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
                 >
                   {loading ? "校正中…" : "全体を校正"}
@@ -383,7 +405,7 @@ export function AiPanel({
                 <button
                   type="button"
                   onClick={() => void runProofread("selection")}
-                  disabled={loading || !unitId || providers.length === 0}
+                  disabled={loading || !unitId || (aiMode === "byok" && providers.length === 0)}
                   className="flex-1 rounded-md bg-neutral-800 px-2 py-1.5 text-[11px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
                 >
                   選択範囲
@@ -393,7 +415,7 @@ export function AiPanel({
               <button
                 type="button"
                 onClick={() => void runConsistencyCheck()}
-                disabled={loading || !unitId || providers.length === 0}
+                disabled={loading || !unitId || (aiMode === "byok" && providers.length === 0)}
                 className="flex-1 rounded-md bg-emerald-600 px-2 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
               >
                 {loading ? "照合中…" : "人物設定と照合"}
