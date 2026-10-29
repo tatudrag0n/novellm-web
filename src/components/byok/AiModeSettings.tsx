@@ -18,7 +18,8 @@ export function AiModeSettings({
   usage: AiUsageSummary;
   providers: ProviderRecord[];
 }) {
-  const [mode, setMode] = useState<AiMode>(initialMode);
+  const isFree = plan === "free";
+  const [mode, setMode] = useState<AiMode>(isFree ? "byok" : initialMode);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const limits = aiLimits(plan);
@@ -59,21 +60,27 @@ export function AiModeSettings({
           <button
             type="button"
             onClick={() => void change("operator")}
-            disabled={busy}
+            disabled={busy || isFree}
             className={`rounded-lg border p-3 text-left transition-colors ${
-              mode === "operator"
-                ? "border-emerald-700 bg-emerald-950/30"
-                : "border-neutral-800 bg-neutral-950/40 hover:border-neutral-600"
+              isFree
+                ? "border-neutral-800 bg-neutral-950/20 opacity-50"
+                : mode === "operator"
+                  ? "border-emerald-700 bg-emerald-950/30"
+                  : "border-neutral-800 bg-neutral-950/40 hover:border-neutral-600"
             }`}
           >
             <span className="flex items-center gap-2 text-xs font-semibold">
               運営 AI
-              <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] text-white">
-                おすすめ
-              </span>
+              {!isFree && (
+                <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] text-white">
+                  おすすめ
+                </span>
+              )}
             </span>
             <span className="mt-1 block text-[10px] leading-relaxed text-neutral-500">
-              API キー不要。{PLANS[plan].name} プランの月次枠内で利用できます。
+              {isFree
+                ? "Free プランでは利用できません。"
+                : `API キー不要。${PLANS[plan].name} プランの月次枠内で利用できます。`}
             </span>
           </button>
           <button
@@ -93,26 +100,33 @@ export function AiModeSettings({
           </button>
         </div>
 
-        <div className="mt-4 rounded-lg border border-neutral-800 bg-neutral-950/40 p-3">
-          <div className="flex items-center justify-between text-[11px] text-neutral-400">
-            <span>今月のテキスト利用</span>
-            <span className="tabular-nums">
-              {usage.textTokens.toLocaleString()} /{" "}
-              {limits.textTokensPerMonth.toLocaleString()} トークン
-            </span>
-          </div>
-          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded bg-neutral-800">
-            <div className="h-full rounded bg-emerald-500" style={{ width: `${textPct}%` }} />
-          </div>
-          {limits.imagesPerMonth > 0 && (
-            <p className="mt-2 text-[10px] text-neutral-500">
-              画像: {usage.imageCount} / {limits.imagesPerMonth} 枚
+        {!isFree && (
+          <div className="mt-4 rounded-lg border border-neutral-800 bg-neutral-950/40 p-3">
+            <div className="flex items-center justify-between text-[11px] text-neutral-400">
+              <span>今月のテキスト利用</span>
+              <span className="tabular-nums">
+                {usage.textTokens.toLocaleString()} /{" "}
+                {limits.textTokensPerMonth.toLocaleString()} トークン
+              </span>
+            </div>
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded bg-neutral-800">
+              <div className="h-full rounded bg-emerald-500" style={{ width: `${textPct}%` }} />
+            </div>
+            {limits.imagesPerMonth > 0 && (
+              <p className="mt-2 text-[10px] text-neutral-500">
+                画像: {usage.imageCount} / {limits.imagesPerMonth} 枚
+              </p>
+            )}
+            <p className="mt-2 text-[10px] text-neutral-600">
+              月次枠は毎月 1 日(JST)にリセットされます。上限に達すると翌月まで AI を利用できません。
             </p>
-          )}
-          <p className="mt-2 text-[10px] text-neutral-600">
-            月次枠は毎月 1 日(JST)にリセットされます。上限に達すると翌月まで AI を利用できません。
+          </div>
+        )}
+        {isFree && (
+          <p className="mt-4 text-[10px] leading-relaxed text-neutral-500">
+            Free プランでは運営 AI は利用できません。BYOK(自分の API キー)で AI 機能を利用できます。
           </p>
-        </div>
+        )}
 
         {error && <p className="mt-2 text-[11px] text-red-400">{error}</p>}
       </section>

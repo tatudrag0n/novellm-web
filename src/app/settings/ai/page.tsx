@@ -14,12 +14,16 @@ export default async function AiSettingsPage() {
   if (!userId) redirect("/signin");
 
   const session = await auth();
-  const [providers, mode, plan, usage] = await Promise.all([
+  const [providers, rawMode, plan, usage] = await Promise.all([
     listProviders(userId),
     getAiMode(userId),
     getEffectivePlan(userId),
     getAiUsage(userId),
   ]);
+  const mode = plan === "free" ? "byok" : rawMode;
+  if (plan === "free" && rawMode !== "byok") {
+    await (await import("@/lib/ai/settings")).setAiMode(userId, "byok");
+  }
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-8">

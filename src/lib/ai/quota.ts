@@ -61,6 +61,12 @@ export async function assertAiQuota(
   }
   const limits = aiLimits(plan);
   const usage = await getAiUsage(userId);
+
+  // Free プランでは運営 AI を提供しない(BYOK のみ)
+  if (plan === "free" && (await getAiMode(userId)) !== "byok") {
+    throw new AiQuotaError("Free プランでは運営 AI は利用できません。AI 設定で BYOK を設定してください。");
+  }
+
   if (kind === "image") {
     if (limits.imagesPerMonth <= 0) {
       throw new AiQuotaError("画像生成は Heavy プラン以上で利用できます");

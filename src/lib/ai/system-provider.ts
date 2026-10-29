@@ -3,22 +3,20 @@ import type { ProviderProtocol, ProviderWithKey } from "@/lib/byok/types";
 import type { PlanId } from "@/lib/billing/plans";
 import { getAiMode } from "./settings";
 
-type SystemKind = "free_text" | "text" | "image";
+type SystemKind = "text" | "image";
 
 const DEFAULT_PROTOCOL: Record<SystemKind, ProviderProtocol> = {
-  free_text: "openai_chat",
   text: "openai_chat",
   image: "openrouter_images",
 };
 
 /**
  * 運営 AI のプロバイダーを環境変数から作る。
- * - AI_FREE_*  … Free プラン用(別プロバイダ / 無料モデル)
  * - AI_TEXT_*  … Light 以上のテキスト用
  * - AI_IMAGE_* … Heavy 以上の画像用
  */
 export function systemProvider(kind: SystemKind): ProviderWithKey | null {
-  const prefix = kind === "free_text" ? "AI_FREE" : kind === "text" ? "AI_TEXT" : "AI_IMAGE";
+  const prefix = kind === "text" ? "AI_TEXT" : "AI_IMAGE";
   const baseUrl = process.env[`${prefix}_BASE_URL`];
   const apiKey = process.env[`${prefix}_API_KEY`];
   const model = process.env[`${prefix}_MODEL`];
@@ -34,16 +32,11 @@ export function systemProvider(kind: SystemKind): ProviderWithKey | null {
   return {
     id: `system-${kind}`,
     provider: "system",
-    label:
-      kind === "free_text"
-        ? "運営 AI(無料枠)"
-        : kind === "text"
-          ? "運営 AI"
-          : "運営 AI(画像)",
+    label: kind === "text" ? "運営 AI" : "運営 AI(画像)",
     baseUrl,
     model,
     protocol,
-    kind: kind === "image" ? "image" : "text",
+    kind,
     keyMask: "system",
     updatedAt: new Date().toISOString(),
     apiKey,
@@ -53,6 +46,7 @@ export function systemProvider(kind: SystemKind): ProviderWithKey | null {
 /**
  * テキスト AI のプロバイダーを決める。
  * 運営 AI が未設定の場合は、既存の BYOK にフォールバックする。
+ * Free プランでは運営 AI を使わず BYOK のみ。
  */
 export async function resolveTextProvider(
   userId: string,
@@ -64,9 +58,8 @@ export async function resolveTextProvider(
     const own = await getDefaultProviderWithKey(userId, providerId, "text");
     if (own) return own;
   }
-  // Free は無料枠プロバイダー固定(未設定なら BYOK にフォールバック)
   if (plan === "free") {
-    return systemProvider("free_text") ?? (await getDefaultProviderWithKey(userId, providerId, "text"));
+    return await getDefaultProviderWithKey(userId, providerId, "text");
   }
   return systemProvider("text") ?? (await getDefaultProviderWithKey(userId, providerId, "text"));
 }

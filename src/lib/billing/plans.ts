@@ -35,14 +35,14 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     features: [],
     aiRequestsPerMinute: 10,
     aiMaxInputChars: 15_000,
-    aiTextTokensPerMonth: 20_000,
+    aiTextTokensPerMonth: 0,
     aiImagesPerMonth: 0,
     tagline: "まずは試す",
     highlights: [
       "作品 2 件まで",
       "保存履歴 10 件",
       "本文エディタ(ルビ・圏点)",
-      "運営 AI 2万トークン/月",
+      "BYOK の AI 校正・設定チェック",
     ],
   },
   light: {
