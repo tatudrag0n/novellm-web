@@ -7,6 +7,7 @@ import { getAiMode } from "@/lib/ai/settings";
 import { getAiUsage } from "@/lib/ai/quota";
 import { getEffectivePlan } from "@/lib/billing/store";
 import { AiModeSettings } from "@/components/byok/AiModeSettings";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 
 
 export default async function AiSettingsPage() {
@@ -27,15 +28,16 @@ export default async function AiSettingsPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-8">
-      <div className="mb-6 flex items-center gap-3">
+      <div className="mb-6 flex flex-wrap items-center gap-3">
         <Link
           href="/"
-          className="rounded-md px-2.5 py-1.5 text-sm text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+          className="px-2.5 py-1.5 text-sm text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
         >
           ← 戻る
         </Link>
         <h1 className="text-xl font-bold">AI 設定</h1>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <ThemeToggle />
           <span className="max-w-[16rem] truncate text-[11px] text-neutral-500">
             {session?.user?.email ?? "開発ユーザー"}
           </span>
@@ -47,7 +49,7 @@ export default async function AiSettingsPage() {
           >
             <button
               type="submit"
-              className="rounded-md px-2.5 py-1.5 text-[11px] text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+              className="px-2.5 py-1.5 text-[11px] text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
             >
               ログアウト
             </button>

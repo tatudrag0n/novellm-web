@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/layout/BrandLogo";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 
 const FEATURES = [
   {
@@ -30,32 +32,31 @@ const FEATURES = [
 export default function Home() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-10">
-      <header className="flex items-center gap-3">
+      <header className="flex flex-wrap items-center gap-3">
         <Link href="/" className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-gradient-to-br from-emerald-400 to-emerald-600 text-sm font-bold text-white">
-            N
-          </span>
-          <span className="text-sm font-semibold tracking-wide">Novellm</span>
+          <BrandLogo className="h-8 w-auto" />
+          
         </Link>
-        <nav className="ml-auto flex items-center gap-1 text-xs">
+        <nav className="ml-auto flex flex-wrap items-center gap-1 text-xs">
           <Link
             href="/pricing"
-            className="rounded-md px-2.5 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+            className="px-2.5 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
           >
             料金
           </Link>
           <Link
             href="/help"
-            className="rounded-md px-2.5 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+            className="px-2.5 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
           >
             ヘルプ
           </Link>
           <Link
             href="/signin"
-            className="rounded-md bg-emerald-600 px-3 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500"
+            className="bg-emerald-600 px-3 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500"
           >
             ログイン / 新規登録
           </Link>
+          <ThemeToggle />
         </nav>
       </header>
 
@@ -76,13 +77,13 @@ export default function Home() {
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <Link
             href="/signin"
-            className="rounded-md bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-500"
+            className="bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-500"
           >
             無料で始める
           </Link>
           <Link
             href="/pricing"
-            className="rounded-md border border-neutral-700 bg-neutral-900 px-5 py-2.5 text-sm text-neutral-300 transition-colors hover:bg-neutral-800"
+            className="border border-neutral-700 bg-neutral-900 px-5 py-2.5 text-sm text-neutral-300 transition-colors hover:bg-neutral-800"
           >
             料金を見る
           </Link>
@@ -96,7 +97,7 @@ export default function Home() {
         {FEATURES.map((f) => (
           <div
             key={f.title}
-            className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-4"
+            className="border border-neutral-800 bg-neutral-900/60 p-4"
           >
             <h2 className="text-sm font-semibold">{f.title}</h2>
             <p className="mt-1 text-[11px] leading-relaxed text-neutral-400">{f.body}</p>
@@ -104,7 +105,7 @@ export default function Home() {
         ))}
       </section>
 
-      <section className="mt-12 rounded-xl border border-neutral-800 bg-neutral-900/40 p-6 text-center">
+      <section className="mt-12 border border-neutral-800 bg-neutral-900/40 p-6 text-center">
         <h2 className="text-sm font-semibold">AI の費用は、あなたのキーで。</h2>
         <p className="mx-auto mt-1 max-w-2xl text-[11px] leading-relaxed text-neutral-400">
           本文や設定は、あなたが登録した AI プロバイダーへ送信されます。

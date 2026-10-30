@@ -12,11 +12,26 @@ import type {
 
 export type { ProviderRecord, ProviderWithKey } from "./types";
 
-async function ensureUser(db: AppDb, userId: string): Promise<void> {
-  await db
-    .insert(users)
-    .values({ id: userId, email: `${userId}@novellm.local` })
-    .onConflictDoNothing();
+function unauthenticated(): Error & { code: string } {
+  const err = new Error("ログイン情報が見つかりません。もう一度ログインしてください。") as Error & {
+    code: string;
+  };
+  err.code = "UNAUTHENTICATED";
+  return err;
+}
+
+/**
+ * users 行の存在を確認する。
+ * ここで行を作ってはいけない（AI 設定の保存が幽霊アカウントを生み、
+ * 以後のパスキーログインと id が衝突してログインできなくなる）。
+ */
+async function requireUserRow(db: AppDb, userId: string): Promise<void> {
+  const [row] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  if (!row) throw unauthenticated();
 }
 
 function toRecord(row: typeof userApiKeys.$inferSelect): ProviderRecord {
@@ -38,7 +53,6 @@ export async function listProviders(
   kind?: ProviderKind,
 ): Promise<ProviderRecord[]> {
   const db = await getDb();
-  await ensureUser(db, userId);
   const rows = await db
     .select()
     .from(userApiKeys)
@@ -57,7 +71,7 @@ export async function saveProvider(
   input: ProviderInput,
 ): Promise<ProviderRecord> {
   const db = await getDb();
-  await ensureUser(db, userId);
+  await requireUserRow(db, userId);
 
   const existing = input.id
     ? (

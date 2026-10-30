@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: dark;
   --background: #0a0a0a;
   --foreground: #ededed;
   --scrollbar-thumb: #3d3a36;
@@ -13,6 +14,7 @@
 }
 
 [data-theme="light"] {
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #171717;
   --scrollbar-thumb: #cbd5e1;
@@ -28,16 +30,47 @@
   --color-neutral-300: #404040;
   --color-neutral-400: #525252;
   --color-neutral-500: #737373;
-  --color-neutral-600: #a3a3a3;
+  --color-neutral-600: #525252;
   --color-neutral-700: #d4d4d4;
   --color-neutral-800: #e5e5e5;
   --color-neutral-900: #f5f5f5;
   --color-neutral-950: #ffffff;
+
+  /* 有彩色は白背景でもコントラストを保てる濃い側へ寄せる */
+  --color-emerald-300: #047857;
+  --color-emerald-400: #047857;
+  --color-emerald-500: #047857;
+  --color-emerald-600: #047857;
+  --color-emerald-950: #ecfdf5;
+  --color-red-300: #b91c1c;
+  --color-red-400: #b91c1c;
+  --color-red-500: #dc2626;
+  --color-red-600: #dc2626;
+  --color-amber-300: #b45309;
+  --color-amber-400: #b45309;
+  --color-amber-500: #b45309;
+  --color-sky-300: #0369a1;
+  --color-sky-400: #0369a1;
+  --color-sky-500: #0284c7;
+  --color-rose-300: #be123c;
+  --color-rose-400: #be123c;
+  --color-violet-300: #6d28d9;
+  --color-violet-400: #6d28d9;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+
+  /* 角丸は使わない（直角・フラット調） */
+  --radius: 0px;
+  --radius-none: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
 }
 
 html,
@@ -51,6 +84,15 @@ body {
   font-family: "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
 }
 
+/* ロゴは黒インクの透過 PNG。ダークでは白に反転して使う */
+.brand-logo {
+  filter: invert(1);
+}
+
+[data-theme="light"] .brand-logo {
+  filter: none;
+}
+
 /* 薄いスクロールバー */
 ::-webkit-scrollbar {
   width: 10px;
@@ -61,7 +103,7 @@ body {
 }
 ::-webkit-scrollbar-thumb {
   background: var(--scrollbar-thumb);
-  border-radius: 8px;
+  border-radius: 0;
   border: 2px solid transparent;
   background-clip: content-box;
 }

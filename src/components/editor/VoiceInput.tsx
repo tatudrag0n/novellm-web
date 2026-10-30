@@ -64,7 +64,7 @@ export function VoiceInput({
     return (
       <Link
         href="/settings/billing"
-        className="rounded px-2 py-1 text-xs text-neutral-500 transition-colors hover:bg-neutral-800 hover:text-neutral-300"
+        className="px-2 py-1 text-xs text-neutral-500 transition-colors hover:bg-neutral-800 hover:text-neutral-300"
         title="音声入力は Light プラン以上で利用できます"
       >
         音声入力 🔒
@@ -122,7 +122,7 @@ export function VoiceInput({
       <button
         type="button"
         onClick={toggle}
-        className={`rounded px-2 py-1 text-xs transition-colors ${
+        className={`px-2 py-1 text-xs transition-colors ${
           listening
             ? "bg-red-950/60 text-red-300"
             : "text-neutral-300 hover:bg-neutral-800"

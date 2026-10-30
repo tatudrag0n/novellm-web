@@ -27,7 +27,7 @@ export function WorkTabs({ workId }: { workId: string }) {
             key={tab.key}
             href={href}
             prefetch
-            className={`rounded-md px-3 py-1.5 text-xs transition-colors ${
+            className={`px-3 py-1.5 text-xs transition-colors ${
               active
                 ? "bg-emerald-950/50 font-semibold text-emerald-300"
                 : "text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200"

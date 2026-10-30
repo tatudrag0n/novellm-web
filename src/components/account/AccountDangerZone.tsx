@@ -44,7 +44,7 @@ export function AccountDangerZone({
   };
 
   return (
-    <section className="rounded-xl border border-red-900/50 bg-red-950/10 p-4">
+    <section className="border border-red-900/50 bg-red-950/10 p-4">
       <h2 className="text-sm font-semibold text-red-300">アカウントを削除</h2>
       <p className="mt-1 text-[11px] leading-relaxed text-neutral-400">
         作品・話・本文・人物設定・世界観・表現集・設定集・API
@@ -58,14 +58,14 @@ export function AccountDangerZone({
           value={confirmText}
           onChange={(e) => setConfirmText(e.target.value)}
           placeholder="DELETE"
-          className="mt-1 w-full max-w-xs rounded-md border border-neutral-700 bg-neutral-800 px-2.5 py-1.5 text-xs text-neutral-100 outline-none focus:border-red-700"
+          className="mt-1 w-full max-w-xs border border-neutral-700 bg-neutral-800 px-2.5 py-1.5 text-xs text-neutral-100 outline-none focus:border-red-700"
         />
       </label>
       <button
         type="button"
         onClick={() => void remove()}
         disabled={busy || confirmText !== "DELETE"}
-        className="mt-3 rounded-md bg-red-700 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-red-600 disabled:bg-neutral-800 disabled:text-neutral-500"
+        className="mt-3 bg-red-700 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-red-600 disabled:bg-neutral-800 disabled:text-neutral-500"
       >
         {busy ? "削除中…" : "アカウントを削除する"}
       </button>

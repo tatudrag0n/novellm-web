@@ -26,18 +26,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   pages: { signIn: "/signin" },
   callbacks: {
     async jwt({ token, user }) {
-      if (user?.email) {
+      if (user?.id && user.email) {
         const db = await getDb();
-        const [row] = await db
+        // users 行は登録時(passkey 登録)に作成済み。ここでは id を唯一のキーとして
+        // email/name を同期する。以前に id と email がずれた行があっても自己修復できる。
+        await db
           .insert(users)
           .values({
-            id: user.id ?? crypto.randomUUID(),
+            id: user.id,
             email: user.email,
             name: user.name ?? null,
           })
-          .onConflictDoUpdate({ target: users.email, set: { name: user.name ?? null } })
-          .returning();
-        token.uid = row.id;
+          .onConflictDoUpdate({
+            target: users.id,
+            set: { email: user.email, name: user.name ?? null },
+          });
+        token.uid = user.id;
       }
       return token;
     },

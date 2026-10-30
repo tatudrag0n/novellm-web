@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { BrandLogo } from "@/components/layout/BrandLogo";
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 
 type Mode = "login" | "register" | "recover";
 
 const inputClass =
-  "mt-1 w-full rounded-md border border-neutral-700 bg-neutral-800 px-2.5 py-2 text-sm text-neutral-100 outline-none transition-colors focus:border-emerald-600";
+  "mt-1 w-full border border-neutral-700 bg-neutral-800 px-2.5 py-2 text-sm text-neutral-100 outline-none transition-colors focus:border-emerald-600";
 
 const TABS: Array<{ id: Mode; label: string }> = [
   { id: "login", label: "ログイン" },
@@ -157,17 +159,18 @@ export default function SignInPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-16">
-      <div className="flex items-center gap-2.5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-md bg-gradient-to-br from-emerald-400 to-emerald-600 text-sm font-bold text-white">
-          N
+      <div className="flex flex-wrap items-center gap-2.5">
+        <BrandLogo className="h-8 w-auto" />
+        <h1 aria-label="Novellm にログイン" className="ml-1 text-xl font-semibold">にログイン</h1>
+        <div className="ml-auto">
+          <ThemeToggle />
         </div>
-        <h1 className="text-xl font-semibold">Novellm にログイン</h1>
       </div>
       <p className="mt-2 text-xs leading-relaxed text-neutral-500">
         パスキー(生体認証・PIN)でログインします。パスワードは不要です。
       </p>
 
-      <div className="mt-5 flex rounded-lg border border-neutral-800 bg-neutral-900/50 p-1">
+      <div className="mt-5 flex border border-neutral-800 bg-neutral-900/50 p-1">
         {TABS.map((tab) => (
           <button
             key={tab.id}
@@ -176,7 +179,7 @@ export default function SignInPage() {
               setMode(tab.id);
               setError(null);
             }}
-            className={`flex-1 rounded-md px-3 py-1.5 text-xs transition-colors ${
+            className={`flex-1 px-3 py-1.5 text-xs transition-colors ${
               mode === tab.id
                 ? "bg-emerald-600 font-medium text-white"
                 : "text-neutral-400 hover:text-neutral-200"
@@ -187,7 +190,7 @@ export default function SignInPage() {
         ))}
       </div>
 
-      <div className="mt-4 rounded-xl border border-neutral-800 bg-neutral-900/50 p-4">
+      <div className="mt-4 border border-neutral-800 bg-neutral-900/50 p-4">
         <label className="block text-[11px] text-neutral-500">
           メールアドレス{mode === "login" ? "(任意)" : ""}
           <input
@@ -252,7 +255,7 @@ export default function SignInPage() {
           type="button"
           onClick={submit}
           disabled={busy}
-          className="mt-4 w-full rounded-md bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
+          className="mt-4 w-full bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
         >
           {busy
             ? "処理中…"

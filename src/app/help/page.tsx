@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/layout/BrandLogo";
 import { LEGAL_CONFIG } from "@/lib/legal/config";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 
 const SECTIONS: Array<{ title: string; items: Array<{ q: string; a: string }> }> = [
   {
@@ -80,19 +82,18 @@ export const metadata = {
 export default function HelpPage() {
   return (
     <div className="mx-auto w-full max-w-3xl px-6 py-10">
-      <header className="flex items-center gap-3">
+      <header className="flex flex-wrap items-center gap-3">
         <Link href="/" className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-gradient-to-br from-emerald-400 to-emerald-600 text-sm font-bold text-white">
-            N
-          </span>
-          <span className="text-sm font-semibold tracking-wide">Novellm</span>
+          <BrandLogo className="h-8 w-auto" />
+          
         </Link>
         <Link
           href="/signin"
-          className="ml-auto rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
+          className="ml-auto bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
         >
           ログイン / 新規登録
         </Link>
+        <ThemeToggle />
       </header>
 
       <h1 className="mt-10 text-2xl font-bold">ヘルプ</h1>
@@ -108,7 +109,7 @@ export default function HelpPage() {
               {section.items.map((item) => (
                 <div
                   key={item.q}
-                  className="rounded-lg border border-neutral-800 bg-neutral-900/60 p-3"
+                  className="border border-neutral-800 bg-neutral-900/60 p-3"
                 >
                   <dt className="text-xs font-medium text-neutral-200">{item.q}</dt>
                   <dd className="mt-1 text-[11px] leading-relaxed text-neutral-400">
@@ -121,7 +122,7 @@ export default function HelpPage() {
         ))}
       </div>
 
-      <section className="mt-10 rounded-xl border border-neutral-800 bg-neutral-900/40 p-4">
+      <section className="mt-10 border border-neutral-800 bg-neutral-900/40 p-4">
         <h2 className="text-sm font-semibold">お問い合わせ</h2>
         <p className="mt-1 text-[11px] text-neutral-400">
           メール:{" "}
