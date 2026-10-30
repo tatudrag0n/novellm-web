@@ -13,7 +13,7 @@ interface FormState {
 }
 
 const inputClass =
-  "w-full rounded-md border border-neutral-700 bg-neutral-800 px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-emerald-600";
+  "w-full border border-neutral-700 bg-neutral-800 px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-emerald-600";
 
 function toForm(d: SettingDocumentRow): FormState {
   return { id: d.id, title: d.title, body: d.body, sourceName: d.sourceName };
@@ -378,13 +378,13 @@ export function SettingsLibraryManager({
       <section>
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold">設定集</h2>
-          <span className="rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-400">
+          <span className="bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-400">
             {documents.length} 件
           </span>
           <button
             type="button"
             onClick={newDocument}
-            className="ml-auto rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
+            className="ml-auto bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
           >
             + 新規
           </button>
@@ -392,7 +392,7 @@ export function SettingsLibraryManager({
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="mt-2 w-full rounded-lg border border-dashed border-neutral-700 bg-neutral-900/40 px-3 py-2 text-left text-[11px] text-neutral-500 transition-colors hover:border-emerald-700 hover:text-neutral-300"
+          className="mt-2 w-full border border-dashed border-neutral-700 bg-neutral-900/40 px-3 py-2 text-left text-[11px] text-neutral-500 transition-colors hover:border-emerald-700 hover:text-neutral-300"
         >
           ここに .txt / .md をドロップ、またはクリックして選択
         </button>
@@ -419,7 +419,7 @@ export function SettingsLibraryManager({
               <button
                 type="button"
                 onClick={() => select(d)}
-                className={`w-full rounded-lg border px-3 py-2 text-left transition-colors ${
+                className={`w-full border px-3 py-2 text-left transition-colors ${
                   form?.id === d.id
                     ? "border-emerald-700 bg-emerald-950/30"
                     : "border-neutral-800 bg-neutral-900/60 hover:border-neutral-600 hover:bg-neutral-800/70"
@@ -428,7 +428,7 @@ export function SettingsLibraryManager({
                 <span className="flex items-center gap-1.5">
                   <span className="min-w-0 truncate text-xs font-semibold">{d.title}</span>
                   {d.distributedAt && (
-                    <span className="ml-auto shrink-0 rounded bg-emerald-950 px-1 py-0 text-[9px] text-emerald-400">
+                    <span className="ml-auto shrink-0 bg-emerald-950 px-1 py-0 text-[9px] text-emerald-400">
                       振り分け済
                     </span>
                   )}
@@ -441,7 +441,7 @@ export function SettingsLibraryManager({
             </li>
           ))}
           {filtered.length === 0 && (
-            <li className="rounded-lg border border-dashed border-neutral-700 px-4 py-8 text-center text-[11px] text-neutral-500">
+            <li className="border border-dashed border-neutral-700 px-4 py-8 text-center text-[11px] text-neutral-500">
               {documents.length === 0
                 ? "設定資料がまだありません。ファイルを投下するか新規作成してください。"
                 : "検索に一致する資料がありません。"}
@@ -452,18 +452,18 @@ export function SettingsLibraryManager({
 
       <section className="min-w-0">
         {dragging && (
-          <div className="mb-2 rounded-lg border border-emerald-600 bg-emerald-950/30 px-3 py-2 text-[11px] text-emerald-300">
+          <div className="mb-2 border border-emerald-600 bg-emerald-950/30 px-3 py-2 text-[11px] text-emerald-300">
             ドロップして設定集に追加します
           </div>
         )}
 
         {!form ? (
-          <div className="rounded-xl border border-dashed border-neutral-700 bg-neutral-900/40 px-6 py-16 text-center text-xs text-neutral-500">
+          <div className="border border-dashed border-neutral-700 bg-neutral-900/40 px-6 py-16 text-center text-xs text-neutral-500">
             左の「+ 新規」か、テキストファイルをドロップしてください。
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-4">
+            <div className="border border-neutral-800 bg-neutral-900/60 p-4">
               <label className="block text-[10px] text-neutral-500">
                 タイトル
                 <input
@@ -493,7 +493,7 @@ export function SettingsLibraryManager({
                     type="button"
                     onClick={() => void remove()}
                     disabled={busy}
-                    className="rounded px-2 py-1 text-red-400 transition-colors hover:bg-red-950/40 disabled:text-neutral-600"
+                    className="px-2 py-1 text-red-400 transition-colors hover:bg-red-950/40 disabled:text-neutral-600"
                   >
                     削除
                   </button>
@@ -501,7 +501,7 @@ export function SettingsLibraryManager({
                     type="button"
                     onClick={() => void save()}
                     disabled={busy}
-                    className="rounded-md bg-neutral-700 px-3 py-1 text-neutral-100 transition-colors hover:bg-neutral-600 disabled:bg-neutral-800 disabled:text-neutral-500"
+                    className="bg-neutral-700 px-3 py-1 text-neutral-100 transition-colors hover:bg-neutral-600 disabled:bg-neutral-800 disabled:text-neutral-500"
                   >
                     {busy ? "保存中…" : "保存"}
                   </button>
@@ -509,7 +509,7 @@ export function SettingsLibraryManager({
               </div>
             </div>
 
-            <div className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-4">
+            <div className="border border-neutral-800 bg-neutral-900/60 p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-xs font-semibold">AI 自動振り分け</h3>
                 <span className="text-[10px] text-neutral-500">
@@ -524,7 +524,7 @@ export function SettingsLibraryManager({
                   <select
                     value={providerId}
                     onChange={(e) => setProviderId(e.target.value)}
-                    className="ml-auto rounded-md border border-neutral-700 bg-neutral-800 px-2 py-1 text-[10px] text-neutral-200 outline-none focus:border-emerald-600"
+                    className="ml-auto border border-neutral-700 bg-neutral-800 px-2 py-1 text-[10px] text-neutral-200 outline-none focus:border-emerald-600"
                   >
                     {providers.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -540,7 +540,7 @@ export function SettingsLibraryManager({
                   type="button"
                   onClick={() => void distribute()}
                   disabled={busy || startedAt !== null || form.body.trim() === ""}
-                  className="rounded-md bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
+                  className="bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
                 >
                   {startedAt !== null
                     ? progress
@@ -556,7 +556,7 @@ export function SettingsLibraryManager({
                     <button
                       type="button"
                       onClick={cancel}
-                      className="rounded bg-neutral-800 px-2 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700"
+                      className="bg-neutral-800 px-2 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700"
                     >
                       中止
                     </button>
@@ -577,7 +577,7 @@ export function SettingsLibraryManager({
               )}
 
               {plan && (
-                <div className="mt-3 rounded-lg border border-neutral-700 bg-neutral-950/60 p-3">
+                <div className="mt-3 border border-neutral-700 bg-neutral-950/60 p-3">
                   <p className="text-[11px] text-neutral-300">
                     保存する内容: 人物 {plan.characters.length} / 用語{" "}
                     {plan.worldTerms.length} / 年表 {plan.timeline.length} / 表現{" "}
@@ -627,7 +627,7 @@ export function SettingsLibraryManager({
                       type="button"
                       onClick={() => void applyPlan()}
                       disabled={busy || planTotal === 0}
-                      className="rounded-md bg-emerald-600 px-3 py-1 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
+                      className="bg-emerald-600 px-3 py-1 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
                     >
                       {busy ? "保存中…" : "この内容で保存"}
                     </button>
@@ -637,7 +637,7 @@ export function SettingsLibraryManager({
                         setPlan(null);
                         setPlanMeta(null);
                       }}
-                      className="rounded-md px-3 py-1 text-[11px] text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+                      className="px-3 py-1 text-[11px] text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
                     >
                       破棄
                     </button>
@@ -646,7 +646,7 @@ export function SettingsLibraryManager({
               )}
 
               {applied && (
-                <div className="mt-3 rounded-lg border border-emerald-800 bg-emerald-950/20 p-3 text-[11px] text-emerald-300">
+                <div className="mt-3 border border-emerald-800 bg-emerald-950/20 p-3 text-[11px] text-emerald-300">
                   保存しました: 人物 {applied.characters} / 用語 {applied.worldTerms} / 年表{" "}
                   {applied.timeline} / 表現 {applied.expressions}
                   {applied.skipped > 0 && `(重複 ${applied.skipped} 件をスキップ)`}
@@ -658,7 +658,7 @@ export function SettingsLibraryManager({
             </div>
 
             {error && (
-              <p className="rounded-md border border-red-900/40 bg-red-950/20 px-3 py-2 text-[11px] text-red-400">
+              <p className="border border-red-900/40 bg-red-950/20 px-3 py-2 text-[11px] text-red-400">
                 {error}
               </p>
             )}

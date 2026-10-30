@@ -44,7 +44,7 @@ const TEXT_PROTOCOLS: ProviderProtocol[] = [
 const IMAGE_PROTOCOLS: ProviderProtocol[] = ["openai_images", "openrouter_images"];
 
 const inputClass =
-  "w-full rounded-md border border-neutral-700 bg-neutral-800 px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-emerald-600";
+  "w-full border border-neutral-700 bg-neutral-800 px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-emerald-600";
 
 interface TestResult {
   ok: boolean;
@@ -206,7 +206,7 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
               setTestResult(null);
               setMessage(null);
             }}
-            className="shrink-0 rounded-md bg-emerald-600 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
+            className="shrink-0 bg-emerald-600 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
           >
             + プロバイダーを追加
           </button>
@@ -216,19 +216,19 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
           {providers.map((p) => (
             <div
               key={p.id}
-              className="rounded-xl border border-neutral-800 bg-neutral-900/50 p-4 transition-colors hover:border-neutral-700"
+              className="border border-neutral-800 bg-neutral-900/50 p-4 transition-colors hover:border-neutral-700"
             >
               <div className="flex items-center gap-2">
                 <span className="truncate text-sm font-semibold">{p.label}</span>
-                <span className="shrink-0 rounded bg-neutral-800 px-1.5 py-0.5 text-[9px] text-neutral-400">
+                <span className="shrink-0 bg-neutral-800 px-1.5 py-0.5 text-[9px] text-neutral-400">
                   {p.provider}
                 </span>
                 {p.kind === "image" && (
-                  <span className="shrink-0 rounded bg-sky-950 px-1.5 py-0.5 text-[9px] text-sky-300">
+                  <span className="shrink-0 bg-sky-950 px-1.5 py-0.5 text-[9px] text-sky-300">
                     画像
                   </span>
                 )}
-                <span className="shrink-0 rounded bg-neutral-800/70 px-1.5 py-0.5 text-[9px] text-neutral-500">
+                <span className="shrink-0 bg-neutral-800/70 px-1.5 py-0.5 text-[9px] text-neutral-500">
                   {PROTOCOL_LABEL[p.protocol]}
                 </span>
                 <span className="ml-auto flex shrink-0 items-center gap-1">
@@ -237,7 +237,7 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
                       type="button"
                       onClick={() => void test(p)}
                       disabled={busy}
-                      className="rounded-md bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+                      className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
                     >
                       接続テスト
                     </button>
@@ -245,21 +245,21 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
                   <button
                     type="button"
                     onClick={() => startEdit(p)}
-                    className="rounded-md bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700"
+                    className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700"
                   >
                     編集
                   </button>
                   <button
                     type="button"
                     onClick={() => void remove(p)}
-                    className="rounded-md px-2 py-1 text-[10px] text-red-400 transition-colors hover:bg-red-950/40"
+                    className="px-2 py-1 text-[10px] text-red-400 transition-colors hover:bg-red-950/40"
                   >
                     削除
                   </button>
                 </span>
               </div>
               <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-neutral-500">
-                <span className="rounded bg-neutral-800/80 px-1.5 py-0.5 text-[10px] text-neutral-300">
+                <span className="bg-neutral-800/80 px-1.5 py-0.5 text-[10px] text-neutral-300">
                   {p.model}
                 </span>
                 <span className="min-w-0 truncate">{p.baseUrl}</span>
@@ -268,7 +268,7 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
             </div>
           ))}
           {providers.length === 0 && (
-            <div className="rounded-xl border border-dashed border-neutral-700 bg-neutral-900/40 px-6 py-8 text-center">
+            <div className="border border-dashed border-neutral-700 bg-neutral-900/40 px-6 py-8 text-center">
               <p className="text-xs text-neutral-400">まだプロバイダーがありません。</p>
               <p className="mt-1 text-[11px] text-neutral-600">
                 「プロバイダーを追加」からプリセットを選び、API キーを登録してください。
@@ -279,7 +279,7 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
       </section>
 
       {form && (
-        <section className="rounded-xl border border-neutral-700 bg-neutral-900 p-4 shadow-lg shadow-black/30">
+        <section className="border border-neutral-700 bg-neutral-900 p-4 shadow-lg shadow-black/30">
           <h3 className="text-xs font-semibold text-neutral-300">
             {form.id ? "プロバイダーを編集" : "プロバイダーを追加"}
           </h3>
@@ -296,8 +296,8 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
                     onClick={() => applyPreset(preset)}
                     className={
                       form.provider === preset.id
-                        ? "rounded-full border border-emerald-500 bg-emerald-950/60 px-3 py-1 text-xs text-emerald-300"
-                        : "rounded-full border border-neutral-700 bg-neutral-800 px-3 py-1 text-xs text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-200"
+                        ? " border border-emerald-500 bg-emerald-950/60 px-3 py-1 text-xs text-emerald-300"
+                        : " border border-neutral-700 bg-neutral-800 px-3 py-1 text-xs text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-200"
                     }
                   >
                     {preset.label}
@@ -390,7 +390,7 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
 
           {testResult && (
             <p
-              className={`mt-2 rounded-md px-2 py-1 text-[11px] ${
+              className={`mt-2 px-2 py-1 text-[11px] ${
                 testResult.ok ? "bg-emerald-950/40 text-emerald-400" : "bg-red-950/30 text-red-400"
               }`}
             >
@@ -410,7 +410,7 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
                 type="button"
                 onClick={() => void test()}
                 disabled={busy || (form.apiKey === "" && !form.id)}
-                className="rounded-md bg-neutral-800 px-3 py-1.5 text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+                className="bg-neutral-800 px-3 py-1.5 text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
               >
                 接続テスト
               </button>
@@ -418,7 +418,7 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
             <button
               type="button"
               onClick={() => setForm(null)}
-              className="rounded-md px-3 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+              className="px-3 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
             >
               キャンセル
             </button>
@@ -426,7 +426,7 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
               type="button"
               onClick={() => void save()}
               disabled={busy}
-              className="rounded-md bg-emerald-600 px-4 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
+              className="bg-emerald-600 px-4 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
             >
               {busy ? "処理中…" : "保存"}
             </button>

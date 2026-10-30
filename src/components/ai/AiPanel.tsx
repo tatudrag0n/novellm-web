@@ -282,7 +282,7 @@ export function AiPanel({
             <select
               value={providerId}
               onChange={(e) => setProviderId(e.target.value)}
-              className="mt-1 w-full rounded-md border border-neutral-700 bg-neutral-800 px-2 py-1 text-[11px] text-neutral-200 outline-none focus:border-emerald-600"
+              className="mt-1 w-full border border-neutral-700 bg-neutral-800 px-2 py-1 text-[11px] text-neutral-200 outline-none focus:border-emerald-600"
             >
               {providers.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -338,7 +338,7 @@ export function AiPanel({
           <button
             type="button"
             onClick={cancel}
-            className="ml-auto rounded bg-neutral-800 px-2 py-0.5 text-neutral-300 transition-colors hover:bg-neutral-700"
+            className="ml-auto bg-neutral-800 px-2 py-0.5 text-neutral-300 transition-colors hover:bg-neutral-700"
           >
             中止
           </button>
@@ -354,19 +354,19 @@ export function AiPanel({
               onChange={(e) => setGenInstruction(e.target.value)}
               placeholder="例: 主人公が雨の街を歩きながら、昔のことを思い出す場面を書いて"
               rows={4}
-              className="mt-1 w-full resize-none rounded-md border border-neutral-700 bg-neutral-800 px-2 py-1.5 text-[11px] text-neutral-200 outline-none focus:border-emerald-600"
+              className="mt-1 w-full resize-none border border-neutral-700 bg-neutral-800 px-2 py-1.5 text-[11px] text-neutral-200 outline-none focus:border-emerald-600"
             />
           </label>
           <button
             type="button"
             onClick={() => void generate()}
             disabled={genLoading || !unitId || (aiMode === "byok" && providers.length === 0)}
-            className="rounded-md bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
+            className="bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
           >
             {genLoading ? "生成中…" : "生成"}
           </button>
           {genResult && (
-            <div className="flex min-h-0 flex-1 flex-col rounded-md border border-neutral-700 bg-neutral-900 p-2">
+            <div className="flex min-h-0 flex-1 flex-col border border-neutral-700 bg-neutral-900 p-2">
               <p className="min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap text-[11px] leading-relaxed text-neutral-200">
                 {genResult}
               </p>
@@ -374,14 +374,14 @@ export function AiPanel({
                 <button
                   type="button"
                   onClick={insertGenerated}
-                  className="flex-1 rounded bg-emerald-700 px-2 py-1 text-[10px] text-white transition-colors hover:bg-emerald-600"
+                  className="flex-1 bg-emerald-700 px-2 py-1 text-[10px] text-white transition-colors hover:bg-emerald-600"
                 >
                   カーソル位置に挿入
                 </button>
                 <button
                   type="button"
                   onClick={() => void navigator.clipboard.writeText(genResult)}
-                  className="rounded bg-neutral-800 px-2 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700"
+                  className="bg-neutral-800 px-2 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700"
                 >
                   コピー
                 </button>
@@ -398,7 +398,7 @@ export function AiPanel({
                   type="button"
                   onClick={() => void runProofread("unit")}
                   disabled={loading || !unitId || (aiMode === "byok" && providers.length === 0)}
-                  className="flex-1 rounded-md bg-emerald-600 px-2 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
+                  className="flex-1 bg-emerald-600 px-2 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
                 >
                   {loading ? "校正中…" : "全体を校正"}
                 </button>
@@ -406,7 +406,7 @@ export function AiPanel({
                   type="button"
                   onClick={() => void runProofread("selection")}
                   disabled={loading || !unitId || (aiMode === "byok" && providers.length === 0)}
-                  className="flex-1 rounded-md bg-neutral-800 px-2 py-1.5 text-[11px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+                  className="flex-1 bg-neutral-800 px-2 py-1.5 text-[11px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
                 >
                   選択範囲
                 </button>
@@ -416,7 +416,7 @@ export function AiPanel({
                 type="button"
                 onClick={() => void runConsistencyCheck()}
                 disabled={loading || !unitId || (aiMode === "byok" && providers.length === 0)}
-                className="flex-1 rounded-md bg-emerald-600 px-2 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
+                className="flex-1 bg-emerald-600 px-2 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
               >
                 {loading ? "照合中…" : "人物設定と照合"}
               </button>
@@ -429,11 +429,11 @@ export function AiPanel({
             {visibleFindings.map((f) => (
               <div
                 key={f.id}
-                className="mb-1.5 rounded-lg border border-neutral-800 bg-neutral-900/60 p-2 text-xs"
+                className="mb-1.5 border border-neutral-800 bg-neutral-900/60 p-2 text-xs"
               >
                 <div className="flex items-center gap-1.5">
                   <span
-                    className={`rounded border px-1 py-0 text-[9px] ${
+                    className={`border px-1 py-0 text-[9px] ${
                       KIND_CLASSES[f.kind] ?? "border-neutral-700 text-neutral-400"
                     }`}
                   >
@@ -467,14 +467,14 @@ export function AiPanel({
                     <button
                       type="button"
                       onClick={() => void adopt(f)}
-                      className="rounded bg-emerald-700 px-1.5 py-0.5 text-[10px] text-white transition-colors hover:bg-emerald-600"
+                      className="bg-emerald-700 px-1.5 py-0.5 text-[10px] text-white transition-colors hover:bg-emerald-600"
                     >
                       採用
                     </button>
                     <button
                       type="button"
                       onClick={() => void resolve(f, "rejected")}
-                      className="rounded bg-neutral-800 px-1.5 py-0.5 text-[10px] text-neutral-400 transition-colors hover:bg-neutral-700"
+                      className="bg-neutral-800 px-1.5 py-0.5 text-[10px] text-neutral-400 transition-colors hover:bg-neutral-700"
                     >
                       却下
                     </button>

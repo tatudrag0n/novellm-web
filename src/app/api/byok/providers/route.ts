@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { errorResponse } from "@/lib/api-helpers";
 import { getCurrentUserId } from "@/lib/auth";
 import { listProviders, saveProvider } from "@/lib/byok/store";
 import { validateProviderInput } from "@/lib/byok/validate";
@@ -37,6 +38,6 @@ export async function POST(request: Request) {
     const provider = await saveProvider(userId, parsed.value);
     return NextResponse.json({ provider });
   } catch (e) {
-    return NextResponse.json({ error: (e as Error).message }, { status: 400 });
+    return errorResponse(e);
   }
 }

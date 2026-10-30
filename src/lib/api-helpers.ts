@@ -20,5 +20,8 @@ export function errorResponse(e: unknown, status = 400): NextResponse {
       { status: 402 },
     );
   }
+  if (err.code === "UNAUTHENTICATED") {
+    return NextResponse.json({ error: err.message, code: "UNAUTHENTICATED" }, { status: 401 });
+  }
   return NextResponse.json({ error: err.message }, { status });
 }

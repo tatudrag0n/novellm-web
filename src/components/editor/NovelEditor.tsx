@@ -111,7 +111,7 @@ export function FormatToolbar({
       <button
         type="button"
         onClick={openRubyInput}
-        className="rounded px-2 py-1 text-xs transition-colors hover:bg-neutral-800"
+        className="px-2 py-1 text-xs transition-colors hover:bg-neutral-800"
         title="ルビを設定(対象を選択して押す)"
       >
         ルビ
@@ -119,7 +119,7 @@ export function FormatToolbar({
       <button
         type="button"
         onClick={() => editor.chain().focus().toggleEmph().run()}
-        className="rounded px-2 py-1 text-xs transition-colors hover:bg-neutral-800"
+        className="px-2 py-1 text-xs transition-colors hover:bg-neutral-800"
         title="圏点(ゴマ点)"
       >
         圏点
@@ -127,14 +127,14 @@ export function FormatToolbar({
       <button
         type="button"
         onClick={() => editor.chain().focus().unsetMark("ruby").unsetMark("emph").run()}
-        className="rounded px-2 py-1 text-xs text-neutral-400 transition-colors hover:bg-neutral-800"
+        className="px-2 py-1 text-xs text-neutral-400 transition-colors hover:bg-neutral-800"
         title="装飾を解除"
       >
         解除
       </button>
 
       {rubyInput && (
-        <div className="absolute left-16 top-full z-10 mt-1 flex gap-1 rounded border border-neutral-700 bg-neutral-900 p-2 shadow-lg">
+        <div className="absolute left-16 top-full z-10 mt-1 flex gap-1 border border-neutral-700 bg-neutral-900 p-2 shadow-lg">
           <input
             value={rubyText}
             onChange={(e) => setRubyText(e.target.value)}
@@ -147,7 +147,7 @@ export function FormatToolbar({
               }
             }}
             placeholder="ルビ文字(例: かんじ)"
-            className="w-40 rounded border border-neutral-700 bg-neutral-800 px-2 py-1 text-xs outline-none focus:border-emerald-600"
+            className="w-40 border border-neutral-700 bg-neutral-800 px-2 py-1 text-xs outline-none focus:border-emerald-600"
             autoFocus
           />
           <button
@@ -156,7 +156,7 @@ export function FormatToolbar({
               applyRuby(rubyText);
               setRubyInput(false);
             }}
-            className="rounded bg-emerald-600 px-2 py-1 text-xs text-white transition-colors hover:bg-emerald-500"
+            className="bg-emerald-600 px-2 py-1 text-xs text-white transition-colors hover:bg-emerald-500"
           >
             適用
           </button>

@@ -15,13 +15,13 @@ export function PricingTable() {
   return (
     <div>
       <div className="flex items-center justify-center gap-2">
-        <div className="flex rounded-lg border border-neutral-800 bg-neutral-900 p-0.5">
+        <div className="flex border border-neutral-800 bg-neutral-900 p-0.5">
           {(["month", "year"] as const).map((v) => (
             <button
               key={v}
               type="button"
               onClick={() => setInterval(v)}
-              className={`rounded-md px-4 py-1.5 text-xs transition-colors ${
+              className={`px-4 py-1.5 text-xs transition-colors ${
                 interval === v
                   ? "bg-emerald-600 font-medium text-white"
                   : "text-neutral-400 hover:text-neutral-200"
@@ -40,14 +40,14 @@ export function PricingTable() {
           return (
             <section
               key={id}
-              className={`flex flex-col rounded-xl border p-4 ${
+              className={`flex flex-col border p-4 ${
                 id === "light"
                   ? "border-emerald-700 bg-emerald-950/20"
                   : "border-neutral-800 bg-neutral-900/60"
               }`}
             >
               {id === "light" && (
-                <span className="mb-1 w-fit rounded-full bg-emerald-600 px-2 py-0.5 text-[9px] font-medium text-white">
+                <span className="mb-1 w-fit bg-emerald-600 px-2 py-0.5 text-[9px] font-medium text-white">
                   おすすめ
                 </span>
               )}
@@ -68,7 +68,7 @@ export function PricingTable() {
               </ul>
               <Link
                 href="/signin"
-                className={`mt-3 rounded-md px-3 py-1.5 text-center text-[11px] font-medium transition-colors ${
+                className={`mt-3 px-3 py-1.5 text-center text-[11px] font-medium transition-colors ${
                   isFree
                     ? "bg-neutral-800 text-neutral-200 hover:bg-neutral-700"
                     : "bg-emerald-600 text-white hover:bg-emerald-500"

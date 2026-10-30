@@ -81,7 +81,7 @@ export function CoverManager({
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,420px)_1fr]">
-      <div className="overflow-hidden rounded-xl border border-neutral-800 bg-neutral-900/60">
+      <div className="overflow-hidden border border-neutral-800 bg-neutral-900/60">
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -97,7 +97,7 @@ export function CoverManager({
       </div>
 
       <div className="space-y-3">
-        <section className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-4">
+        <section className="border border-neutral-800 bg-neutral-900/60 p-4">
           <h2 className="text-sm font-semibold">表紙絵を生成</h2>
           <p className="mt-1 text-[11px] leading-relaxed text-neutral-500">
             作品のタイトル・人物設定・世界観を読み取り、表紙用のプロンプトを作ってから画像を生成します。
@@ -108,7 +108,7 @@ export function CoverManager({
               type="button"
               onClick={() => void generate()}
               disabled={busy}
-              className="rounded-md bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
+              className="bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
             >
               {busy ? "生成中…" : cover ? "表紙を作り直す" : "AIで表紙を生成"}
             </button>
@@ -123,7 +123,7 @@ export function CoverManager({
                     cancelledRef.current = true;
                     abortRef.current?.abort();
                   }}
-                  className="rounded bg-neutral-800 px-2 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700"
+                  className="bg-neutral-800 px-2 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700"
                 >
                   中止
                 </button>
@@ -134,7 +134,7 @@ export function CoverManager({
                 type="button"
                 onClick={() => void remove()}
                 disabled={busy}
-                className="ml-auto rounded px-2 py-1 text-[10px] text-red-400 transition-colors hover:bg-red-950/40 disabled:text-neutral-600"
+                className="ml-auto px-2 py-1 text-[10px] text-red-400 transition-colors hover:bg-red-950/40 disabled:text-neutral-600"
               >
                 削除
               </button>
@@ -147,7 +147,7 @@ export function CoverManager({
         </section>
 
         {cover?.prompt && (
-          <section className="rounded-xl border border-neutral-800 bg-neutral-900/40 p-3">
+          <section className="border border-neutral-800 bg-neutral-900/40 p-3">
             <h3 className="text-[11px] font-semibold text-neutral-300">生成に使ったプロンプト</h3>
             <p className="mt-1 text-[10px] leading-relaxed text-neutral-500">{cover.prompt}</p>
           </section>

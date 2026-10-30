@@ -33,7 +33,7 @@ const EMPTY_FORM: FormState = {
 };
 
 const inputClass =
-  "w-full rounded-md border border-neutral-700 bg-neutral-800 px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-emerald-600";
+  "w-full border border-neutral-700 bg-neutral-800 px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-emerald-600";
 
 function toForm(c: CharacterRow): FormState {
   return {
@@ -202,7 +202,7 @@ export function CharactersManager({
       <section>
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold">人物一覧</h2>
-          <span className="rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-400">
+          <span className="bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-400">
             {characters.length} 人
           </span>
           <button
@@ -211,7 +211,7 @@ export function CharactersManager({
               setForm(EMPTY_FORM);
               setError(null);
             }}
-            className="ml-auto rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
+            className="ml-auto bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
           >
             + 人物を追加
           </button>
@@ -231,17 +231,17 @@ export function CharactersManager({
                   setForm(toForm(c));
                   setError(null);
                 }}
-                className="w-full rounded-xl border border-neutral-800 bg-neutral-900/60 px-4 py-3 text-left transition-colors hover:border-emerald-700 hover:bg-neutral-800/70"
+                className="w-full border border-neutral-800 bg-neutral-900/60 px-4 py-3 text-left transition-colors hover:border-emerald-700 hover:bg-neutral-800/70"
               >
                 <div className="flex items-center gap-2">
                   <span
-                    className="h-3 w-3 shrink-0 rounded-full border border-black/30"
+                    className="h-3 w-3 shrink-0 border border-black/30"
                     style={{ backgroundColor: c.color ?? "#10b981" }}
                   />
                   <span className="truncate text-sm font-semibold">{c.name}</span>
                   {c.kana && <span className="truncate text-[11px] text-neutral-500">{c.kana}</span>}
                   {c.role && (
-                    <span className="ml-auto shrink-0 rounded bg-neutral-800 px-1.5 py-0.5 text-[9px] text-neutral-400">
+                    <span className="ml-auto shrink-0 bg-neutral-800 px-1.5 py-0.5 text-[9px] text-neutral-400">
                       {c.role}
                     </span>
                   )}
@@ -262,14 +262,14 @@ export function CharactersManager({
                     setForm(toForm(c));
                     setError(null);
                   }}
-                  className="rounded px-2 py-0.5 text-[10px] text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+                  className="px-2 py-0.5 text-[10px] text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
                 >
                   編集
                 </button>
                 <button
                   type="button"
                   onClick={() => void remove(c)}
-                  className="rounded px-2 py-0.5 text-[10px] text-red-400 transition-colors hover:bg-red-950/40"
+                  className="px-2 py-0.5 text-[10px] text-red-400 transition-colors hover:bg-red-950/40"
                 >
                   削除
                 </button>
@@ -277,7 +277,7 @@ export function CharactersManager({
             </li>
           ))}
           {filtered.length === 0 && (
-            <li className="rounded-xl border border-dashed border-neutral-700 bg-neutral-900/40 px-6 py-10 text-center text-xs text-neutral-500">
+            <li className="border border-dashed border-neutral-700 bg-neutral-900/40 px-6 py-10 text-center text-xs text-neutral-500">
               {characters.length === 0
                 ? "人物がまだ登録されていません。"
                 : "検索に一致する人物がありません。"}
@@ -287,7 +287,7 @@ export function CharactersManager({
       </section>
 
       {form && (
-        <section className="h-fit rounded-xl border border-neutral-700 bg-neutral-900 p-4 shadow-lg shadow-black/30">
+        <section className="h-fit border border-neutral-700 bg-neutral-900 p-4 shadow-lg shadow-black/30">
           <h3 className="text-xs font-semibold text-neutral-300">
             {form.id ? "人物を編集" : "人物を追加"}
           </h3>
@@ -337,7 +337,7 @@ export function CharactersManager({
                   type="color"
                   value={form.color}
                   onChange={(e) => patch({ color: e.target.value })}
-                  className="mt-1 h-[30px] w-12 cursor-pointer rounded border border-neutral-700 bg-neutral-800"
+                  className="mt-1 h-[30px] w-12 cursor-pointer border border-neutral-700 bg-neutral-800"
                 />
               </label>
             </div>
@@ -395,7 +395,7 @@ export function CharactersManager({
                       type="button"
                       onClick={() => void generateImage(form.id as string)}
                       disabled={imageBusy}
-                      className="rounded bg-emerald-700 px-2 py-0.5 text-[10px] text-white transition-colors hover:bg-emerald-600 disabled:bg-neutral-800 disabled:text-neutral-500"
+                      className="bg-emerald-700 px-2 py-0.5 text-[10px] text-white transition-colors hover:bg-emerald-600 disabled:bg-neutral-800 disabled:text-neutral-500"
                     >
                       {imageBusy ? "生成中…" : characterImage ? "作り直す" : "AIで生成"}
                     </button>
@@ -411,19 +411,19 @@ export function CharactersManager({
                     <img
                       src={characterImage.url}
                       alt={form.name}
-                      className="w-full rounded-lg border border-neutral-800"
+                      className="w-full border border-neutral-800"
                     />
                     <button
                       type="button"
                       onClick={() => void removeImage(characterImage)}
                       disabled={imageBusy}
-                      className="mt-1 rounded px-2 py-0.5 text-[10px] text-red-400 transition-colors hover:bg-red-950/40 disabled:text-neutral-600"
+                      className="mt-1 px-2 py-0.5 text-[10px] text-red-400 transition-colors hover:bg-red-950/40 disabled:text-neutral-600"
                     >
                       画像を削除
                     </button>
                   </div>
                 ) : (
-                  <div className="mt-2 flex h-28 items-center justify-center rounded-lg border border-dashed border-neutral-700 text-[10px] text-neutral-600">
+                  <div className="mt-2 flex h-28 items-center justify-center border border-dashed border-neutral-700 text-[10px] text-neutral-600">
                     まだ画像がありません
                   </div>
                 )}
@@ -436,7 +436,7 @@ export function CharactersManager({
             <button
               type="button"
               onClick={() => setForm(null)}
-              className="rounded-md px-3 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+              className="px-3 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
             >
               キャンセル
             </button>
@@ -444,7 +444,7 @@ export function CharactersManager({
               type="button"
               onClick={() => void save()}
               disabled={busy}
-              className="rounded-md bg-emerald-600 px-4 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
+              className="bg-emerald-600 px-4 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
             >
               {busy ? "保存中…" : "保存"}
             </button>

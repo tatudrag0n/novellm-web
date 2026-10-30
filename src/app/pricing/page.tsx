@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PricingTable } from "@/components/billing/PricingTable";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 
 export const metadata = {
   title: "料金",
@@ -9,19 +10,20 @@ export const metadata = {
 export default function PricingPage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-6 py-10">
-      <header className="flex items-center gap-3">
+      <header className="flex flex-wrap items-center gap-3">
         <Link href="/" className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-gradient-to-br from-emerald-400 to-emerald-600 text-sm font-bold text-white">
+          <span className="flex h-7 w-7 items-center justify-center bg-gradient-to-br from-emerald-400 to-emerald-600 text-sm font-bold text-white">
             N
           </span>
           <span className="text-sm font-semibold tracking-wide">Novellm</span>
         </Link>
         <Link
           href="/signin"
-          className="ml-auto rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
+          className="ml-auto bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
         >
           ログイン / 新規登録
         </Link>
+        <ThemeToggle />
       </header>
 
       <div className="mt-10 text-center">

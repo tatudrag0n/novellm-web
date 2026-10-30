@@ -50,7 +50,7 @@ export function AiModeSettings({
 
   return (
     <div className="space-y-4">
-      <section className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-4">
+      <section className="border border-neutral-800 bg-neutral-900/60 p-4">
         <h2 className="text-sm font-semibold">AI の使い方</h2>
         <p className="mt-1 text-[11px] text-neutral-500">
           運営 AI は API キーの登録なしですぐ使えます。上級者は自分のキーに切り替えられます。
@@ -61,7 +61,7 @@ export function AiModeSettings({
             type="button"
             onClick={() => void change("operator")}
             disabled={busy || isFree}
-            className={`rounded-lg border p-3 text-left transition-colors ${
+            className={`border p-3 text-left transition-colors ${
               isFree
                 ? "border-neutral-800 bg-neutral-950/20 opacity-50"
                 : mode === "operator"
@@ -72,7 +72,7 @@ export function AiModeSettings({
             <span className="flex items-center gap-2 text-xs font-semibold">
               運営 AI
               {!isFree && (
-                <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] text-white">
+                <span className="bg-emerald-600 px-1.5 py-0.5 text-[9px] text-white">
                   おすすめ
                 </span>
               )}
@@ -87,7 +87,7 @@ export function AiModeSettings({
             type="button"
             onClick={() => void change("byok")}
             disabled={busy}
-            className={`rounded-lg border p-3 text-left transition-colors ${
+            className={`border p-3 text-left transition-colors ${
               mode === "byok"
                 ? "border-emerald-700 bg-emerald-950/30"
                 : "border-neutral-800 bg-neutral-950/40 hover:border-neutral-600"
@@ -101,7 +101,7 @@ export function AiModeSettings({
         </div>
 
         {!isFree && (
-          <div className="mt-4 rounded-lg border border-neutral-800 bg-neutral-950/40 p-3">
+          <div className="mt-4 border border-neutral-800 bg-neutral-950/40 p-3">
             <div className="flex items-center justify-between text-[11px] text-neutral-400">
               <span>今月のテキスト利用</span>
               <span className="tabular-nums">
@@ -109,8 +109,8 @@ export function AiModeSettings({
                 {limits.textTokensPerMonth.toLocaleString()} トークン
               </span>
             </div>
-            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded bg-neutral-800">
-              <div className="h-full rounded bg-emerald-500" style={{ width: `${textPct}%` }} />
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden bg-neutral-800">
+              <div className="h-full bg-emerald-500" style={{ width: `${textPct}%` }} />
             </div>
             {limits.imagesPerMonth > 0 && (
               <p className="mt-2 text-[10px] text-neutral-500">
@@ -134,7 +134,7 @@ export function AiModeSettings({
       {mode === "byok" ? (
         <ProviderSettings initialProviders={providers} />
       ) : (
-        <p className="rounded-xl border border-neutral-800 bg-neutral-900/40 p-4 text-[11px] leading-relaxed text-neutral-500">
+        <p className="border border-neutral-800 bg-neutral-900/40 p-4 text-[11px] leading-relaxed text-neutral-500">
           運営 AI を使用中です。API キーの登録は不要です。自分のキーを使う場合は上の
           「自分の API キー(BYOK)」に切り替えてください。
         </p>

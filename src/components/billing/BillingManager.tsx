@@ -67,10 +67,10 @@ export function BillingManager({
 
   return (
     <div className="space-y-5">
-      <section className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-4">
+      <section className="border border-neutral-800 bg-neutral-900/60 p-4">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-semibold">現在のプラン</h2>
-          <span className="rounded-full bg-emerald-950 px-2 py-0.5 text-[10px] text-emerald-300">
+          <span className="bg-emerald-950 px-2 py-0.5 text-[10px] text-emerald-300">
             {current.name}
           </span>
           <span className="text-[10px] text-neutral-500">
@@ -89,7 +89,7 @@ export function BillingManager({
               type="button"
               onClick={() => void openPortal()}
               disabled={busy !== null}
-              className="ml-auto rounded-md bg-neutral-800 px-3 py-1.5 text-[11px] text-neutral-200 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+              className="ml-auto bg-neutral-800 px-3 py-1.5 text-[11px] text-neutral-200 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
             >
               {busy === "portal" ? "開いています…" : "契約を管理"}
             </button>
@@ -99,25 +99,25 @@ export function BillingManager({
       </section>
 
       {!stripeReady && (
-        <p className="rounded-md border border-amber-900/50 bg-amber-950/20 px-3 py-2 text-[11px] text-amber-300">
+        <p className="border border-amber-900/50 bg-amber-950/20 px-3 py-2 text-[11px] text-amber-300">
           Stripe が未設定のため、現在は購入できません(STRIPE_SECRET_KEY と価格 ID を設定してください)。
         </p>
       )}
       {error && (
-        <p className="rounded-md border border-red-900/40 bg-red-950/20 px-3 py-2 text-[11px] text-red-400">
+        <p className="border border-red-900/40 bg-red-950/20 px-3 py-2 text-[11px] text-red-400">
           {error}
         </p>
       )}
 
       <div className="flex items-center gap-2">
         <span className="text-[11px] text-neutral-500">支払い周期</span>
-        <div className="flex rounded-lg border border-neutral-800 bg-neutral-900 p-0.5">
+        <div className="flex border border-neutral-800 bg-neutral-900 p-0.5">
           {(["month", "year"] as const).map((v) => (
             <button
               key={v}
               type="button"
               onClick={() => setInterval(v)}
-              className={`rounded-md px-3 py-1 text-[11px] transition-colors ${
+              className={`px-3 py-1 text-[11px] transition-colors ${
                 interval === v
                   ? "bg-emerald-600 font-medium text-white"
                   : "text-neutral-400 hover:text-neutral-200"
@@ -136,7 +136,7 @@ export function BillingManager({
           return (
             <section
               key={id}
-              className={`flex flex-col rounded-xl border p-4 ${
+              className={`flex flex-col border p-4 ${
                 isCurrent
                   ? "border-emerald-700 bg-emerald-950/20"
                   : "border-neutral-800 bg-neutral-900/60"
@@ -159,7 +159,7 @@ export function BillingManager({
                 type="button"
                 onClick={() => void startCheckout(id)}
                 disabled={!stripeReady || busy !== null || isCurrent}
-                className="mt-3 rounded-md bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
+                className="mt-3 bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
               >
                 {isCurrent ? "現在のプラン" : busy === id ? "移動中…" : "このプランにする"}
               </button>

@@ -38,7 +38,7 @@ const EMPTY_POINT: PointForm = {
 };
 
 const inputClass =
-  "w-full rounded-md border border-neutral-700 bg-neutral-800 px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-emerald-600";
+  "w-full border border-neutral-700 bg-neutral-800 px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-emerald-600";
 
 export function WorldManager({
   workId,
@@ -199,7 +199,7 @@ export function WorldManager({
               setTab("terms");
               setError(null);
             }}
-            className={`rounded-md px-3 py-1.5 text-xs transition-colors ${
+            className={`px-3 py-1.5 text-xs transition-colors ${
               tab === "terms"
                 ? "bg-emerald-600 font-medium text-white"
                 : "text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200"
@@ -213,7 +213,7 @@ export function WorldManager({
               setTab("timeline");
               setError(null);
             }}
-            className={`rounded-md px-3 py-1.5 text-xs transition-colors ${
+            className={`px-3 py-1.5 text-xs transition-colors ${
               tab === "timeline"
                 ? "bg-emerald-600 font-medium text-white"
                 : "text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200"
@@ -228,7 +228,7 @@ export function WorldManager({
               if (tab === "terms") setTermForm(EMPTY_TERM);
               else setPointForm(EMPTY_POINT);
             }}
-            className="ml-auto rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
+            className="ml-auto bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
           >
             + 追加
           </button>
@@ -258,7 +258,7 @@ export function WorldManager({
                       });
                       setError(null);
                     }}
-                    className="w-full rounded-xl border border-neutral-800 bg-neutral-900/60 px-4 py-3 text-left transition-colors hover:border-emerald-700 hover:bg-neutral-800/70"
+                    className="w-full border border-neutral-800 bg-neutral-900/60 px-4 py-3 text-left transition-colors hover:border-emerald-700 hover:bg-neutral-800/70"
                   >
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-semibold">{t.term}</span>
@@ -266,7 +266,7 @@ export function WorldManager({
                         <span className="text-[11px] text-neutral-500">{t.reading}</span>
                       )}
                       {t.category && (
-                        <span className="ml-auto rounded bg-neutral-800 px-1.5 py-0.5 text-[9px] text-neutral-400">
+                        <span className="ml-auto bg-neutral-800 px-1.5 py-0.5 text-[9px] text-neutral-400">
                           {t.category}
                         </span>
                       )}
@@ -291,14 +291,14 @@ export function WorldManager({
                         });
                         setError(null);
                       }}
-                      className="rounded px-2 py-0.5 text-[10px] text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+                      className="px-2 py-0.5 text-[10px] text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
                     >
                       編集
                     </button>
                     <button
                       type="button"
                       onClick={() => void removeTerm(t)}
-                      className="rounded px-2 py-0.5 text-[10px] text-red-400 transition-colors hover:bg-red-950/40"
+                      className="px-2 py-0.5 text-[10px] text-red-400 transition-colors hover:bg-red-950/40"
                     >
                       削除
                     </button>
@@ -306,7 +306,7 @@ export function WorldManager({
                 </li>
               ))}
               {filteredTerms.length === 0 && (
-                <li className="rounded-xl border border-dashed border-neutral-700 bg-neutral-900/40 px-6 py-10 text-center text-xs text-neutral-500">
+                <li className="border border-dashed border-neutral-700 bg-neutral-900/40 px-6 py-10 text-center text-xs text-neutral-500">
                   {terms.length === 0
                     ? "用語がまだ登録されていません。"
                     : "検索に一致する用語がありません。"}
@@ -318,7 +318,7 @@ export function WorldManager({
           <ul className="mt-3 space-y-2">
             {timeline.map((p, i) => (
               <li key={p.id} className="relative pl-5">
-                <span className="absolute left-0 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-neutral-800 text-[9px] text-neutral-400">
+                <span className="absolute left-0 top-3 flex h-5 w-5 items-center justify-center bg-neutral-800 text-[9px] text-neutral-400">
                   {i + 1}
                 </span>
                 <button
@@ -332,11 +332,11 @@ export function WorldManager({
                     });
                     setError(null);
                   }}
-                  className="w-full rounded-xl border border-neutral-800 bg-neutral-900/60 px-4 py-3 text-left transition-colors hover:border-emerald-700 hover:bg-neutral-800/70"
+                  className="w-full border border-neutral-800 bg-neutral-900/60 px-4 py-3 text-left transition-colors hover:border-emerald-700 hover:bg-neutral-800/70"
                 >
                   <div className="flex items-center gap-2">
                     {p.dateLabel && (
-                      <span className="rounded bg-neutral-800 px-1.5 py-0.5 text-[9px] text-emerald-300">
+                      <span className="bg-neutral-800 px-1.5 py-0.5 text-[9px] text-emerald-300">
                         {p.dateLabel}
                       </span>
                     )}
@@ -360,14 +360,14 @@ export function WorldManager({
                       });
                       setError(null);
                     }}
-                    className="rounded px-2 py-0.5 text-[10px] text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+                    className="px-2 py-0.5 text-[10px] text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
                   >
                     編集
                   </button>
                   <button
                     type="button"
                     onClick={() => void removePoint(p)}
-                    className="rounded px-2 py-0.5 text-[10px] text-red-400 transition-colors hover:bg-red-950/40"
+                    className="px-2 py-0.5 text-[10px] text-red-400 transition-colors hover:bg-red-950/40"
                   >
                     削除
                   </button>
@@ -375,7 +375,7 @@ export function WorldManager({
               </li>
             ))}
             {timeline.length === 0 && (
-              <li className="rounded-xl border border-dashed border-neutral-700 bg-neutral-900/40 px-6 py-10 text-center text-xs text-neutral-500">
+              <li className="border border-dashed border-neutral-700 bg-neutral-900/40 px-6 py-10 text-center text-xs text-neutral-500">
                 年表がまだありません。
               </li>
             )}
@@ -384,7 +384,7 @@ export function WorldManager({
       </section>
 
       {tab === "terms" && termForm && (
-        <section className="h-fit rounded-xl border border-neutral-700 bg-neutral-900 p-4 shadow-lg shadow-black/30">
+        <section className="h-fit border border-neutral-700 bg-neutral-900 p-4 shadow-lg shadow-black/30">
           <h3 className="text-xs font-semibold text-neutral-300">
             {termForm.id ? "用語を編集" : "用語を追加"}
           </h3>
@@ -440,7 +440,7 @@ export function WorldManager({
             <button
               type="button"
               onClick={() => setTermForm(null)}
-              className="rounded-md px-3 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+              className="px-3 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
             >
               キャンセル
             </button>
@@ -448,7 +448,7 @@ export function WorldManager({
               type="button"
               onClick={() => void saveTerm()}
               disabled={busy}
-              className="rounded-md bg-emerald-600 px-4 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
+              className="bg-emerald-600 px-4 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
             >
               {busy ? "保存中…" : "保存"}
             </button>
@@ -457,7 +457,7 @@ export function WorldManager({
       )}
 
       {tab === "timeline" && pointForm && (
-        <section className="h-fit rounded-xl border border-neutral-700 bg-neutral-900 p-4 shadow-lg shadow-black/30">
+        <section className="h-fit border border-neutral-700 bg-neutral-900 p-4 shadow-lg shadow-black/30">
           <h3 className="text-xs font-semibold text-neutral-300">
             {pointForm.id ? "年表を編集" : "年表を追加"}
           </h3>
@@ -494,7 +494,7 @@ export function WorldManager({
             <button
               type="button"
               onClick={() => setPointForm(null)}
-              className="rounded-md px-3 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+              className="px-3 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
             >
               キャンセル
             </button>
@@ -502,7 +502,7 @@ export function WorldManager({
               type="button"
               onClick={() => void savePoint()}
               disabled={busy}
-              className="rounded-md bg-emerald-600 px-4 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
+              className="bg-emerald-600 px-4 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
             >
               {busy ? "保存中…" : "保存"}
             </button>

@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import {
   THEME_ATTRIBUTE,
   THEME_STORAGE_KEY,
   parseThemeValue,
   type ThemeValue,
 } from "@/lib/theme";
+
+const THEME_CHANGE_EVENT = "novellm-themechange";
 
 function readStoredTheme(): ThemeValue | null {
   try {
@@ -16,6 +18,15 @@ function readStoredTheme(): ThemeValue | null {
   }
 }
 
+function subscribe(onChange: () => void): () => void {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(THEME_CHANGE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(THEME_CHANGE_EVENT, onChange);
+  };
+}
+
 function applyTheme(theme: ThemeValue) {
   document.documentElement.setAttribute(THEME_ATTRIBUTE, theme);
   try {
@@ -23,21 +34,20 @@ function applyTheme(theme: ThemeValue) {
   } catch {
     // 保存できない環境でも、現在の表示だけは切り替えられるようにする
   }
+  window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
 }
 
 export function ThemeToggle() {
-  const [activeTheme, setActiveTheme] = useState<ThemeValue | null>(null);
+  const storedTheme = useSyncExternalStore(subscribe, readStoredTheme, () => null);
+  // 未選択時は CSS の既定（ダーク）に合わせる
+  const activeTheme: ThemeValue = storedTheme ?? "dark";
   const options = [
     { value: "light", label: "ライト" },
     { value: "dark", label: "ダーク" },
   ] as const;
 
-  useEffect(() => {
-    setActiveTheme(readStoredTheme());
-  }, []);
-
   return (
-    <div className="flex items-center gap-1 rounded-md border border-neutral-700 bg-neutral-900/90 p-1 text-xs">
+    <div className="flex items-center gap-1 border border-neutral-700 bg-neutral-900/90 p-1 text-xs">
       <span className="px-1 text-neutral-400">テーマ</span>
       {options.map((opt) => {
         const selected = activeTheme === opt.value;
@@ -47,11 +57,8 @@ export function ThemeToggle() {
             type="button"
             aria-label={`${opt.label}テーマに切り替え`}
             aria-pressed={selected}
-            onClick={() => {
-              applyTheme(opt.value);
-              setActiveTheme(opt.value);
-            }}
-            className={`rounded-md px-2.5 py-1.5 leading-none transition-colors ${
+            onClick={() => applyTheme(opt.value)}
+            className={`px-2.5 py-1.5 leading-none transition-colors ${
               selected
                 ? "bg-emerald-600 text-white"
                 : "text-neutral-300 hover:bg-neutral-800 hover:text-neutral-100"

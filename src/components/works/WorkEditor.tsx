@@ -346,11 +346,11 @@ export function WorkEditor({
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               placeholder="話のタイトル"
-              className="min-w-0 flex-1 rounded-md border border-neutral-700 bg-neutral-800 px-2 py-1 text-[11px] outline-none focus:border-emerald-600"
+              className="min-w-0 flex-1 border border-neutral-700 bg-neutral-800 px-2 py-1 text-[11px] outline-none focus:border-emerald-600"
             />
             <button
               type="submit"
-              className="shrink-0 rounded-md bg-emerald-600 px-2 py-1 text-[11px] text-white transition-colors hover:bg-emerald-500"
+              className="shrink-0 bg-emerald-600 px-2 py-1 text-[11px] text-white transition-colors hover:bg-emerald-500"
             >
               追加
             </button>
@@ -362,14 +362,14 @@ export function WorkEditor({
               <button
                 type="button"
                 onClick={() => void selectUnit(unit.id)}
-                className={`w-full rounded-md px-2.5 py-2 pr-14 text-left transition-colors ${
+                className={`w-full px-2.5 py-2 pr-14 text-left transition-colors ${
                   unit.id === activeId
                     ? "bg-emerald-950/40 text-emerald-200"
                     : "text-neutral-300 hover:bg-neutral-800"
                 }`}
               >
                 <span className="flex items-center gap-1.5">
-                  <span className="shrink-0 rounded bg-neutral-800 px-1 py-0 text-[9px] text-neutral-500">
+                  <span className="shrink-0 bg-neutral-800 px-1 py-0 text-[9px] text-neutral-500">
                     {KIND_LABEL[unit.kind]}
                   </span>
                   <span className="min-w-0 truncate text-xs">{unit.title || "(無題)"}</span>
@@ -382,7 +382,7 @@ export function WorkEditor({
                 <button
                   type="button"
                   onClick={() => void renameUnit(unit)}
-                  className="rounded px-1 py-0.5 text-[9px] text-neutral-500 hover:bg-neutral-700 hover:text-neutral-200"
+                  className="px-1 py-0.5 text-[9px] text-neutral-500 hover:bg-neutral-700 hover:text-neutral-200"
                   title="タイトル変更"
                 >
                   編集
@@ -390,7 +390,7 @@ export function WorkEditor({
                 <button
                   type="button"
                   onClick={() => void removeUnit(unit)}
-                  className="rounded px-1 py-0.5 text-[9px] text-red-400 hover:bg-red-950/40"
+                  className="px-1 py-0.5 text-[9px] text-red-400 hover:bg-red-950/40"
                   title="削除"
                 >
                   削除
@@ -430,7 +430,7 @@ export function WorkEditor({
               type="button"
               onClick={() => setAiOpen((v) => !v)}
               disabled={!activeId}
-              className={`rounded-md px-2.5 py-1 text-[10px] transition-colors disabled:text-neutral-500 ${
+              className={`px-2.5 py-1 text-[10px] transition-colors disabled:text-neutral-500 ${
                 aiOpen
                   ? "bg-emerald-700 text-white hover:bg-emerald-600"
                   : "bg-neutral-800 text-neutral-300 hover:bg-neutral-700"
@@ -442,7 +442,7 @@ export function WorkEditor({
               type="button"
               onClick={() => void save("manual")}
               disabled={!activeId || saveStatus === "saving"}
-              className="rounded-md bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+              className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
             >
               保存
             </button>
@@ -450,7 +450,7 @@ export function WorkEditor({
               type="button"
               onClick={() => void openRevisions()}
               disabled={!activeId}
-              className="rounded-md bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+              className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
             >
               履歴
             </button>
@@ -458,7 +458,7 @@ export function WorkEditor({
               type="button"
               onClick={() => exportAs("md")}
               disabled={!activeId}
-              className="rounded-md bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+              className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
             >
               Markdown
             </button>
@@ -466,7 +466,7 @@ export function WorkEditor({
               type="button"
               onClick={() => exportAs("txt")}
               disabled={!activeId}
-              className="rounded-md bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+              className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
             >
               平文
             </button>
@@ -474,7 +474,7 @@ export function WorkEditor({
               type="button"
               onClick={() => exportAs("narou")}
               disabled={!activeId}
-              className="rounded-md bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+              className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
             >
               なろう
             </button>
@@ -519,20 +519,20 @@ export function WorkEditor({
             {revisions.map((rev) => (
               <li
                 key={rev.id}
-                className="flex items-center justify-between rounded px-2 py-1.5 text-[11px] hover:bg-neutral-800"
+                className="flex items-center justify-between px-2 py-1.5 text-[11px] hover:bg-neutral-800"
               >
                 <span className="text-neutral-300">
                   {new Date(rev.createdAt).toLocaleString("ja-JP")}
                 </span>
                 <span className="flex items-center gap-2">
-                  <span className="rounded bg-neutral-800 px-1.5 py-0.5 text-[9px] text-neutral-400">
+                  <span className="bg-neutral-800 px-1.5 py-0.5 text-[9px] text-neutral-400">
                     {rev.reason}
                   </span>
                   <span className="text-neutral-500">{rev.charCount}字</span>
                   <button
                     type="button"
                     onClick={() => void restoreRevision(rev)}
-                    className="rounded bg-emerald-700 px-2 py-0.5 text-white hover:bg-emerald-600"
+                    className="bg-emerald-700 px-2 py-0.5 text-white hover:bg-emerald-600"
                   >
                     復元
                   </button>

@@ -36,7 +36,7 @@ const EMPTY_FORM: FormState = {
 };
 
 const inputClass =
-  "w-full rounded-md border border-neutral-700 bg-neutral-800 px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-emerald-600";
+  "w-full border border-neutral-700 bg-neutral-800 px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-emerald-600";
 
 function toForm(e: ExpressionRow): FormState {
   return {
@@ -192,7 +192,7 @@ export function ExpressionsManager({
       <section>
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-semibold">表現一覧</h2>
-          <span className="rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-400">
+          <span className="bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-400">
             {filtered.length} / {expressions.length} 件
           </span>
           <button
@@ -201,7 +201,7 @@ export function ExpressionsManager({
               setForm(EMPTY_FORM);
               setError(null);
             }}
-            className="ml-auto rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
+            className="ml-auto bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
           >
             + 表現を追加
           </button>
@@ -242,9 +242,9 @@ export function ExpressionsManager({
 
         <ul className="mt-3 space-y-2">
           {filtered.map((e) => (
-            <li key={e.id} className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-4">
+            <li key={e.id} className="border border-neutral-800 bg-neutral-900/60 p-4">
               <div className="flex items-center gap-2">
-                <span className="rounded bg-neutral-800 px-1.5 py-0.5 text-[9px] text-neutral-400">
+                <span className="bg-neutral-800 px-1.5 py-0.5 text-[9px] text-neutral-400">
                   {EXPR_TYPE_LABEL[e.type]}
                 </span>
                 <span className="text-[10px] text-amber-400" title="強度">
@@ -252,7 +252,7 @@ export function ExpressionsManager({
                   <span className="text-neutral-700">{"★".repeat(5 - e.intensity)}</span>
                 </span>
                 {e.isFixed && (
-                  <span className="rounded bg-emerald-950 px-1.5 py-0.5 text-[9px] text-emerald-300">
+                  <span className="bg-emerald-950 px-1.5 py-0.5 text-[9px] text-emerald-300">
                     固定
                   </span>
                 )}
@@ -266,7 +266,7 @@ export function ExpressionsManager({
                   {e.emotionTags.map((t) => (
                     <span
                       key={`e-${t}`}
-                      className="rounded bg-rose-950/50 px-1.5 py-0.5 text-[9px] text-rose-300"
+                      className="bg-rose-950/50 px-1.5 py-0.5 text-[9px] text-rose-300"
                     >
                       {t}
                     </span>
@@ -274,7 +274,7 @@ export function ExpressionsManager({
                   {e.sceneTags.map((t) => (
                     <span
                       key={`s-${t}`}
-                      className="rounded bg-sky-950/50 px-1.5 py-0.5 text-[9px] text-sky-300"
+                      className="bg-sky-950/50 px-1.5 py-0.5 text-[9px] text-sky-300"
                     >
                       {t}
                     </span>
@@ -291,7 +291,7 @@ export function ExpressionsManager({
                     setForm(toForm(e));
                     setError(null);
                   }}
-                  className="rounded bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700"
+                  className="bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700"
                 >
                   編集
                 </button>
@@ -302,24 +302,24 @@ export function ExpressionsManager({
                     setUsageUnit(units[0]?.id ?? "");
                     setUsageNote("");
                   }}
-                  className="rounded bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700"
+                  className="bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700"
                 >
                   使用を記録
                 </button>
                 <button
                   type="button"
                   onClick={() => void remove(e)}
-                  className="rounded px-2 py-0.5 text-[10px] text-red-400 transition-colors hover:bg-red-950/40"
+                  className="px-2 py-0.5 text-[10px] text-red-400 transition-colors hover:bg-red-950/40"
                 >
                   削除
                 </button>
               </div>
               {usageFor === e.id && (
-                <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-md border border-neutral-800 bg-neutral-950/60 p-2">
+                <div className="mt-2 flex flex-wrap items-center gap-1.5 border border-neutral-800 bg-neutral-950/60 p-2">
                   <select
                     value={usageUnit}
                     onChange={(ev) => setUsageUnit(ev.target.value)}
-                    className="rounded border border-neutral-700 bg-neutral-800 px-2 py-1 text-[10px]"
+                    className="border border-neutral-700 bg-neutral-800 px-2 py-1 text-[10px]"
                   >
                     {units.map((u) => (
                       <option key={u.id} value={u.id}>
@@ -331,13 +331,13 @@ export function ExpressionsManager({
                     value={usageNote}
                     onChange={(ev) => setUsageNote(ev.target.value)}
                     placeholder="メモ(任意)"
-                    className="min-w-0 flex-1 rounded border border-neutral-700 bg-neutral-800 px-2 py-1 text-[10px]"
+                    className="min-w-0 flex-1 border border-neutral-700 bg-neutral-800 px-2 py-1 text-[10px]"
                   />
                   <button
                     type="button"
                     onClick={() => void recordUsage(e)}
                     disabled={busy || units.length === 0}
-                    className="rounded bg-emerald-700 px-2 py-1 text-[10px] text-white transition-colors hover:bg-emerald-600 disabled:bg-neutral-800 disabled:text-neutral-500"
+                    className="bg-emerald-700 px-2 py-1 text-[10px] text-white transition-colors hover:bg-emerald-600 disabled:bg-neutral-800 disabled:text-neutral-500"
                   >
                     記録
                   </button>
@@ -346,7 +346,7 @@ export function ExpressionsManager({
             </li>
           ))}
           {filtered.length === 0 && (
-            <li className="rounded-xl border border-dashed border-neutral-700 bg-neutral-900/40 px-6 py-10 text-center text-xs text-neutral-500">
+            <li className="border border-dashed border-neutral-700 bg-neutral-900/40 px-6 py-10 text-center text-xs text-neutral-500">
               {expressions.length === 0
                 ? "表現がまだ登録されていません。"
                 : "条件に一致する表現がありません。"}
@@ -356,7 +356,7 @@ export function ExpressionsManager({
       </section>
 
       {form && (
-        <section className="h-fit rounded-xl border border-neutral-700 bg-neutral-900 p-4 shadow-lg shadow-black/30">
+        <section className="h-fit border border-neutral-700 bg-neutral-900 p-4 shadow-lg shadow-black/30">
           <h3 className="text-xs font-semibold text-neutral-300">
             {form.id ? "表現を編集" : "表現を追加"}
           </h3>
@@ -458,7 +458,7 @@ export function ExpressionsManager({
             <button
               type="button"
               onClick={() => setForm(null)}
-              className="rounded-md px-3 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+              className="px-3 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
             >
               キャンセル
             </button>
@@ -466,7 +466,7 @@ export function ExpressionsManager({
               type="button"
               onClick={() => void save()}
               disabled={busy}
-              className="rounded-md bg-emerald-600 px-4 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
+              className="bg-emerald-600 px-4 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
             >
               {busy ? "保存中…" : "保存"}
             </button>

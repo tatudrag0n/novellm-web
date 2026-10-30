@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { WorkRow } from "@/lib/works/types";
 
 const inputClass =
-  "w-full rounded-md border border-neutral-700 bg-neutral-800 px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-emerald-600";
+  "w-full border border-neutral-700 bg-neutral-800 px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-emerald-600";
 
 function formatDate(iso: string): string {
   const d = new Date(iso);
@@ -64,7 +64,7 @@ export function WorksManager({ initialWorks }: { initialWorks: WorkRow[] }) {
 
   return (
     <div className="space-y-5">
-      <section className="rounded-xl border border-neutral-800 bg-neutral-900/50 p-4">
+      <section className="border border-neutral-800 bg-neutral-900/50 p-4">
         <h2 className="text-sm font-semibold">新規作品</h2>
         <form
           onSubmit={(e) => {
@@ -94,7 +94,7 @@ export function WorksManager({ initialWorks }: { initialWorks: WorkRow[] }) {
           <button
             type="submit"
             disabled={busy}
-            className="self-end rounded-md bg-emerald-600 px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
+            className="self-end bg-emerald-600 px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
           >
             {busy ? "処理中…" : "作成"}
           </button>
@@ -105,7 +105,7 @@ export function WorksManager({ initialWorks }: { initialWorks: WorkRow[] }) {
       <section>
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold">作品一覧</h2>
-          <span className="rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-400">
+          <span className="bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-400">
             {works.length} 件
           </span>
         </div>
@@ -114,7 +114,7 @@ export function WorksManager({ initialWorks }: { initialWorks: WorkRow[] }) {
             <li key={work.id} className="group relative">
               <Link
                 href={`/works/${work.id}`}
-                className="block rounded-xl border border-neutral-800 bg-neutral-900 px-5 py-4 pr-24 transition-colors hover:border-emerald-700 hover:bg-neutral-800/70"
+                className="block border border-neutral-800 bg-neutral-900 px-5 py-4 pr-24 transition-colors hover:border-emerald-700 hover:bg-neutral-800/70"
               >
                 <div className="flex items-center justify-between gap-3">
                   <span className="truncate font-semibold">{work.title}</span>
@@ -129,14 +129,14 @@ export function WorksManager({ initialWorks }: { initialWorks: WorkRow[] }) {
               <button
                 type="button"
                 onClick={() => void remove(work)}
-                className="absolute right-3 top-3 rounded-md px-2 py-1 text-xs text-red-400 opacity-0 transition-all hover:bg-red-950/40 group-hover:opacity-100"
+                className="absolute right-3 top-3 px-2 py-1 text-xs text-red-400 opacity-0 transition-all hover:bg-red-950/40 group-hover:opacity-100"
               >
                 削除
               </button>
             </li>
           ))}
           {works.length === 0 && (
-            <li className="rounded-xl border border-dashed border-neutral-700 bg-neutral-900/40 px-6 py-10 text-center text-xs text-neutral-500">
+            <li className="border border-dashed border-neutral-700 bg-neutral-900/40 px-6 py-10 text-center text-xs text-neutral-500">
               作品がありません。上のフォームから作成してください。
             </li>
           )}

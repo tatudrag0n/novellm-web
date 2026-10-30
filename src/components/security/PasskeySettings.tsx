@@ -101,15 +101,15 @@ export function PasskeySettings() {
   return (
     <div className="space-y-4">
       {error && (
-        <p className="rounded-md border border-red-900/40 bg-red-950/20 px-3 py-2 text-[11px] text-red-400">
+        <p className="border border-red-900/40 bg-red-950/20 px-3 py-2 text-[11px] text-red-400">
           {error}
         </p>
       )}
 
-      <section className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-4">
+      <section className="border border-neutral-800 bg-neutral-900/60 p-4">
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold">パスキー</h2>
-          <span className="rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-400">
+          <span className="bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-400">
             {credentials.length} 件
           </span>
         </div>
@@ -120,7 +120,7 @@ export function PasskeySettings() {
           {credentials.map((c) => (
             <li
               key={c.id}
-              className="flex items-center gap-2 rounded-lg border border-neutral-800 bg-neutral-950/40 px-3 py-2"
+              className="flex items-center gap-2 border border-neutral-800 bg-neutral-950/40 px-3 py-2"
             >
               <span className="min-w-0 flex-1 truncate text-[11px] text-neutral-300">
                 {new Date(c.createdAt).toLocaleString("ja-JP")} に登録
@@ -129,31 +129,31 @@ export function PasskeySettings() {
                 type="button"
                 onClick={() => void remove(c)}
                 disabled={busy || credentials.length <= 1}
-                className="shrink-0 rounded px-2 py-0.5 text-[10px] text-red-400 transition-colors hover:bg-red-950/40 disabled:text-neutral-600"
+                className="shrink-0 px-2 py-0.5 text-[10px] text-red-400 transition-colors hover:bg-red-950/40 disabled:text-neutral-600"
               >
                 削除
               </button>
             </li>
           ))}
           {credentials.length === 0 && (
-            <li className="rounded-lg border border-dashed border-neutral-700 px-3 py-4 text-center text-[11px] text-neutral-500">
+            <li className="border border-dashed border-neutral-700 px-3 py-4 text-center text-[11px] text-neutral-500">
               パスキーがありません。
             </li>
           )}
         </ul>
       </section>
 
-      <section className="rounded-xl border border-neutral-800 bg-neutral-900/60 p-4">
+      <section className="border border-neutral-800 bg-neutral-900/60 p-4">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-semibold">復旧コード</h2>
-          <span className="rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-400">
+          <span className="bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-400">
             残り {remaining ?? "-"} 件
           </span>
           <button
             type="button"
             onClick={() => void generate()}
             disabled={busy}
-            className="ml-auto rounded-md bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
+            className="ml-auto bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
           >
             {busy ? "発行中…" : "復旧コードを発行"}
           </button>
@@ -164,7 +164,7 @@ export function PasskeySettings() {
         </p>
 
         {codes && (
-          <div className="mt-3 rounded-lg border border-amber-800/60 bg-amber-950/10 p-3">
+          <div className="mt-3 border border-amber-800/60 bg-amber-950/10 p-3">
             <p className="text-[11px] font-medium text-amber-300">
               このコードは一度しか表示されません。安全な場所に保存してください。
             </p>
@@ -177,7 +177,7 @@ export function PasskeySettings() {
               <button
                 type="button"
                 onClick={() => void copyCodes()}
-                className="rounded-md bg-neutral-800 px-3 py-1 text-[10px] text-neutral-200 transition-colors hover:bg-neutral-700"
+                className="bg-neutral-800 px-3 py-1 text-[10px] text-neutral-200 transition-colors hover:bg-neutral-700"
               >
                 {copied ? "コピーしました" : "コピー"}
               </button>
@@ -189,7 +189,7 @@ export function PasskeySettings() {
                     "novellm-recovery-codes.txt",
                   )
                 }
-                className="rounded-md bg-neutral-800 px-3 py-1 text-[10px] text-neutral-200 transition-colors hover:bg-neutral-700"
+                className="bg-neutral-800 px-3 py-1 text-[10px] text-neutral-200 transition-colors hover:bg-neutral-700"
               >
                 ダウンロード
               </button>
