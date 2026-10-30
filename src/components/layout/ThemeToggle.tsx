@@ -1,11 +1,28 @@
 "use client";
 
-import { useState } from "react";
-import { THEME_ATTRIBUTE, THEME_STORAGE_KEY, type ThemeValue } from "@/lib/theme";
+import { useEffect, useState } from "react";
+import {
+  THEME_ATTRIBUTE,
+  THEME_STORAGE_KEY,
+  parseThemeValue,
+  type ThemeValue,
+} from "@/lib/theme";
+
+function readStoredTheme(): ThemeValue | null {
+  try {
+    return parseThemeValue(localStorage.getItem(THEME_STORAGE_KEY));
+  } catch {
+    return null;
+  }
+}
 
 function applyTheme(theme: ThemeValue) {
   document.documentElement.setAttribute(THEME_ATTRIBUTE, theme);
-  localStorage.setItem(THEME_STORAGE_KEY, theme);
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // 保存できない環境でも、現在の表示だけは切り替えられるようにする
+  }
 }
 
 export function ThemeToggle() {
@@ -14,6 +31,10 @@ export function ThemeToggle() {
     { value: "light", label: "ライト" },
     { value: "dark", label: "ダーク" },
   ] as const;
+
+  useEffect(() => {
+    setActiveTheme(readStoredTheme());
+  }, []);
 
   return (
     <div className="flex items-center gap-1 rounded-md border border-neutral-700 bg-neutral-900/90 p-1 text-xs">
