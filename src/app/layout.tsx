@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
+import { getThemeBootstrapScript } from "@/lib/theme";
 
 const TITLE = "Novellm — 日本語小説の執筆環境";
 const DESCRIPTION =
@@ -30,7 +31,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ja" className="h-full antialiased">
+    <html lang="ja" className="h-full antialiased" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: getThemeBootstrapScript() }} />
+      </head>
       <body className="min-h-full flex flex-col bg-neutral-950 text-neutral-100">
         {children}
       </body>
