@@ -84,6 +84,15 @@ body {
   font-family: "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
 }
 
+/* ロゴは黒インクの透過 PNG。ダークでは白に反転して使う */
+.brand-logo {
+  filter: invert(1);
+}
+
+[data-theme="light"] .brand-logo {
+  filter: none;
+}
+
 /* 薄いスクロールバー */
 ::-webkit-scrollbar {
   width: 10px;

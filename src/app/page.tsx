@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/layout/BrandLogo";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 
 const FEATURES = [
@@ -33,10 +34,8 @@ export default function Home() {
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-10">
       <header className="flex flex-wrap items-center gap-3">
         <Link href="/" className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center bg-gradient-to-br from-emerald-400 to-emerald-600 text-sm font-bold text-white">
-            N
-          </span>
-          <span className="text-sm font-semibold tracking-wide">Novellm</span>
+          <BrandLogo className="h-8 w-auto" />
+          
         </Link>
         <nav className="ml-auto flex flex-wrap items-center gap-1 text-xs">
           <Link

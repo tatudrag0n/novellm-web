@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/layout/BrandLogo";
 import { PricingTable } from "@/components/billing/PricingTable";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 
@@ -12,10 +13,8 @@ export default function PricingPage() {
     <div className="mx-auto w-full max-w-6xl px-6 py-10">
       <header className="flex flex-wrap items-center gap-3">
         <Link href="/" className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center bg-gradient-to-br from-emerald-400 to-emerald-600 text-sm font-bold text-white">
-            N
-          </span>
-          <span className="text-sm font-semibold tracking-wide">Novellm</span>
+          <BrandLogo className="h-8 w-auto" />
+          
         </Link>
         <Link
           href="/signin"

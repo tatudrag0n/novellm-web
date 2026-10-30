@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/layout/BrandLogo";
 import { auth, signOut } from "@/auth";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -7,10 +8,8 @@ export async function AppHeader() {
   return (
     <header className="flex flex-wrap items-center gap-3 border-b border-neutral-800 px-4 py-2.5 sm:px-6">
       <Link href="/works" className="flex items-center gap-2">
-        <span className="flex h-6 w-6 items-center justify-center bg-gradient-to-br from-emerald-400 to-emerald-600 text-[13px] font-bold text-white">
-          N
-        </span>
-        <span className="text-sm font-semibold tracking-wide">Novellm</span>
+        <BrandLogo className="h-7 w-auto" />
+        
       </Link>
       <nav className="ml-2 flex gap-1 text-xs">
         <Link

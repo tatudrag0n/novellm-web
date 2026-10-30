@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandLogo } from "@/components/layout/BrandLogo";
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
@@ -159,10 +160,8 @@ export default function SignInPage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-16">
       <div className="flex flex-wrap items-center gap-2.5">
-        <div className="flex h-8 w-8 items-center justify-center bg-gradient-to-br from-emerald-400 to-emerald-600 text-sm font-bold text-white">
-          N
-        </div>
-        <h1 className="text-xl font-semibold">Novellm にログイン</h1>
+        <BrandLogo className="h-8 w-auto" />
+        <h1 aria-label="Novellm にログイン" className="ml-1 text-xl font-semibold">にログイン</h1>
         <div className="ml-auto">
           <ThemeToggle />
         </div>
