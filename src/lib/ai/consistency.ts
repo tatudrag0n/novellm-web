@@ -3,7 +3,7 @@ import { aiLimits } from "@/lib/billing/plans";
 import { listCharacters } from "@/lib/characters/store";
 import type { CharacterRow } from "@/lib/characters/types";
 import { getDoc, getUnitWorkId } from "@/lib/works/store";
-import { callTextProvider, extractJson, isSarashina, ClientCallRequiredError } from "./client";
+import { callTextProvider, extractJson, isSarashina, isLocalProvider, ClientCallRequiredError } from "./client";
 import { CONSISTENCY_SYSTEM, consistencyUser } from "./prompts";
 import { insertFindings, type AiFindingRow, type NormalizedFinding } from "./store";
 import { recordAiUsage } from "./quota";
@@ -98,7 +98,7 @@ export async function runConsistency(
   let resultText: string;
 if (input.clientText) {
   resultText = input.clientText;
-} else if (isSarashina(provider.baseUrl)) {
+} else if (isSarashina(provider.baseUrl) || isLocalProvider(provider.baseUrl)) {
   throw new ClientCallRequiredError({
     provider: {
       baseUrl: provider.baseUrl,

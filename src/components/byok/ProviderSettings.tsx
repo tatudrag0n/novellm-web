@@ -156,7 +156,7 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
             }
           : null;
       if (!body) return;
-      if (body && typeof (body as any).baseUrl === "string" && /sarashina/i.test((body as any).baseUrl)) {
+      if (body && typeof (body as any).baseUrl === "string" && (/sarashina/i.test((body as any).baseUrl) || /^https?:\/\/(localhost|127\.0\.0\.1)/i.test((body as any).baseUrl))) {
   const data = await testSarashinaClient(
     (body as any).baseUrl,
     (body as any).model,

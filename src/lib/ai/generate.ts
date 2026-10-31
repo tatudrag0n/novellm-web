@@ -1,6 +1,6 @@
 import { getEffectivePlan } from "@/lib/billing/store";
 import { getDoc } from "@/lib/works/store";
-import { callTextProvider, isSarashina, ClientCallRequiredError } from "./client";
+import { callTextProvider, isSarashina, isLocalProvider, ClientCallRequiredError } from "./client";
 import { GENERATE_SYSTEM, generateUser } from "./prompts";
 import { recordAiUsage } from "./quota";
 import { resolveTextProvider } from "./system-provider";
@@ -31,7 +31,7 @@ export async function runGenerate(userId: string, input: GenerateInput): Promise
   let resultText: string;
 if (input.clientText) {
   resultText = input.clientText;
-} else if (isSarashina(provider.baseUrl)) {
+} else if (isSarashina(provider.baseUrl) || isLocalProvider(provider.baseUrl)) {
   throw new ClientCallRequiredError({
     provider: {
       baseUrl: provider.baseUrl,
