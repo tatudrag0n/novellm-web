@@ -3,7 +3,7 @@ import { aiLimits } from "@/lib/billing/plans";
 import { listCharacters } from "@/lib/characters/store";
 import type { CharacterRow } from "@/lib/characters/types";
 import { getDoc, getUnitWorkId } from "@/lib/works/store";
-import { callTextProvider, extractJson } from "./client";
+import { callTextProvider, extractJson, isSarashina, ClientCallRequiredError } from "./client";
 import { CONSISTENCY_SYSTEM, consistencyUser } from "./prompts";
 import { insertFindings, type AiFindingRow, type NormalizedFinding } from "./store";
 import { recordAiUsage } from "./quota";
@@ -12,6 +12,7 @@ import { resolveTextProvider } from "./system-provider";
 export interface ConsistencyInput {
   unitId: string;
   providerId?: string;
+  clientText?: string;
 }
 
 export interface ConsistencyResult {
@@ -94,6 +95,25 @@ export async function runConsistency(
     throw new Error("人物設定が未登録です。先に「人物設定」で人物を追加してください。");
   }
 
+  let resultText: string;
+if (input.clientText) {
+  resultText = input.clientText;
+} else if (isSarashina(provider.baseUrl)) {
+  throw new ClientCallRequiredError({
+    provider: {
+      baseUrl: provider.baseUrl,
+      model: provider.model,
+      apiKey: provider.apiKey,
+      protocol: provider.protocol,
+    },
+    system: CONSISTENCY_SYSTEM,
+    user: consistencyUser(
+      formatCharacters(characters),
+      text.slice(0, aiLimits(plan).maxInputChars),
+    ),
+    maxTokens: 16000,
+  });
+} else {
   const result = await callTextProvider({
     provider,
     system: CONSISTENCY_SYSTEM,
@@ -104,11 +124,13 @@ export async function runConsistency(
     maxTokens: 16000,
     reasoningEffort: "low",
   });
+  resultText = result.text;
   await recordAiUsage(userId, {
     textTokens: (result.usage?.inputTokens ?? 0) + (result.usage?.outputTokens ?? 0),
     costUsd: result.usage?.costUsd,
   });
-  const parsed = extractJson(result.text) as { findings?: unknown };
+}
+const parsed = extractJson(resultText) as { findings?: unknown };
   const findings = normalizeConsistencyFindings(parsed.findings, text);
   const rows = await insertFindings(userId, input.unitId, "setting", findings);
   return {

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { errorResponse, getUserIdOr401 } from "@/lib/api-helpers";
 import { assertFeature } from "@/lib/billing/guard";
 import { runGenerate } from "@/lib/ai/generate";
+import { ClientCallRequiredError } from "@/lib/ai/client";
 import { checkRateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { assertAiQuota } from "@/lib/ai/quota";
 import { getEffectivePlan } from "@/lib/billing/store";
@@ -12,6 +13,7 @@ const Schema = z.object({
   unitId: z.uuid(),
   instruction: z.string().min(1).max(2000),
   providerId: z.uuid().optional(),
+  clientText: z.string().optional(),
 });
 
 export async function POST(request: Request) {
@@ -31,6 +33,17 @@ export async function POST(request: Request) {
     const result = await runGenerate(auth.userId, parsed.data);
     return NextResponse.json(result);
   } catch (e) {
+    if (e instanceof ClientCallRequiredError) {
+      return NextResponse.json({
+        clientCall: true,
+        provider: e.data.provider,
+        request: {
+          system: e.data.system,
+          user: e.data.user,
+          maxTokens: e.data.maxTokens,
+        },
+      });
+    }
     return errorResponse(e, 502);
   }
 }

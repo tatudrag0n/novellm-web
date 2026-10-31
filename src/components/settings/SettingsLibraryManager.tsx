@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DistributionCounts, DistributionPlan } from "@/lib/ai/distribute";
 import type { ProviderRecord } from "@/lib/byok/types";
+import { callAiEndpoint } from "@/lib/ai/client-executor";
 import type { SettingDocumentRow } from "@/lib/settings/types";
 
 interface FormState {
@@ -278,18 +279,13 @@ export function SettingsLibraryManager({
       for (;;) {
         chunkIndex += 1;
         setProgress({ current: chunkIndex, total: Math.max(chunkIndex, 1) });
-        const res = await requestWithTimeout("/api/ai/distribute", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            workId,
-            documentId,
-            providerId: providerId || undefined,
-            offset,
-            chunkSize: CHUNK,
-          }),
-        });
-        const data = (await res.json()) as {
+        const data = await callAiEndpoint("/api/ai/distribute", {
+  workId,
+  documentId,
+  providerId: providerId || undefined,
+  offset,
+  chunkSize: CHUNK,
+}) as {
           plan?: DistributionPlan;
           provider?: string;
           model?: string;
@@ -298,7 +294,7 @@ export function SettingsLibraryManager({
           totalChars?: number;
           error?: string;
         };
-        if (!res.ok || !data.plan) throw new Error(data.error ?? "振り分けに失敗しました");
+        if (!data.plan) throw new Error(data.error ?? "振り分けに失敗しました");
         mergePlan(merged, data.plan);
         const total = Math.max(1, Math.ceil((data.totalChars ?? form.body.length) / CHUNK));
         setProgress({ current: chunkIndex, total });

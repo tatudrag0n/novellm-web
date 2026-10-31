@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { PROVIDER_PRESETS, type ProviderPreset } from "../../../config/providers";
 import type { ProviderKind, ProviderProtocol, ProviderRecord } from "@/lib/byok/types";
+import { testSarashinaClient } from "@/lib/ai/client-executor";
 
 interface FormState {
   id: string | null;
@@ -155,13 +156,22 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
             }
           : null;
       if (!body) return;
-      const res = await fetch("/api/byok/test", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const data = (await res.json()) as TestResult;
-      setTestResult(data);
+      if (body && typeof (body as any).baseUrl === "string" && /sarashina/i.test((body as any).baseUrl)) {
+  const data = await testSarashinaClient(
+    (body as any).baseUrl,
+    (body as any).model,
+    (body as any).apiKey ?? "",
+  );
+  setTestResult(data);
+  return;
+}
+const res = await fetch("/api/byok/test", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+const data = (await res.json()) as TestResult;
+setTestResult(data);
     } catch (e) {
       setTestResult({ ok: false, message: (e as Error).message });
     } finally {

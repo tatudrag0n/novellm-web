@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { errorResponse, getUserIdOr401 } from "@/lib/api-helpers";
 import { runConsistency } from "@/lib/ai/consistency";
+import { ClientCallRequiredError } from "@/lib/ai/client";
 import { checkRateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 import { assertAiQuota } from "@/lib/ai/quota";
 import { getEffectivePlan } from "@/lib/billing/store";
@@ -10,6 +11,7 @@ import { aiLimits } from "@/lib/billing/plans";
 const Schema = z.object({
   unitId: z.uuid(),
   providerId: z.uuid().optional(),
+  clientText: z.string().optional(),
 });
 
 export async function POST(request: Request) {
@@ -28,6 +30,17 @@ export async function POST(request: Request) {
     const result = await runConsistency(auth.userId, parsed.data);
     return NextResponse.json(result);
   } catch (e) {
+    if (e instanceof ClientCallRequiredError) {
+      return NextResponse.json({
+        clientCall: true,
+        provider: e.data.provider,
+        request: {
+          system: e.data.system,
+          user: e.data.user,
+          maxTokens: e.data.maxTokens,
+        },
+      });
+    }
     return errorResponse(e, 502);
   }
 }

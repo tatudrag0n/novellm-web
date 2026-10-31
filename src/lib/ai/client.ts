@@ -13,6 +13,33 @@ export interface TextCallRequest {
   reasoningEffort?: "low" | "medium" | "high";
 }
 
+/** Sarashina (SB Intuitions) は Cloudflare Workers 等のデータセンター IP から 403 になるため、
+ *  クライアント側から直接呼び出す必要がある。 */
+export function isSarashina(baseUrl: string): boolean {
+  return /sarashina/i.test(baseUrl);
+}
+
+export class ClientCallRequiredError extends Error {
+  data: {
+    provider: { baseUrl: string; model: string; apiKey: string; protocol: string };
+    system: string;
+    user: string;
+    maxTokens: number;
+  };
+  constructor(data: ClientCallRequiredError["data"]) {
+    super("CLIENT_CALL_REQUIRED");
+    this.name = "ClientCallRequiredError";
+    this.data = data;
+  }
+}
+export interface TextCallResult {
+  usage?: {
+    inputTokens: number;
+    outputTokens: number;
+    costUsd?: number;
+  };
+}
+
 export interface TextCallResult {
   text: string;
   usage?: {

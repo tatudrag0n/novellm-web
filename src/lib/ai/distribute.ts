@@ -11,7 +11,7 @@ import {
 } from "@/lib/db/schema";
 import { getSettingDocument } from "@/lib/settings/store";
 import type { ExpressionType } from "@/lib/expressions/types";
-import { callTextProvider, extractJson } from "./client";
+import { callTextProvider, extractJson, isSarashina, ClientCallRequiredError } from "./client";
 import { DISTRIBUTE_SYSTEM, distributeUser } from "./prompts";
 import { recordAiUsage } from "./quota";
 import { resolveTextProvider } from "./system-provider";
@@ -249,6 +249,7 @@ export interface PlanDistributionInput {
   workId: string;
   documentId: string;
   providerId?: string;
+  clientText?: string;
   /** 分割処理の開始位置(文字) */
   offset?: number;
   /** 1 回あたりの文字数 */
@@ -293,6 +294,22 @@ export async function planDistribution(
 
   const db = await getDb();
   const keys = await existingKeys(db, input.workId);
+  let resultText: string;
+if (input.clientText) {
+  resultText = input.clientText;
+} else if (isSarashina(provider.baseUrl)) {
+  throw new ClientCallRequiredError({
+    provider: {
+      baseUrl: provider.baseUrl,
+      model: provider.model,
+      apiKey: provider.apiKey,
+      protocol: provider.protocol,
+    },
+    system: DISTRIBUTE_SYSTEM,
+    user: distributeUser(existingSummary(keys), text),
+    maxTokens: 16000,
+  });
+} else {
   const result = await callTextProvider({
     provider,
     system: DISTRIBUTE_SYSTEM,
@@ -300,11 +317,13 @@ export async function planDistribution(
     maxTokens: 16000,
     reasoningEffort: "low",
   });
-  const distributionPlan = normalizeDistribution(extractJson(result.text));
+  resultText = result.text;
   await recordAiUsage(userId, {
     textTokens: (result.usage?.inputTokens ?? 0) + (result.usage?.outputTokens ?? 0),
     costUsd: result.usage?.costUsd,
   });
+}
+const distributionPlan = normalizeDistribution(extractJson(resultText));
   const nextOffset = Math.min(offset + chunkSize, body.length);
   return {
     plan: distributionPlan,

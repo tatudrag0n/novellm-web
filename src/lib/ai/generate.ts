@@ -1,6 +1,6 @@
 import { getEffectivePlan } from "@/lib/billing/store";
 import { getDoc } from "@/lib/works/store";
-import { callTextProvider } from "./client";
+import { callTextProvider, isSarashina, ClientCallRequiredError } from "./client";
 import { GENERATE_SYSTEM, generateUser } from "./prompts";
 import { recordAiUsage } from "./quota";
 import { resolveTextProvider } from "./system-provider";
@@ -9,6 +9,7 @@ export interface GenerateInput {
   unitId: string;
   instruction: string;
   providerId?: string;
+  clientText?: string;
 }
 
 export interface GenerateResult {
@@ -27,6 +28,22 @@ export async function runGenerate(userId: string, input: GenerateInput): Promise
 
   const doc = await getDoc(userId, input.unitId);
   const context = (doc?.plainText ?? "").slice(-6000);
+  let resultText: string;
+if (input.clientText) {
+  resultText = input.clientText;
+} else if (isSarashina(provider.baseUrl)) {
+  throw new ClientCallRequiredError({
+    provider: {
+      baseUrl: provider.baseUrl,
+      model: provider.model,
+      apiKey: provider.apiKey,
+      protocol: provider.protocol,
+    },
+    system: GENERATE_SYSTEM,
+    user: generateUser(context, input.instruction.trim()),
+    maxTokens: 8000,
+  });
+} else {
   const result = await callTextProvider({
     provider,
     system: GENERATE_SYSTEM,
@@ -34,9 +51,11 @@ export async function runGenerate(userId: string, input: GenerateInput): Promise
     maxTokens: 8000,
     reasoningEffort: "low",
   });
+  resultText = result.text;
   await recordAiUsage(userId, {
     textTokens: (result.usage?.inputTokens ?? 0) + (result.usage?.outputTokens ?? 0),
     costUsd: result.usage?.costUsd,
   });
-  return { text: result.text.trim(), provider: provider.label, model: provider.model };
+}
+return { text: resultText.trim(), provider: provider.label, model: provider.model };
 }

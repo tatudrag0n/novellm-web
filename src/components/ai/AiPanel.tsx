@@ -6,6 +6,7 @@ import type { Editor } from "@tiptap/react";
 import { findInDoc, replaceInDoc } from "@/lib/editor/search";
 import type { AiFindingRow } from "@/lib/ai/store";
 import type { ProviderRecord } from "@/lib/byok/types";
+import { callAiEndpoint } from "@/lib/ai/client-executor";
 
 type Tab = "proofread" | "setting" | "generate";
 
@@ -147,19 +148,13 @@ export function AiPanel({
     setLoading(true);
     setError(null);
     try {
-      const res = await requestWithTimeout("/api/ai/proofread", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          unitId,
-          scope,
-          selectionText,
-          providerId: providerId || undefined,
-        }),
-      });
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(data.error ?? "校正に失敗しました");
-      await refreshFindings();
+      await callAiEndpoint("/api/ai/proofread", {
+  unitId,
+  scope,
+  selectionText,
+  providerId: providerId || undefined,
+});
+await refreshFindings();
     } catch (e) {
       setError(abortMessage(e));
     } finally {
@@ -172,14 +167,11 @@ export function AiPanel({
     setLoading(true);
     setError(null);
     try {
-      const res = await requestWithTimeout("/api/ai/consistency", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ unitId, providerId: providerId || undefined }),
-      });
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(data.error ?? "設定チェックに失敗しました");
-      await refreshFindings();
+      await callAiEndpoint("/api/ai/consistency", {
+  unitId,
+  providerId: providerId || undefined,
+});
+await refreshFindings();
     } catch (e) {
       setError(abortMessage(e));
     } finally {
@@ -227,18 +219,13 @@ export function AiPanel({
     setError(null);
     setGenResult(null);
     try {
-      const res = await requestWithTimeout("/api/ai/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          unitId,
-          instruction: genInstruction.trim(),
-          providerId: providerId || undefined,
-        }),
-      });
-      const data = (await res.json()) as { text?: string; error?: string };
-      if (!res.ok || !data.text) throw new Error(data.error ?? "生成に失敗しました");
-      setGenResult(data.text);
+      const data = await callAiEndpoint("/api/ai/generate", {
+  unitId,
+  instruction: genInstruction.trim(),
+  providerId: providerId || undefined,
+}) as { text?: string; error?: string };
+if (!data.text) throw new Error(data.error ?? "生成に失敗しました");
+setGenResult(data.text);
     } catch (e) {
       setError(abortMessage(e));
     } finally {

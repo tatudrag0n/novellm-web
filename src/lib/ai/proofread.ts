@@ -1,7 +1,7 @@
 import { getEffectivePlan } from "@/lib/billing/store";
 import { aiLimits } from "@/lib/billing/plans";
 import { getDoc } from "@/lib/works/store";
-import { callTextProvider, extractJson } from "./client";
+import { callTextProvider, extractJson, isSarashina, ClientCallRequiredError } from "./client";
 import { PROOFREAD_SYSTEM, proofreadUser } from "./prompts";
 import { insertFindings, type AiFindingRow, type NormalizedFinding } from "./store";
 import { recordAiUsage } from "./quota";
@@ -12,6 +12,7 @@ export interface ProofreadInput {
   scope: "unit" | "selection";
   selectionText?: string;
   providerId?: string;
+  clientText?: string;
 }
 
 export interface ProofreadResult {
@@ -66,6 +67,22 @@ export async function runProofread(
   if (sourceText === "") throw new Error("対象の本文がありません");
 
   const text = sourceText.slice(0, aiLimits(plan).maxInputChars);
+  let resultText: string;
+if (input.clientText) {
+  resultText = input.clientText;
+} else if (isSarashina(provider.baseUrl)) {
+  throw new ClientCallRequiredError({
+    provider: {
+      baseUrl: provider.baseUrl,
+      model: provider.model,
+      apiKey: provider.apiKey,
+      protocol: provider.protocol,
+    },
+    system: PROOFREAD_SYSTEM,
+    user: proofreadUser(text),
+    maxTokens: 16000,
+  });
+} else {
   const result = await callTextProvider({
     provider,
     system: PROOFREAD_SYSTEM,
@@ -73,11 +90,13 @@ export async function runProofread(
     maxTokens: 16000,
     reasoningEffort: "low",
   });
+  resultText = result.text;
   await recordAiUsage(userId, {
     textTokens: (result.usage?.inputTokens ?? 0) + (result.usage?.outputTokens ?? 0),
     costUsd: result.usage?.costUsd,
   });
-  const parsed = extractJson(result.text) as { findings?: unknown };
+}
+  const parsed = extractJson(resultText) as { findings?: unknown };
   const findings = normalizeFindings(parsed.findings, sourceText);
   const rows = await insertFindings(userId, input.unitId, "proofread", findings);
   return { findings: rows, provider: provider.label, model: provider.model };
