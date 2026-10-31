@@ -5,7 +5,7 @@ import { users } from "@/lib/db/schema";
 import { consumeLoginToken } from "@/lib/passkey/server";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  session: { strategy: "jwt" },
+  session: { strategy: "jwt", maxAge: 90 * 24 * 60 * 60 },
   trustHost: true,
   providers: [
     Credentials({
