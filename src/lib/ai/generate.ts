@@ -31,7 +31,7 @@ export async function runGenerate(userId: string, input: GenerateInput): Promise
   let resultText: string;
 if (input.clientText) {
   resultText = input.clientText;
-} else if (isSarashina(provider.baseUrl) || isLocalProvider(provider.baseUrl)) {
+} else if (isSarashina(provider.baseUrl)) {
   throw new ClientCallRequiredError({
     provider: {
       baseUrl: provider.baseUrl,
