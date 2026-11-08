@@ -58,13 +58,20 @@ export async function callSarashinaClient(
   return content;
 }
 
-export async function callAiEndpoint<T = any>(url: string, body: Record<string, unknown>): Promise<T> {
+interface AiEndpointResponse {
+  clientCall?: boolean;
+  provider?: { baseUrl: string; model: string; apiKey: string };
+  request?: { system: string; user: string; maxTokens: number };
+  error?: string;
+}
+
+export async function callAiEndpoint<T = unknown>(url: string, body: Record<string, unknown>): Promise<T> {
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  let data = (await res.json()) as any;
+  let data = (await res.json()) as AiEndpointResponse;
   if (data?.clientCall && data?.provider && data?.request) {
     const text = await callSarashinaClient(data.provider, data.request);
     const res2 = await fetch(url, {
@@ -72,7 +79,7 @@ export async function callAiEndpoint<T = any>(url: string, body: Record<string, 
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...body, clientText: text }),
     });
-    data = await res2.json();
+    data = (await res2.json()) as typeof data;
     if (!res2.ok) throw new Error(data?.error ?? "AI 呼び出しに失敗しました");
     return data as T;
   }
