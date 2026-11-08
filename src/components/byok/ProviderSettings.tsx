@@ -156,11 +156,12 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
             }
           : null;
       if (!body) return;
-      if (body && typeof (body as any).baseUrl === "string" && /sarashina/i.test((body as any).baseUrl)) {
+      const draft = "baseUrl" in body ? body : null;
+      if (draft && typeof draft.baseUrl === "string" && /sarashina/i.test(draft.baseUrl)) {
   const data = await testSarashinaClient(
-    (body as any).baseUrl,
-    (body as any).model,
-    (body as any).apiKey ?? "",
+    draft.baseUrl,
+    draft.model,
+    draft.apiKey ?? "",
   );
   setTestResult(data);
   return;
