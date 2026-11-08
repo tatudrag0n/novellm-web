@@ -5,6 +5,8 @@ import { BrandLogo } from "@/components/layout/BrandLogo";
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
+import { detectPasskeyBlocker, serverErrorMessage } from "@/lib/passkey/client";
+import { passkeyErrorMessage } from "@/lib/passkey/messages";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 
 type Mode = "login" | "register" | "recover";
@@ -37,7 +39,16 @@ export default function SignInPage() {
         body: JSON.stringify({ email: email.trim() || undefined }),
       });
       const options = (await optRes.json()) as Record<string, unknown> & { error?: string };
-      if (!optRes.ok) throw new Error(options.error ?? "ログインを開始できませんでした");
+      if (!optRes.ok) throw new Error(serverErrorMessage(options, "ログインを開始できませんでした"));
+      const blocker = detectPasskeyBlocker(
+        {
+          isSecureContext: window.isSecureContext,
+          hasPublicKeyCredential: "PublicKeyCredential" in window,
+          hostname: window.location.hostname,
+        },
+        options,
+      );
+      if (blocker !== null) throw new Error(blocker);
 
       const assertion = await startAuthentication({
         optionsJSON: options as unknown as Parameters<
@@ -50,10 +61,10 @@ export default function SignInPage() {
         body: JSON.stringify({ credential: assertion }),
       });
       const data = (await verRes.json()) as { loginToken?: string; error?: string };
-      if (!verRes.ok || !data.loginToken) throw new Error(data.error ?? "認証に失敗しました");
+      if (!verRes.ok || !data.loginToken) throw new Error(serverErrorMessage(data, "認証に失敗しました"));
       await signIn("passkey", { loginToken: data.loginToken, redirectTo: "/works" });
     } catch (e) {
-      setError((e as Error).message);
+      setError(passkeyErrorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -81,7 +92,16 @@ export default function SignInPage() {
         }),
       });
       const options = (await optRes.json()) as Record<string, unknown> & { error?: string };
-      if (!optRes.ok) throw new Error(options.error ?? "登録を開始できませんでした");
+      if (!optRes.ok) throw new Error(serverErrorMessage(options, "登録を開始できませんでした"));
+      const blocker = detectPasskeyBlocker(
+        {
+          isSecureContext: window.isSecureContext,
+          hasPublicKeyCredential: "PublicKeyCredential" in window,
+          hostname: window.location.hostname,
+        },
+        options,
+      );
+      if (blocker !== null) throw new Error(blocker);
 
       const credential = await startRegistration({
         optionsJSON: options as unknown as Parameters<
@@ -94,10 +114,10 @@ export default function SignInPage() {
         body: JSON.stringify({ credential }),
       });
       const data = (await verRes.json()) as { loginToken?: string; error?: string };
-      if (!verRes.ok || !data.loginToken) throw new Error(data.error ?? "登録に失敗しました");
+      if (!verRes.ok || !data.loginToken) throw new Error(serverErrorMessage(data, "登録に失敗しました"));
       await signIn("passkey", { loginToken: data.loginToken, redirectTo: "/works" });
     } catch (e) {
-      setError((e as Error).message);
+      setError(passkeyErrorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -118,7 +138,7 @@ export default function SignInPage() {
       });
       const verified = (await verRes.json()) as { recoveryToken?: string; error?: string };
       if (!verRes.ok || !verified.recoveryToken) {
-        throw new Error(verified.error ?? "復旧コードを確認できませんでした");
+        throw new Error(serverErrorMessage(verified, "復旧コードを確認できませんでした"));
       }
 
       const optRes = await fetch("/api/passkey/recover/register/options", {
@@ -127,7 +147,16 @@ export default function SignInPage() {
         body: JSON.stringify({ recoveryToken: verified.recoveryToken }),
       });
       const options = (await optRes.json()) as Record<string, unknown> & { error?: string };
-      if (!optRes.ok) throw new Error(options.error ?? "再登録を開始できませんでした");
+      if (!optRes.ok) throw new Error(serverErrorMessage(options, "再登録を開始できませんでした"));
+      const blocker = detectPasskeyBlocker(
+        {
+          isSecureContext: window.isSecureContext,
+          hasPublicKeyCredential: "PublicKeyCredential" in window,
+          hostname: window.location.hostname,
+        },
+        options,
+      );
+      if (blocker !== null) throw new Error(blocker);
 
       const credential = await startRegistration({
         optionsJSON: options as unknown as Parameters<
@@ -141,11 +170,11 @@ export default function SignInPage() {
       });
       const data = (await regRes.json()) as { loginToken?: string; error?: string };
       if (!regRes.ok || !data.loginToken) {
-        throw new Error(data.error ?? "パスキーの再登録に失敗しました");
+        throw new Error(serverErrorMessage(data, "パスキーの再登録に失敗しました"));
       }
       await signIn("passkey", { loginToken: data.loginToken, redirectTo: "/works" });
     } catch (e) {
-      setError((e as Error).message);
+      setError(passkeyErrorMessage(e));
     } finally {
       setBusy(false);
     }
