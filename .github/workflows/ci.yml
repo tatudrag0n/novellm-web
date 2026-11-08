@@ -19,3 +19,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+      # Workers Builds と同じ OpenNext ビルドを PR でも回し、デプロイ前に壊れたビルドを検出する
+      - run: pnpm exec opennextjs-cloudflare build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
