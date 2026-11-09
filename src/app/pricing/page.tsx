@@ -50,6 +50,9 @@ export default function PricingPage() {
         <Link href="/help" className="hover:text-neutral-300">
           ヘルプ
         </Link>
+        <Link href="/contact" className="hover:text-neutral-300">
+          お問い合わせ
+        </Link>
       </div>
     </div>
   );

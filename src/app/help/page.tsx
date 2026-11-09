@@ -145,6 +145,9 @@ export default function HelpPage() {
         <Link href="/pricing" className="hover:text-neutral-300">
           料金
         </Link>
+        <Link href="/contact" className="hover:text-neutral-300">
+          お問い合わせ
+        </Link>
       </div>
     </div>
   );
