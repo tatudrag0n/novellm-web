@@ -1,6 +1,12 @@
 import { LegalLayout, LegalSection } from "@/components/legal/LegalLayout";
 import { LEGAL_CONFIG } from "@/lib/legal/config";
 
+export const metadata = {
+  title: "プライバシーポリシー",
+  description: "Novellm における個人情報の取り扱いについて。取得する情報、利用目的、保管方法を定めています。",
+  alternates: { canonical: "/privacy" },
+};
+
 export default function PrivacyPage() {
   return (
     <LegalLayout title="プライバシーポリシー">
