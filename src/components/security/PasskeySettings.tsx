@@ -1,6 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { startRegistration } from "@simplewebauthn/browser";
+import {
+  detectPasskeyBlocker,
+  serverErrorMessage,
+} from "@/lib/passkey/client";
+import { passkeyErrorMessage } from "@/lib/passkey/messages";
 
 interface CredentialSummary {
   id: string;
@@ -74,6 +80,45 @@ export function PasskeySettings() {
     }
   };
 
+  const addPasskey = async (): Promise<void> => {
+    setBusy(true);
+    setError(null);
+    try {
+      const optRes = await fetch("/api/passkey/add/options", { method: "POST" });
+      const options = (await optRes.json()) as Record<string, unknown> & { error?: string };
+      if (!optRes.ok) throw new Error(serverErrorMessage(options, "パスキー追加を開始できませんでした"));
+      const blocker = detectPasskeyBlocker(
+        {
+          isSecureContext: window.isSecureContext,
+          hasPublicKeyCredential: "PublicKeyCredential" in window,
+          hostname: window.location.hostname,
+        },
+        options,
+      );
+      if (blocker !== null) throw new Error(blocker);
+
+      const credential = await startRegistration({
+        optionsJSON: options as unknown as Parameters<
+          typeof startRegistration
+        >[0]["optionsJSON"],
+      });
+      const verRes = await fetch("/api/passkey/register/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ credential }),
+      });
+      const data = (await verRes.json()) as { ok?: boolean; error?: string };
+      if (!verRes.ok || !data.ok) {
+        throw new Error(serverErrorMessage(data, "パスキーの追加に失敗しました"));
+      }
+      await refresh();
+    } catch (e) {
+      setError(passkeyErrorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const remove = async (credential: CredentialSummary): Promise<void> => {
     if (!confirm("このパスキーを削除しますか?この端末ではログインできなくなります。")) return;
     setBusy(true);
@@ -107,14 +152,22 @@ export function PasskeySettings() {
       )}
 
       <section className="border border-neutral-800 bg-neutral-900/60 p-4">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-semibold">パスキー</h2>
           <span className="bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-400">
             {credentials.length} 件
           </span>
+          <button
+            type="button"
+            onClick={() => void addPasskey()}
+            disabled={busy}
+            className="ml-auto bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
+          >
+            {busy ? "処理中…" : "この端末のパスキーを追加"}
+          </button>
         </div>
-        <p className="mt-1 text-[10px] text-neutral-500">
-          登録済みのパスキーです。最後の 1 件は削除できません。
+        <p className="mt-1 text-[10px] leading-relaxed text-neutral-500">
+          スマホで作ったパスキーでも、ログイン中なら PC など別の端末用のパスキーをここから追加できます。追加しても既存のパスキーは使えます。
         </p>
         <ul className="mt-3 space-y-1.5">
           {credentials.map((c) => (
