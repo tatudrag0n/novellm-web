@@ -1,6 +1,12 @@
 import { LegalLayout, LegalSection } from "@/components/legal/LegalLayout";
 import { LEGAL_CONFIG } from "@/lib/legal/config";
 
+export const metadata = {
+  title: "利用規約",
+  description: "Novellm の利用規約。サービスの利用条件、禁止事項、アカウントの削除について定めています。",
+  alternates: { canonical: "/terms" },
+};
+
 export default function TermsPage() {
   return (
     <LegalLayout title="利用規約">

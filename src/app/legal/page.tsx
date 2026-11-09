@@ -1,6 +1,12 @@
 import { LegalLayout, LegalSection } from "@/components/legal/LegalLayout";
 import { LEGAL_CONFIG } from "@/lib/legal/config";
 
+export const metadata = {
+  title: "特定商取引法に基づく表記",
+  description: "Novellm の特定商取引法に基づく表記。販売事業者、料金、支払方法、返金についての表記です。",
+  alternates: { canonical: "/legal" },
+};
+
 export default function LegalPage() {
   return (
     <LegalLayout title="特定商取引法に基づく表記">
