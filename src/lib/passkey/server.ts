@@ -124,6 +124,32 @@ export async function createRegistrationOptions(input: {
   return { options, userId: user.id };
 }
 
+export async function createAddCredentialOptions(userId: string) {
+  const db = await getDb();
+  const user = (
+    await db.select().from(users).where(eq(users.id, userId)).limit(1)
+  )[0];
+  if (!user) throw new Error("ユーザーが見つかりません");
+  const credentials = await listCredentials(user.id);
+  const options = await generateRegistrationOptions({
+    rpName: RP_NAME,
+    rpID: rpId(),
+    userID: new TextEncoder().encode(user.id),
+    userName: user.email,
+    userDisplayName: user.name ?? user.email,
+    attestationType: "none",
+    excludeCredentials: credentials.map((c) => ({
+      id: c.id,
+      transports: parseStoredTransports(c.transports),
+    })),
+    authenticatorSelection: {
+      residentKey: "required",
+      userVerification: "preferred",
+    },
+  });
+  return { options, userId: user.id };
+}
+
 interface VerifiedCredential {
   id: string;
   publicKey: string;
