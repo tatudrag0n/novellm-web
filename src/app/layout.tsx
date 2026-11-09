@@ -27,6 +27,9 @@ export const metadata: Metadata = {
     title: TITLE,
     description: DESCRIPTION,
   },
+  verification: {
+    google: "E3iiQAN9i7dKmejVcbTKu6jdO44FIRnxZBj8HHJiQys",
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
