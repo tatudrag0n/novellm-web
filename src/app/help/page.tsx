@@ -77,6 +77,7 @@ const SECTIONS: Array<{ title: string; items: Array<{ q: string; a: string }> }>
 export const metadata = {
   title: "ヘルプ",
   description: "Novellm の使い方、AI(BYOK)、料金、アカウントに関するよくある質問。",
+  alternates: { canonical: "/help" },
 };
 
 export default function HelpPage() {

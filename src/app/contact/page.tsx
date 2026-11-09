@@ -6,6 +6,7 @@ import { ThemeToggle } from "@/components/layout/ThemeToggle";
 export const metadata = {
   title: "お問い合わせ",
   description: "Novellm へのお問い合わせ。ご意見・ご不具合の報告・その他のご連絡はこちらから。",
+  alternates: { canonical: "/contact" },
 };
 
 const CATEGORIES: Array<{ title: string; body: string }> = [

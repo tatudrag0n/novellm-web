@@ -6,6 +6,7 @@ import { ThemeToggle } from "@/components/layout/ThemeToggle";
 export const metadata = {
   title: "料金",
   description: "Novellm の料金プラン。AI は BYOK で、料金に AI 利用料は含まれません。",
+  alternates: { canonical: "/pricing" },
 };
 
 export default function PricingPage() {
