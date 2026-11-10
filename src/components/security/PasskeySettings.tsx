@@ -28,6 +28,8 @@ export function PasskeySettings() {
   const [remaining, setRemaining] = useState<number | null>(null);
   const [credentials, setCredentials] = useState<CredentialSummary[]>([]);
   const [codes, setCodes] = useState<string[] | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [passwordSaved, setPasswordSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -119,6 +121,31 @@ export function PasskeySettings() {
     }
   };
 
+  const savePassword = async (): Promise<void> => {
+    if (newPassword.length < 8) {
+      setError("パスワードは 8 文字以上で入力してください");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setPasswordSaved(false);
+    try {
+      const res = await fetch("/api/account/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: newPassword }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) throw new Error(data.error ?? "保存に失敗しました");
+      setNewPassword("");
+      setPasswordSaved(true);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const remove = async (credential: CredentialSummary): Promise<void> => {
     if (!confirm("このパスキーを削除しますか?この端末ではログインできなくなります。")) return;
     setBusy(true);
@@ -194,6 +221,37 @@ export function PasskeySettings() {
             </li>
           )}
         </ul>
+      </section>
+
+      <section className="border border-neutral-800 bg-neutral-900/60 p-4">
+        <h2 className="text-sm font-semibold">パスワードログイン</h2>
+        <p className="mt-1 text-[10px] leading-relaxed text-neutral-500">
+          メールアドレスとパスワードを設定すると、生体認証や画面ロックのない端末でもログインできます。ログイン画面の「パスワード」タブから使います。
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <input
+            type="password"
+            value={newPassword}
+            onChange={(e) => {
+              setNewPassword(e.target.value);
+              setPasswordSaved(false);
+            }}
+            placeholder="8 文字以上"
+            autoComplete="new-password"
+            className="min-w-0 flex-1 border border-neutral-700 bg-neutral-800 px-2.5 py-2 text-sm text-neutral-100 outline-none transition-colors focus:border-emerald-600"
+          />
+          <button
+            type="button"
+            onClick={() => void savePassword()}
+            disabled={busy || newPassword.length < 8}
+            className="bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
+          >
+            {busy ? "保存中…" : "パスワードを設定"}
+          </button>
+        </div>
+        {passwordSaved && (
+          <p className="mt-2 text-[10px] text-emerald-400">パスワードを保存しました。</p>
+        )}
       </section>
 
       <section className="border border-neutral-800 bg-neutral-900/60 p-4">

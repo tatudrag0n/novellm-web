@@ -17,6 +17,7 @@ export const SCHEMA_STATEMENTS = [
     id text PRIMARY KEY,
     email text NOT NULL UNIQUE,
     name text,
+    password_hash text,
     terms_accepted_at integer,
     ai_mode text NOT NULL DEFAULT 'operator',
     created_at integer NOT NULL DEFAULT (unixepoch())
@@ -243,6 +244,11 @@ export const SCHEMA_STATEMENTS = [
 async function ensureSchema(db: AppDb): Promise<void> {
   for (const statement of SCHEMA_STATEMENTS) {
     await db.run(sql.raw(statement));
+  }
+  try {
+    await db.run(sql.raw("ALTER TABLE users ADD COLUMN password_hash text"));
+  } catch {
+    return;
   }
 }
 

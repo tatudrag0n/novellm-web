@@ -24,6 +24,7 @@ export const users = sqliteTable("users", {
   id: text("id").primaryKey(),
   email: text("email").notNull().unique(),
   name: text("name"),
+  passwordHash: text("password_hash"),
   termsAcceptedAt: integer("terms_accepted_at", { mode: "timestamp" }),
   aiMode: text("ai_mode", { enum: ["operator", "byok"] }).notNull().default("operator"),
   createdAt: createdAt(),

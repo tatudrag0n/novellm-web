@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 import { useState } from "react";
 import { signIn } from "next-auth/react";
@@ -9,7 +10,7 @@ import { detectPasskeyBlocker, serverErrorMessage } from "@/lib/passkey/client";
 import { passkeyErrorMessage } from "@/lib/passkey/messages";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 
-type Mode = "login" | "register" | "recover";
+type Mode = "login" | "register" | "recover" | "password";
 
 const inputClass =
   "mt-1 w-full border border-neutral-700 bg-neutral-800 px-2.5 py-2 text-sm text-neutral-100 outline-none transition-colors focus:border-emerald-600";
@@ -18,13 +19,16 @@ const TABS: Array<{ id: Mode; label: string }> = [
   { id: "login", label: "ログイン" },
   { id: "register", label: "新規登録" },
   { id: "recover", label: "復旧" },
+  { id: "password", label: "パスワード" },
 ];
 
 export default function SignInPage() {
+  const router = useRouter();
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -123,6 +127,31 @@ export default function SignInPage() {
     }
   };
 
+  const passwordLogin = async (): Promise<void> => {
+    if (email.trim() === "" || password === "") {
+      setError("メールアドレスとパスワードを入力してください");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = (await signIn("password", {
+        email: email.trim(),
+        password,
+        redirect: false,
+      })) as { error?: string | null } | undefined;
+      if (res?.error) {
+        setError("メールアドレスまたはパスワードが違います");
+        return;
+      }
+      router.push("/works");
+    } catch {
+      setError("メールアドレスまたはパスワードが違います");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const recover = async (): Promise<void> => {
     if (email.trim() === "" || code.trim() === "") {
       setError("メールアドレスと復旧コードを入力してください");
@@ -183,6 +212,7 @@ export default function SignInPage() {
   const submit = (): void => {
     if (mode === "login") void login();
     else if (mode === "register") void register();
+    else if (mode === "password") void passwordLogin();
     else void recover();
   };
 
@@ -279,6 +309,23 @@ export default function SignInPage() {
             />
           </label>
         )}
+        {mode === "password" && (
+          <>
+            <label className="mt-3 block text-[11px] text-neutral-500">
+              パスワード
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className={inputClass}
+                autoComplete="current-password"
+              />
+            </label>
+            <p className="mt-1 text-[10px] text-neutral-600">
+              パスワードはセキュリティ設定で設定できます。生体認証のない端末でもログインできます。
+            </p>
+          </>
+        )}
 
         <button
           type="button"
@@ -292,7 +339,9 @@ export default function SignInPage() {
               ? "パスキーでログイン"
               : mode === "register"
                 ? "パスキーを登録"
-                : "復旧コードで確認"}
+                : mode === "password"
+                  ? "パスワードでログイン"
+                  : "復旧コードで確認"}
         </button>
 
         {error && <p className="mt-3 text-[11px] text-red-400">{error}</p>}
