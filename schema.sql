@@ -2,6 +2,7 @@ CREATE TABLE IF NOT EXISTS users (
     id text PRIMARY KEY,
     email text NOT NULL UNIQUE,
     name text,
+    password_hash text,
     terms_accepted_at integer,
     ai_mode text NOT NULL DEFAULT 'operator',
     created_at integer NOT NULL DEFAULT (unixepoch())

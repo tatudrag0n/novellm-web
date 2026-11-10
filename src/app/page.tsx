@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { auth } from "@/auth";
 
 const FEATURES = [
   {
@@ -52,7 +53,8 @@ const jsonLd = {
   },
 };
 
-export default function Home() {
+export default async function Home() {
+  const session = await auth();
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-10">
       <script
@@ -77,12 +79,21 @@ export default function Home() {
           >
             ヘルプ
           </Link>
-          <Link
-            href="/signin"
-            className="bg-emerald-600 px-3 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500"
-          >
-            ログイン / 新規登録
-          </Link>
+          {session ? (
+            <Link
+              href="/works"
+              className="bg-emerald-600 px-3 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500"
+            >
+              作品を開く
+            </Link>
+          ) : (
+            <Link
+              href="/signin"
+              className="bg-emerald-600 px-3 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500"
+            >
+              ログイン / 新規登録
+            </Link>
+          )}
           <ThemeToggle />
         </nav>
       </header>
@@ -102,12 +113,21 @@ export default function Home() {
           なので、使うモデルと費用はあなたが選べます。
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
-          <Link
-            href="/signin"
-            className="bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-500"
-          >
-            無料で始める
-          </Link>
+          {session ? (
+            <Link
+              href="/works"
+              className="bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-500"
+            >
+              作品を開く
+            </Link>
+          ) : (
+            <Link
+              href="/signin"
+              className="bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-500"
+            >
+              無料で始める
+            </Link>
+          )}
           <Link
             href="/pricing"
             className="border border-neutral-700 bg-neutral-900 px-5 py-2.5 text-sm text-neutral-300 transition-colors hover:bg-neutral-800"
