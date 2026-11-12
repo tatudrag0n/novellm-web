@@ -32,6 +32,7 @@ export default function SignInPage() {
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [registerPassword, setRegisterPassword] = useState("");
 
   const login = async (): Promise<void> => {
     setBusy(true);
@@ -81,6 +82,32 @@ export default function SignInPage() {
     }
     if (!agreed) {
       setError("利用規約とプライバシーポリシーへの同意が必要です");
+      return;
+    }
+    if (registerPassword !== "") {
+      setBusy(true);
+      setError(null);
+      try {
+        const res = await fetch("/api/account/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: email.trim(),
+            name: name.trim() || undefined,
+            password: registerPassword,
+          }),
+        });
+        if (!res.ok) {
+          const data = (await res.json().catch(() => null)) as { error?: string } | null;
+          setError(serverErrorMessage(data, "登録に失敗しました。入力内容を確認してください。"));
+          return;
+        }
+        router.push("/works");
+      } catch {
+        setError("登録に失敗しました。時間をおいて再度お試しください。");
+      } finally {
+        setBusy(false);
+      }
       return;
     }
     setBusy(true);
@@ -296,6 +323,18 @@ export default function SignInPage() {
               </span>
             </label>
           </>
+        )}
+        {mode === "register" && (
+          <label className="mt-3 block text-[11px] text-neutral-500">
+            パスワード
+            <input
+              type="password"
+              value={registerPassword}
+              onChange={(e) => setRegisterPassword(e.target.value)}
+              className={inputClass}
+              autoComplete="new-password"
+            />
+          </label>
         )}
         {mode === "recover" && (
           <label className="mt-3 block text-[11px] text-neutral-500">
