@@ -12,6 +12,7 @@ import { and, eq } from "drizzle-orm";
 import { normalizeTransports, parseStoredTransports } from "@/lib/passkey/client";
 import { getDb } from "@/lib/db";
 import { passkeyLoginTokens, users, webauthnCredentials } from "@/lib/db/schema";
+import { hasPassword } from "@/lib/password";
 
 const RP_NAME = "Novellm";
 
@@ -98,8 +99,10 @@ export async function createRegistrationOptions(input: {
   if (user) {
     // パスキーが 1 本も無い既存行は「登録が途中で中断されたアカウント」。
     // ここで弾くとログインも再登録もできない行き止まりになるため、そのまま再利用する。
+    // ただしパスワード設定済みのユーザーは再利用しない。再利用を許すと、他人が同じメール
+    // アドレスでパスキーを登録してアカウントを乗っ取れてしまうため。
     const existing = await listCredentials(user.id);
-    if (existing.length > 0) {
+    if (existing.length > 0 || (await hasPassword(user.id))) {
       throw new Error("このメールアドレスは既に登録されています。ログインしてください。");
     }
   } else {

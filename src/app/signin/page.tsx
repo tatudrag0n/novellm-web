@@ -8,6 +8,7 @@ import { startAuthentication, startRegistration } from "@simplewebauthn/browser"
 import { detectPasskeyBlocker, serverErrorMessage } from "@/lib/passkey/client";
 import { passkeyErrorMessage } from "@/lib/passkey/messages";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { PasswordAuthForm } from "@/components/security/PasswordAuthForm";
 
 type Mode = "login" | "register" | "recover";
 
@@ -294,6 +295,8 @@ export default function SignInPage() {
                 ? "パスキーを登録"
                 : "復旧コードで確認"}
         </button>
+
+        <PasswordAuthForm onError={setError} />
 
         {error && <p className="mt-3 text-[11px] text-red-400">{error}</p>}
       </div>
