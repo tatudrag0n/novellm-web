@@ -47,6 +47,7 @@ pnpm dev                     # http://localhost:3000
 
 - ローカル DB は SQLite(`.data/novellm.db`)。本番は Cloudflare D1
 - ログインはパスキー(WebAuthn)が基本。初回は `/signin` の「新規登録」でメールアドレスとパスキーを登録する。パスキーが使えない環境では同じ `/signin` の「メールアドレスとパスワード」からも登録・ログインできる
+- 別端末でパスキーログインしている場合は、その端末でログインしたあと「設定 › セキュリティ」からパスワードを設定できる。以後はメールアドレスとパスワードでもログインできる(`/api/password/register` はログイン済み本人のメールアドレスなら パスワード設定として通り、他人のメールアドレスは 409 `EMAIL_TAKEN` で拒否する)
 - ローカルでは `localhost` がパスキーの RP ID になる(`PASSKEY_RP_ID` / `PASSKEY_ORIGIN` で上書き可)
 
 ```sh

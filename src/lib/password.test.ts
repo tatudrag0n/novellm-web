@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { hashPassword, validatePassword, verifyPassword } from "./password";
+import {
+  EMAIL_TAKEN_MESSAGE,
+  EmailTakenError,
+  hashPassword,
+  validatePassword,
+  verifyPassword,
+} from "./password";
 
 const PASSWORD = "novel-writing-password";
 
@@ -101,5 +107,14 @@ describe("validatePassword", () => {
 
   it("条件を満たせば通る", () => {
     expect(message(() => validatePassword(PASSWORD, "user@example.com"))).toBe("");
+  });
+});
+
+describe("EmailTakenError", () => {
+  it("code は EMAIL_TAKEN で、次に取る行動が分かるメッセージを持つ", () => {
+    const error = new EmailTakenError();
+    expect(error.code).toBe("EMAIL_TAKEN");
+    expect(error.message).toBe(EMAIL_TAKEN_MESSAGE);
+    expect(error.message).toContain("設定 › セキュリティ");
   });
 });
