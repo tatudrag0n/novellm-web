@@ -11,7 +11,18 @@ import { checkRateLimit } from "@/lib/rate-limit";
  */
 
 const ALGORITHM = "pbkdf2-sha256";
-const ITERATIONS = 210_000;
+
+/**
+ * PBKDF2-SHA256 の反復回数の上限。Cloudflare Workers 本番はこれを超えると
+ * `NotSupportedError`("Pbkdf2 failed: iteration counts above 100000 are not supported")
+ * を投げるため、保存するハッシュの反復回数は必ずこの値以下にする。
+ *
+ * ローカルの Node / workerd にはこの上限が無いのでテストでは検出できない。
+ * 値を上げると本番でだけパスワード設定・ログインが 500 になる。上げないこと。
+ * 参考: https://community.cloudflare.com/t/pbkdf2-iteration-limit-on-workers-free/965725
+ */
+export const MAX_SUPPORTED_ITERATIONS = 100_000;
+const ITERATIONS = MAX_SUPPORTED_ITERATIONS;
 const SALT_BYTES = 16;
 const KEY_BYTES = 32;
 const MIN_LENGTH = 8;
@@ -58,10 +69,30 @@ async function derive(password: string, salt: Uint8Array<ArrayBuffer>, iteration
   return new Uint8Array(bits);
 }
 
-/** "pbkdf2-sha256$210000$<salt>$<hash>" 形式で保存する */
+/** 想定外の失敗をユーザー向けの文言に置き換えるときのメッセージ */
+export const PASSWORD_PROCESSING_ERROR_MESSAGE =
+  "パスワードの処理に失敗しました。少し時間をおいて再試行してください";
+
+/** ハッシュ化・検証がプラットフォーム都合で失敗したとき(呼び出し側は 500 として扱う) */
+export class PasswordProcessingError extends Error {
+  readonly code = "PASSWORD_PROCESSING";
+
+  constructor() {
+    super(PASSWORD_PROCESSING_ERROR_MESSAGE);
+    this.name = "PasswordProcessingError";
+  }
+}
+
+/** "pbkdf2-sha256$100000$<salt>$<hash>" 形式で保存する */
 export async function hashPassword(password: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
-  const hash = await derive(password, salt, ITERATIONS);
+  let hash: Uint8Array<ArrayBuffer>;
+  try {
+    hash = await derive(password, salt, ITERATIONS);
+  } catch {
+    // プラットフォームの生メッセージ(例: "Pbkdf2 failed: ...")はユーザーに見せない
+    throw new PasswordProcessingError();
+  }
   return `${ALGORITHM}$${ITERATIONS}$${bytesToBase64Url(salt)}$${bytesToBase64Url(hash)}`;
 }
 
@@ -104,30 +135,47 @@ function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
   const parsed = parseHash(stored);
   if (!parsed) return false;
-  const derived = await derive(password, parsed.salt, parsed.iterations);
-  return timingSafeEqual(derived, parsed.hash);
+  // Workers 本番は上限超えの反復回数を処理できず NotSupportedError を投げる。
+  // 古い(上限超えの)保存値を持っていても 500 にせず、ログイン失敗として扱う。
+  if (parsed.iterations > MAX_SUPPORTED_ITERATIONS) return false;
+  try {
+    const derived = await derive(password, parsed.salt, parsed.iterations);
+    return timingSafeEqual(derived, parsed.hash);
+  } catch {
+    return false;
+  }
+}
+
+/** 入力内容の検証エラー。メッセージはそのままユーザーに返してよい */
+export class PasswordValidationError extends Error {
+  readonly code = "PASSWORD_INVALID";
+
+  constructor(message: string) {
+    super(message);
+    this.name = "PasswordValidationError";
+  }
 }
 
 /** 強度チェック。問題があれば日本語メッセージ付きの Error を投げる */
 export function validatePassword(password: string, email?: string): void {
   if (typeof password !== "string" || password === "") {
-    throw new Error("パスワードを入力してください");
+    throw new PasswordValidationError("パスワードを入力してください");
   }
   if (Array.from(password).length < MIN_LENGTH) {
-    throw new Error("パスワードは8文字以上で入力してください");
+    throw new PasswordValidationError("パスワードは8文字以上で入力してください");
   }
   if (Array.from(password).length > MAX_LENGTH) {
-    throw new Error("パスワードは128文字以内で入力してください");
+    throw new PasswordValidationError("パスワードは128文字以内で入力してください");
   }
   if (new TextEncoder().encode(password).length > MAX_BYTES) {
-    throw new Error("パスワードが長すぎます");
+    throw new PasswordValidationError("パスワードが長すぎます");
   }
   if (password.trim() === "") {
-    throw new Error("パスワードに空白以外の文字を含めてください");
+    throw new PasswordValidationError("パスワードに空白以外の文字を含めてください");
   }
   if (email !== undefined && email.trim() !== "") {
     if (password.toLowerCase() === normalizeEmail(email)) {
-      throw new Error("パスワードはメールアドレスと同じにできません");
+      throw new PasswordValidationError("パスワードはメールアドレスと同じにできません");
     }
   }
 }
@@ -173,10 +221,10 @@ export async function registerWithPassword(input: {
   session?: PasswordSession;
 }): Promise<{ id: string; email: string; name: string | null; mode: PasswordRegistrationMode }> {
   const email = normalizeEmail(input.email);
-  if (email === "") throw new Error("メールアドレスを入力してください");
-  if (!EMAIL_PATTERN.test(email)) throw new Error("メールアドレスが不正です");
+  if (email === "") throw new PasswordValidationError("メールアドレスを入力してください");
+  if (!EMAIL_PATTERN.test(email)) throw new PasswordValidationError("メールアドレスが不正です");
   if (input.acceptedTerms !== true) {
-    throw new Error("利用規約とプライバシーポリシーへの同意が必要です");
+    throw new PasswordValidationError("利用規約とプライバシーポリシーへの同意が必要です");
   }
   validatePassword(input.password, email);
 
@@ -327,9 +375,9 @@ export async function changePassword(
 
   if (current) {
     const currentPassword = input.currentPassword ?? "";
-    if (currentPassword === "") throw new Error("現在のパスワードを入力してください");
+    if (currentPassword === "") throw new PasswordValidationError("現在のパスワードを入力してください");
     if (!(await verifyPassword(currentPassword, current.passwordHash))) {
-      throw new Error("現在のパスワードが正しくありません");
+      throw new PasswordValidationError("現在のパスワードが正しくありません");
     }
   }
 
@@ -340,7 +388,7 @@ export async function changePassword(
       .where(eq(users.id, userId))
       .limit(1)
   )[0];
-  if (!user) throw new Error("ユーザーが見つかりません");
+  if (!user) throw new PasswordValidationError("ユーザーが見つかりません");
 
   validatePassword(input.newPassword, user.email);
   await setPassword(userId, input.newPassword);

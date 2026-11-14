@@ -60,7 +60,7 @@ describe("registerWithPassword / verifyPasswordLogin", () => {
         .where(eq(userPasswords.userId, registered.id))
         .limit(1)
     )[0];
-    expect(row.passwordHash.startsWith("pbkdf2-sha256$210000$")).toBe(true);
+    expect(row.passwordHash.startsWith("pbkdf2-sha256$100000$")).toBe(true);
     expect(row.passwordHash.includes(PASSWORD)).toBe(false);
   });
 
