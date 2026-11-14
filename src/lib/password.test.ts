@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   EMAIL_TAKEN_MESSAGE,
   EmailTakenError,
+  MAX_SUPPORTED_ITERATIONS,
+  PASSWORD_PROCESSING_ERROR_MESSAGE,
   hashPassword,
   validatePassword,
   verifyPassword,
@@ -10,17 +12,23 @@ import {
 const PASSWORD = "novel-writing-password";
 
 describe("hashPassword", () => {
-  it("pbkdf2-sha256$210000$<salt>$<hash> 形式で保存する", async () => {
+  it("pbkdf2-sha256$100000$<salt>$<hash> 形式で保存する", async () => {
     const stored = await hashPassword(PASSWORD);
     const parts = stored.split("$");
     expect(parts).toHaveLength(4);
     expect(parts[0]).toBe("pbkdf2-sha256");
-    expect(parts[1]).toBe("210000");
+    expect(parts[1]).toBe("100000");
+    expect(parts[1]).toBe(String(MAX_SUPPORTED_ITERATIONS));
     expect(parts[2]).toMatch(/^[A-Za-z0-9_-]+$/);
     expect(parts[3]).toMatch(/^[A-Za-z0-9_-]+$/);
     // ソルト 16 bytes / 導出鍵 32 bytes の base64url
     expect(parts[2].length).toBe(22);
     expect(parts[3].length).toBe(43);
+  });
+
+  it("反復回数は Cloudflare Workers 本番の上限を超えない", async () => {
+    const stored = await hashPassword(PASSWORD);
+    expect(Number(stored.split("$")[1])).toBeLessThanOrEqual(MAX_SUPPORTED_ITERATIONS);
   });
 
   it("保存値に平文が含まれない", async () => {
@@ -62,6 +70,61 @@ describe("verifyPassword", () => {
     ];
     for (const stored of invalid) {
       expect(await verifyPassword(PASSWORD, stored)).toBe(false);
+    }
+  });
+
+  // 本番の Workers は 100,000 回超の PBKDF2 を実行できない。ローカルには上限が無いため、
+  // このガードが「古い 210,000 回の保存値で 500 にしない」ことの唯一の守りになる。
+  it("上限を超える反復回数の保存値は例外を投げず false", async () => {
+    const stored = await hashPassword(PASSWORD);
+    const [, , salt, hash] = stored.split("$");
+    expect(await verifyPassword(PASSWORD, `pbkdf2-sha256$210000$${salt}$${hash}`)).toBe(false);
+  });
+});
+
+const notSupported = new DOMException(
+  "Pbkdf2 failed: iteration counts above 100000 are not supported (requested 210000)",
+  "NotSupportedError",
+);
+
+const breakDeriveBits = (): (() => void) => {
+  const original = globalThis.crypto.subtle.deriveBits;
+  Object.defineProperty(globalThis.crypto.subtle, "deriveBits", {
+    value: () => Promise.reject(notSupported),
+    configurable: true,
+    writable: true,
+  });
+  return () => {
+    Object.defineProperty(globalThis.crypto.subtle, "deriveBits", {
+      value: original,
+      configurable: true,
+      writable: true,
+    });
+  };
+};
+
+describe("プラットフォーム例外の変換", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("deriveBits が NotSupportedError を投げても hashPassword は日本語の Error にする", async () => {
+    const restore = breakDeriveBits();
+    try {
+      await expect(hashPassword(PASSWORD)).rejects.toThrow(PASSWORD_PROCESSING_ERROR_MESSAGE);
+      await expect(hashPassword(PASSWORD)).rejects.not.toThrow(/Pbkdf2 failed/);
+    } finally {
+      restore();
+    }
+  });
+
+  it("deriveBits が NotSupportedError を投げても verifyPassword は false", async () => {
+    const stored = await hashPassword(PASSWORD);
+    const restore = breakDeriveBits();
+    try {
+      expect(await verifyPassword(PASSWORD, stored)).toBe(false);
+    } finally {
+      restore();
     }
   });
 });

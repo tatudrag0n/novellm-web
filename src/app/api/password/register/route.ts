@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
-import { EmailTakenError, registerWithPassword } from "@/lib/password";
+import {
+  EmailTakenError,
+  PASSWORD_PROCESSING_ERROR_MESSAGE,
+  PasswordValidationError,
+  registerWithPassword,
+} from "@/lib/password";
 import { checkRateLimit, clientIp, rateLimitedResponse } from "@/lib/rate-limit";
 
 const Schema = z.object({
@@ -31,6 +36,11 @@ export async function POST(request: Request) {
     if (e instanceof EmailTakenError) {
       return NextResponse.json({ error: e.message, code: e.code }, { status: 409 });
     }
-    return NextResponse.json({ error: (e as Error).message }, { status: 400 });
+    if (e instanceof PasswordValidationError) {
+      return NextResponse.json({ error: e.message }, { status: 400 });
+    }
+    // 想定外(DB 障害やプラットフォームの制約など)。生の例外文字列は返さない
+    console.error("[password] register failed", (e as Error).message);
+    return NextResponse.json({ error: PASSWORD_PROCESSING_ERROR_MESSAGE }, { status: 500 });
   }
 }
