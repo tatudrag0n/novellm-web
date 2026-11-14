@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 
@@ -28,6 +28,7 @@ export function PasswordAuthForm({
   const [name, setName] = useState("");
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const passwordInput = useRef<HTMLInputElement>(null);
 
   const switchMode = (next: Mode): void => {
     setMode(next);
@@ -62,8 +63,24 @@ export function PasswordAuthForm({
             acceptedTerms: agreed,
           }),
         });
-        const data = (await res.json()) as { error?: string };
+        const data = (await res.json()) as {
+          error?: string;
+          code?: string;
+          mode?: string;
+        };
         if (!res.ok) {
+          if (data.code === "EMAIL_TAKEN") {
+            // 行き止まりにしない: 入力を残したままログインへ切り替える
+            setMode("login");
+            setAgreed(false);
+            const message =
+              data.error ??
+              "このメールアドレスは既に登録されています。ログインしてください。";
+            onError(message);
+            passwordInput.current?.focus();
+            passwordInput.current?.select();
+            return;
+          }
           onError(data.error ?? "登録に失敗しました");
           return;
         }
@@ -121,6 +138,7 @@ export function PasswordAuthForm({
       <label className="mt-3 block text-[11px] text-neutral-500">
         パスワード
         <input
+          ref={passwordInput}
           type="password"
           autoComplete={mode === "login" ? "current-password" : "new-password"}
           value={password}
@@ -130,6 +148,10 @@ export function PasswordAuthForm({
       </label>
       {mode === "register" && (
         <>
+          <p className="mt-3 text-[10px] leading-relaxed text-neutral-600">
+            既にアカウントをお持ちの場合は、パスキーでログインした端末の「設定 ›
+            セキュリティ」からパスワードを追加できます。
+          </p>
           <label className="mt-3 block text-[11px] text-neutral-500">
             表示名(任意)
             <input

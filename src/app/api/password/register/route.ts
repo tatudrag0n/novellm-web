@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { registerWithPassword } from "@/lib/password";
+import { getCurrentUser } from "@/lib/auth";
+import { EmailTakenError, registerWithPassword } from "@/lib/password";
 import { checkRateLimit, clientIp, rateLimitedResponse } from "@/lib/rate-limit";
 
 const Schema = z.object({
@@ -18,10 +19,18 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "入力内容が不正です" }, { status: 400 });
   }
+  // ログイン済みなら、そのメールアドレス宛ての「パスワード設定」として通す
+  const session = await getCurrentUser();
   try {
-    await registerWithPassword(parsed.data);
-    return NextResponse.json({ ok: true });
+    const result = await registerWithPassword({
+      ...parsed.data,
+      ...(session ? { session } : {}),
+    });
+    return NextResponse.json({ ok: true, mode: result.mode });
   } catch (e) {
+    if (e instanceof EmailTakenError) {
+      return NextResponse.json({ error: e.message, code: e.code }, { status: 409 });
+    }
     return NextResponse.json({ error: (e as Error).message }, { status: 400 });
   }
 }

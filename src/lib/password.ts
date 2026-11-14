@@ -133,18 +133,45 @@ export function validatePassword(password: string, email?: string): void {
 }
 
 /**
+ * 既存アカウントに登録しようとしたときに投げるエラー。
+ * API 側はこれを 409 + code "EMAIL_TAKEN" に対応させる。
+ */
+export const EMAIL_TAKEN_MESSAGE =
+  "このメールアドレスは既に登録されています。パスキーでログインした端末の「設定 › セキュリティ」でパスワードを設定すると、以後ここからログインできます。パスワードを設定済みの場合はログインしてください。";
+
+export class EmailTakenError extends Error {
+  readonly code = "EMAIL_TAKEN";
+
+  constructor() {
+    super(EMAIL_TAKEN_MESSAGE);
+    this.name = "EmailTakenError";
+  }
+}
+
+/** 新規作成 ("create") か、ログイン済み本人によるパスワード設定 ("set") か */
+export type PasswordRegistrationMode = "create" | "set";
+
+/** ログイン中のセッション(本人確認にだけ使う) */
+export interface PasswordSession {
+  id: string;
+  email: string;
+}
+
+/**
  * メールアドレス + パスワードで新規登録する。
  *
  * 既存行の扱い:
- * - パスキーがある、または既にパスワードがある → 登録済みとして弾く
- * - どちらも無い(登録が中断された行) → その行にパスワードを設定して再利用する
+ * - セッションのメールアドレスが入力と一致する本人 → その行にパスワードを設定する(mode: "set")
+ * - それ以外で既存行がある(パスキー・パスワードの有無を問わない) → EmailTakenError で弾く
+ * - 既存行が無い → 新規作成する(mode: "create")
  */
 export async function registerWithPassword(input: {
   email: string;
   name?: string;
   password: string;
   acceptedTerms?: boolean;
-}): Promise<{ id: string; email: string; name: string | null }> {
+  session?: PasswordSession;
+}): Promise<{ id: string; email: string; name: string | null; mode: PasswordRegistrationMode }> {
   const email = normalizeEmail(input.email);
   if (email === "") throw new Error("メールアドレスを入力してください");
   if (!EMAIL_PATTERN.test(email)) throw new Error("メールアドレスが不正です");
@@ -159,20 +186,34 @@ export async function registerWithPassword(input: {
 
   let userId: string;
   let name: string | null;
+  let mode: PasswordRegistrationMode;
 
   if (existing) {
-    const credentials = await db
-      .select({ id: webauthnCredentials.id })
-      .from(webauthnCredentials)
-      .where(eq(webauthnCredentials.userId, existing.id));
-    if (credentials.length > 0 || (await hasPassword(existing.id))) {
-      throw new Error("このメールアドレスは既に登録されています。ログインしてください。");
+    // ログイン済み本人のメールアドレスと一致するときだけ「パスワード設定」として通す。
+    // セッションが無い / 別のメールアドレス / 別ユーザーの ID のときは乗っ取り防止のため拒否する。
+    const isSelf =
+      input.session !== undefined &&
+      normalizeEmail(input.session.email) === email &&
+      input.session.id === existing.id;
+    if (isSelf) {
+      mode = "set";
+    } else {
+      const credentials = await db
+        .select({ id: webauthnCredentials.id })
+        .from(webauthnCredentials)
+        .where(eq(webauthnCredentials.userId, existing.id));
+      // パスキーもパスワードも無い行(登録が中断された行)だけは従来どおり再利用する
+      if (credentials.length > 0 || (await hasPassword(existing.id))) {
+        throw new EmailTakenError();
+      }
+      mode = "create";
     }
     userId = existing.id;
     name = existing.name ?? null;
   } else {
     userId = crypto.randomUUID();
     name = input.name?.trim() || email.split("@")[0];
+    mode = "create";
     await db.insert(users).values({
       id: userId,
       email,
@@ -182,7 +223,7 @@ export async function registerWithPassword(input: {
   }
 
   await setPassword(userId, input.password);
-  return { id: userId, email, name };
+  return { id: userId, email, name, mode };
 }
 
 /**

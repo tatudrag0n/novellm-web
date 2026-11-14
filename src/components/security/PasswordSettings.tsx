@@ -79,6 +79,9 @@ export function PasswordSettings() {
       <p className="mt-1 text-[10px] leading-relaxed text-neutral-500">
         パスキーが使えない端末でも、メールアドレスとパスワードでログインできるようにします。
       </p>
+      <p className="mt-1 text-[10px] leading-relaxed text-neutral-600">
+        ここで設定したパスワードは、パスキーを登録していない他の端末からもログインに使えます。
+      </p>
       {error !== null && (
         <p className="mt-3 border border-red-900/40 bg-red-950/20 px-3 py-2 text-[11px] text-red-400">
           {error}
