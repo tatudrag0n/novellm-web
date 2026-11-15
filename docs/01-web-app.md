@@ -125,13 +125,16 @@ Novellm を**無料で公開する Web サイト**として開発する。
 
 ### 認証
 
-Auth.js の Credentials provider(`id: "passkey"`)と `@simplewebauthn` でパスキー認証を実装している。
+Auth.js の Credentials provider(`id: "passkey"`)と `@simplewebauthn` でパスキー認証を実装している。パスキーが使えない環境向けに、メールアドレス + パスワードでの登録・ログインも併用できる(`id: "password"`、PBKDF2-SHA256、`user_passwords` テーブル)。
+
+PBKDF2 の反復回数は 100,000 回(`MAX_SUPPORTED_ITERATIONS`)に固定する。Cloudflare Workers 本番はこれを超えると `NotSupportedError` を投げて 500 になる。ローカルの Node / workerd には上限が無くテストでは検出できないため、上げないこと。
 
 - 登録: `/api/passkey/register/options` → ブラウザで `navigator.credentials.create` → `/api/passkey/register/verify`
 - ログイン: `/api/passkey/login/options` → `navigator.credentials.get` → `/api/passkey/login/verify`
 - 検証後は使い捨ての `loginToken`(5 分・1 回限り)を発行し、`signIn("passkey", { loginToken })` でセッションを作る
 - 認証情報は `webauthn_credentials`(公開鍵・カウンタ・トランスポート)に保存する
-- `/settings/security` でパスキーの一覧・削除と復旧コードの発行ができる(最後の 1 本は削除不可)
+- `/settings/security` でパスキーの一覧・削除と復旧コードの発行ができる(最後の 1 本は削除不可)。同じ画面でパスワードの設定・変更もできる(設定済みなら現在のパスワードが必要)
+- パスワードでのログインは、同じアカウント・同じ IP からの試行を 10 分あたり 10 回までに制限する(超過時も未登録・パスワード違いと同じ応答を返す)
 
 #### 復旧コード
 

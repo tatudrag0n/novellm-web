@@ -30,6 +30,19 @@ export const users = sqliteTable("users", {
 });
 
 /**
+ * メールアドレス + パスワードでのログイン用の資格情報。
+ * 既存の D1 の users テーブルへ列を足すと CREATE TABLE IF NOT EXISTS では反映されないため、
+ * 別テーブルにして 1:1 で保持する。
+ */
+export const userPasswords = sqliteTable("user_passwords", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  passwordHash: text("password_hash").notNull(),
+  updatedAt: updatedAt(),
+});
+
+/**
  * ユーザーの AI キー。
  * 平文キーは保存せず、AES-GCM で暗号化した payload とマスク表示用の keyMask のみ保持する。
  */

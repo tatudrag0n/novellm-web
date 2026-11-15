@@ -3,6 +3,8 @@ import Credentials from "next-auth/providers/credentials";
 import { getDb } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { consumeLoginToken } from "@/lib/passkey/server";
+import { verifyPasswordLogin } from "@/lib/password";
+import { clientIp } from "@/lib/rate-limit";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt", maxAge: 90 * 24 * 60 * 60 },
@@ -18,6 +20,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const token = String(credentials?.loginToken ?? "");
         if (token === "") return null;
         const user = await consumeLoginToken(token);
+        if (!user) return null;
+        return { id: user.id, email: user.email, name: user.name };
+      },
+    }),
+    Credentials({
+      id: "password",
+      name: "メールアドレスとパスワード",
+      credentials: {
+        email: { label: "メールアドレス", type: "email" },
+        password: { label: "パスワード", type: "password" },
+      },
+      async authorize(credentials, request) {
+        const email = String(credentials?.email ?? "");
+        const password = String(credentials?.password ?? "");
+        if (email === "" || password === "") return null;
+        const user = await verifyPasswordLogin(email, password, {
+          clientIp: clientIp(request),
+        });
         if (!user) return null;
         return { id: user.id, email: user.email, name: user.name };
       },

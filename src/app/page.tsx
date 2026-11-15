@@ -30,9 +30,36 @@ const FEATURES = [
   },
 ];
 
+export const metadata = {
+  description:
+    "ルビ・圏点の本文エディタ、人物設定、世界観、表現集、設定資料の AI 自動振り分けをひとつに。AI は BYOK で、使うモデルと費用を選べます。",
+  alternates: { canonical: "/" },
+};
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "Novellm",
+  url: "https://novellm.mct-official.com",
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "Web",
+  description:
+    "日本語小説の執筆環境。ルビ・圏点の本文エディタ、人物設定、世界観、表現集、設定資料の AI 自動振り分けをひとつに。",
+  offers: {
+    "@type": "Offer",
+    price: "0",
+    priceCurrency: "JPY",
+    url: "https://novellm.mct-official.com/pricing",
+  },
+};
+
 export default function Home() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-10">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <header className="flex flex-wrap items-center gap-3">
         <Link href="/" className="flex items-center gap-2">
           <BrandLogo className="h-8 w-auto" />
@@ -122,6 +149,9 @@ export default function Home() {
         </Link>
         <Link href="/help" className="hover:text-neutral-300">
           ヘルプ
+        </Link>
+        <Link href="/contact" className="hover:text-neutral-300">
+          お問い合わせ
         </Link>
       </footer>
     </div>

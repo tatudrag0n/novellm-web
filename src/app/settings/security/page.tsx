@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { PasskeySettings } from "@/components/security/PasskeySettings";
+import { PasswordSettings } from "@/components/security/PasswordSettings";
 import { getCurrentUser } from "@/lib/auth";
 
 export default async function SecurityPage() {
@@ -14,10 +15,11 @@ export default async function SecurityPage() {
         <div className="mb-4">
           <h1 className="text-lg font-bold">セキュリティ</h1>
           <p className="mt-1 text-[11px] text-neutral-500">
-            パスキーと復旧コードを管理します。
+            パスキー・パスワード・復旧コードを管理します。
           </p>
         </div>
         <PasskeySettings />
+        <PasswordSettings />
       </main>
     </div>
   );

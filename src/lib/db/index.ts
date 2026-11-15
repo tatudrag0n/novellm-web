@@ -21,6 +21,11 @@ export const SCHEMA_STATEMENTS = [
     ai_mode text NOT NULL DEFAULT 'operator',
     created_at integer NOT NULL DEFAULT (unixepoch())
   )`,
+  `CREATE TABLE IF NOT EXISTS user_passwords (
+    user_id text PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    password_hash text NOT NULL,
+    updated_at integer NOT NULL DEFAULT (unixepoch())
+  )`,
   `CREATE TABLE IF NOT EXISTS user_api_keys (
     id text PRIMARY KEY,
     user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,

@@ -9,8 +9,10 @@ import type {
   RegistrationResponseJSON,
 } from "@simplewebauthn/server";
 import { and, eq } from "drizzle-orm";
+import { normalizeTransports, parseStoredTransports } from "@/lib/passkey/client";
 import { getDb } from "@/lib/db";
 import { passkeyLoginTokens, users, webauthnCredentials } from "@/lib/db/schema";
+import { hasPassword } from "@/lib/password";
 
 const RP_NAME = "Novellm";
 
@@ -95,9 +97,17 @@ export async function createRegistrationOptions(input: {
 
   let user = await findUserByEmail(email);
   if (user) {
-    throw new Error("このメールアドレスは既に登録されています。ログインしてください。");
+    // パスキーが 1 本も無い既存行は「登録が途中で中断されたアカウント」。
+    // ここで弾くとログインも再登録もできない行き止まりになるため、そのまま再利用する。
+    // ただしパスワード設定済みのユーザーは再利用しない。再利用を許すと、他人が同じメール
+    // アドレスでパスキーを登録してアカウントを乗っ取れてしまうため。
+    const existing = await listCredentials(user.id);
+    if (existing.length > 0 || (await hasPassword(user.id))) {
+      throw new Error("このメールアドレスは既に登録されています。ログインしてください。");
+    }
+  } else {
+    user = await createUser(email, input.name?.trim() || email.split("@")[0]);
   }
-  user = await createUser(email, input.name?.trim() || email.split("@")[0]);
 
   const options = await generateRegistrationOptions({
     rpName: RP_NAME,
@@ -108,7 +118,35 @@ export async function createRegistrationOptions(input: {
     attestationType: "none",
     excludeCredentials: [],
     authenticatorSelection: {
-      residentKey: "preferred",
+      // メール未入力(discoverable credential)でもログインできるように、
+      // 端末内に保存されるパスキー(resident key)を必須にする。
+      residentKey: "required",
+      userVerification: "preferred",
+    },
+  });
+  return { options, userId: user.id };
+}
+
+export async function createAddCredentialOptions(userId: string) {
+  const db = await getDb();
+  const user = (
+    await db.select().from(users).where(eq(users.id, userId)).limit(1)
+  )[0];
+  if (!user) throw new Error("ユーザーが見つかりません");
+  const credentials = await listCredentials(user.id);
+  const options = await generateRegistrationOptions({
+    rpName: RP_NAME,
+    rpID: rpId(),
+    userID: new TextEncoder().encode(user.id),
+    userName: user.email,
+    userDisplayName: user.name ?? user.email,
+    attestationType: "none",
+    excludeCredentials: credentials.map((c) => ({
+      id: c.id,
+      transports: parseStoredTransports(c.transports),
+    })),
+    authenticatorSelection: {
+      residentKey: "required",
       userVerification: "preferred",
     },
   });
@@ -156,7 +194,7 @@ export async function verifyRegistration(
     userId,
     publicKey: cred.publicKey,
     counter: cred.counter,
-    transports: JSON.stringify(cred.transports),
+    transports: JSON.stringify(normalizeTransports(cred.transports)),
   });
 }
 
@@ -177,7 +215,7 @@ export async function replaceUserCredentials(
     userId,
     publicKey: cred.publicKey,
     counter: cred.counter,
-    transports: JSON.stringify(cred.transports),
+    transports: JSON.stringify(normalizeTransports(cred.transports)),
   });
 }
 
@@ -197,7 +235,7 @@ export async function createRecoveryRegistrationOptions(userId: string) {
     attestationType: "none",
     excludeCredentials: [],
     authenticatorSelection: {
-      residentKey: "preferred",
+      residentKey: "required",
       userVerification: "preferred",
     },
   });
@@ -209,7 +247,7 @@ export async function listCredentialSummaries(userId: string) {
   return rows.map((row) => ({
     id: row.id,
     createdAt: row.createdAt.toISOString(),
-    transports: JSON.parse(row.transports) as string[],
+    transports: parseStoredTransports(row.transports),
   }));
 }
 
@@ -243,7 +281,7 @@ export async function createAuthenticationOptions(email?: string) {
     }
     allowCredentials = credentials.map((c) => ({
       id: c.id,
-      transports: JSON.parse(c.transports) as string[],
+      transports: parseStoredTransports(c.transports),
     }));
   }
 
@@ -278,7 +316,7 @@ export async function verifyAuthentication(
       id: row.id,
       publicKey: base64UrlToBytes(row.publicKey),
       counter: row.counter,
-      transports: JSON.parse(row.transports) as string[],
+      transports: parseStoredTransports(row.transports),
     },
   });
   if (!verification.verified) throw new Error("パスキーの認証に失敗しました");
