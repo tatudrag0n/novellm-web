@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { callAiEndpoint } from "@/lib/ai/client-executor";
+import type { SettingDocumentRow } from "@/lib/settings/types";
 import { splitText, type SplitMode, type SplitSegment } from "@/lib/works/distribute-rule";
 import type { UnitRow, WorkRow } from "@/lib/works/types";
 
@@ -19,6 +20,8 @@ export interface DistributePanelProps {
   onCreated?: (created: CreatedUnit[]) => void;
   /** パネルを閉じる */
   onClose?: () => void;
+  /** 設定集から「本文として振り分け」で開いた場合の資料 ID(自動で読み込む) */
+  initialDocumentId?: string;
 }
 
 const MAX_CHARS_OPTIONS = [2000, 4000, 6000, 10000, 20000];
@@ -62,6 +65,7 @@ export function DistributePanel({
   units,
   onCreated,
   onClose,
+  initialDocumentId,
 }: DistributePanelProps) {
   const [text, setText] = useState("");
   const [mode, setMode] = useState<SplitMode>("heading");
@@ -78,6 +82,84 @@ export function DistributePanel({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const cancelRef = useRef(false);
+
+  // 設定集(設定資料)から本文を取り込むための状態
+  const [docs, setDocs] = useState<SettingDocumentRow[] | null>(null);
+  const [docsLoading, setDocsLoading] = useState(true);
+  const [docsError, setDocsError] = useState<string | null>(null);
+  const [selectedDocId, setSelectedDocId] = useState<string>("");
+  const autoLoadedRef = useRef(false);
+
+  /** 設定資料の本文を振り分け用テキストへ流し込む */
+  const applySettingsDoc = useCallback((list: SettingDocumentRow[], docId: string): void => {
+    if (docId === "") {
+      setError("読み込む設定資料を選んでください");
+      return;
+    }
+    const doc = list.find((item) => item.id === docId);
+    if (!doc) {
+      setError("選択した設定資料が見つかりませんでした。一覧を開き直してください。");
+      return;
+    }
+    const body = doc.body ?? "";
+    if (body.trim() === "") {
+      setError(`「${doc.title || "(無題)"}」には本文がありません。設定集で本文を入力してください。`);
+      return;
+    }
+    setSelectedDocId(docId);
+    setText(body);
+    // 直前の分割結果が残っていると別の本文で話を作ってしまうため、プレビューは破棄する
+    setSegments(null);
+    setExcluded(new Set());
+    setError(null);
+    setNotice(
+      `設定資料「${doc.title || "(無題)"}」の本文を読み込みました(${charCountOf(body).toLocaleString("ja-JP")} 文字)。内容を確認して分割してください。`,
+    );
+  }, []);
+
+  // 設定資料の一覧を取得する(一覧 API が本文も返すので、選択時にそのまま流し込める)
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch(`/api/works/${work.id}/settings-docs`, { cache: "no-store" });
+        const data = (await res.json().catch(() => ({}))) as {
+          documents?: SettingDocumentRow[];
+          error?: string;
+        };
+        if (!res.ok) {
+          throw new Error(data.error ?? "通信に失敗しました");
+        }
+        if (cancelled) return;
+        const list = Array.isArray(data.documents) ? data.documents : [];
+        setDocs(list);
+        // 「設定集から本文として振り分け」で開かれた場合は、一覧取得後に自動で読み込む
+        if (initialDocumentId !== undefined && initialDocumentId !== "" && !autoLoadedRef.current) {
+          autoLoadedRef.current = true;
+          applySettingsDoc(list, initialDocumentId);
+        }
+      } catch (e) {
+        if (cancelled) return;
+        setDocs([]);
+        setDocsError(`設定資料の一覧を取得できませんでした(${(e as Error).message})`);
+      } finally {
+        if (!cancelled) setDocsLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [work.id, initialDocumentId, applySettingsDoc]);
+
+  const docOptions = useMemo(
+    () =>
+      (docs ?? []).map((doc) => ({
+        id: doc.id,
+        title: doc.title,
+        chars: charCountOf(doc.body ?? ""),
+      })),
+    [docs],
+  );
 
   const parentCandidates = useMemo(
     () => units.filter((unit) => unit.kind === "volume" || unit.kind === "chapter"),
@@ -145,6 +227,17 @@ export function DistributePanel({
     },
     [],
   );
+
+  /** 設定資料の本文を振り分け用テキストへ流し込む(現在の一覧から選ぶ) */
+  const loadSettingsDoc = useCallback(
+    (docId: string): void => {
+      applySettingsDoc(docs ?? [], docId);
+    },
+    [applySettingsDoc, docs],
+  );
+
+  // 「設定集から本文として振り分け」で開かれた場合の自動読み込みは、
+  // 一覧取得直後(上の useEffect 内)で行う。
 
   const tryAiSplit = useCallback(async (): Promise<void> => {
     setError(null);
@@ -386,6 +479,47 @@ export function DistributePanel({
                   }}
                 />
               </label>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 border border-neutral-800 bg-neutral-900/40 px-2 py-1.5 text-xs">
+              <span className="text-neutral-500">設定集から読み込む</span>
+              <select
+                value={selectedDocId}
+                onChange={(e) => setSelectedDocId(e.target.value)}
+                disabled={busy || creating || docsLoading || docOptions.length === 0}
+                className="max-w-64 border border-neutral-700 bg-neutral-800 px-2 py-1 text-xs outline-none focus:border-emerald-600 disabled:opacity-40"
+              >
+                <option value="">
+                  {docsLoading
+                    ? "読み込み中…"
+                    : docOptions.length === 0
+                      ? "(設定資料なし)"
+                      : "(設定資料を選択)"}
+                </option>
+                {docOptions.map((doc) => (
+                  <option key={doc.id} value={doc.id}>
+                    {doc.title || "(無題)"}({doc.chars.toLocaleString("ja-JP")} 文字)
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => loadSettingsDoc(selectedDocId)}
+                disabled={busy || creating || docsLoading || selectedDocId === ""}
+                className="border border-neutral-700 px-2 py-1 text-neutral-300 transition-colors hover:border-neutral-500 disabled:opacity-40"
+              >
+                読み込む
+              </button>
+              {docsError ? (
+                <span className="text-[11px] text-red-400">{docsError}</span>
+              ) : (
+                !docsLoading &&
+                docOptions.length === 0 && (
+                  <span className="text-[11px] text-neutral-500">
+                    この作品には設定資料がありません。設定集で本文を取り込んでください。
+                  </span>
+                )
+              )}
             </div>
 
             <textarea

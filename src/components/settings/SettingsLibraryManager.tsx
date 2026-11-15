@@ -411,7 +411,7 @@ export function SettingsLibraryManager({
         />
         <ul className="mt-3 space-y-1.5">
           {filtered.map((d) => (
-            <li key={d.id}>
+            <li key={d.id} className="space-y-1">
               <button
                 type="button"
                 onClick={() => select(d)}
@@ -434,6 +434,12 @@ export function SettingsLibraryManager({
                   {new Date(d.updatedAt).toLocaleDateString("ja-JP")}
                 </span>
               </button>
+              <a
+                href={`/works/${workId}?distributeDoc=${d.id}`}
+                className="block border border-neutral-700 px-3 py-1 text-center text-[11px] text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300"
+              >
+                本文として振り分け
+              </a>
             </li>
           ))}
           {filtered.length === 0 && (

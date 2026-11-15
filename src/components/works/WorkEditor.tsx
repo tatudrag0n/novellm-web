@@ -42,11 +42,14 @@ export function WorkEditor({
   initialUnits,
   initialDoc,
   plan,
+  initialDistributeDocId,
 }: {
   work: WorkRow;
   initialUnits: UnitRow[];
   initialDoc: DocState | null;
   plan: PlanId;
+  /** 設定集から「本文として振り分け」で来たときの資料 ID。振り分けパネルを自動で開く */
+  initialDistributeDocId?: string | null;
 }) {
   const firstUnitId = initialUnits[0]?.id ?? null;
   const [units, setUnits] = useState<UnitRow[]>(initialUnits);
@@ -57,7 +60,7 @@ export function WorkEditor({
   const [message, setMessage] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState("");
   const [revisions, setRevisions] = useState<RevisionRow[] | null>(null);
-  const [distributeOpen, setDistributeOpen] = useState(false);
+  const [distributeOpen, setDistributeOpen] = useState(Boolean(initialDistributeDocId));
 
   /** 振り分けで話を作成したあとに一覧を取り直す */
   const reloadUnits = useCallback(async (): Promise<void> => {
@@ -323,6 +326,7 @@ export function WorkEditor({
           onCreated={() => {
             void reloadUnits();
           }}
+          initialDocumentId={initialDistributeDocId ?? undefined}
         />
       )}
       <aside className="flex w-64 shrink-0 flex-col border-r border-neutral-800">
