@@ -61,6 +61,11 @@ async function isOwner(userId: string): Promise<boolean> {
   return Boolean(row && emails.includes(row.email.toLowerCase()));
 }
 
+/** サイト設定など管理画面向けのオーナー判定(API とページの両方から使う) */
+export async function isSiteOwner(userId: string): Promise<boolean> {
+  return isOwner(userId);
+}
+
 /** 実際に適用されるプラン(期限切れ・未払いを考慮) */
 export async function getEffectivePlan(userId: string): Promise<PlanId> {
   if (await isOwner(userId)) return "nova";

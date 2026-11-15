@@ -278,3 +278,10 @@ CREATE TABLE IF NOT EXISTS ruby_presets (
   );
 
 CREATE INDEX IF NOT EXISTS idx_ruby_presets_user ON ruby_presets (user_id, work_id);
+
+CREATE TABLE IF NOT EXISTS site_settings (
+    key text PRIMARY KEY,
+    value text NOT NULL,
+    updated_at integer NOT NULL DEFAULT (unixepoch())
+  );
+

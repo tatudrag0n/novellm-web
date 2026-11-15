@@ -419,3 +419,13 @@ export const rubyPresets = sqliteTable(
   },
   (table) => [index("idx_ruby_presets_user").on(table.userId, table.workId)],
 );
+
+/**
+ * サイト全体のレイアウト設定。
+ * key='global' の 1 行だけを使い、値は JSON 文字列で保存する(D1 で JSON 型を避けるため)。
+ */
+export const siteSettings = sqliteTable("site_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: updatedAt(),
+});

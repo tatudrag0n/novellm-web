@@ -1,41 +1,45 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/layout/BrandLogo";
 import { auth, signOut } from "@/auth";
+import { getSiteSettings } from "@/lib/site-settings/store";
+import {
+  DEFAULT_SITE_SETTINGS,
+  HEADER_NAV_HREF,
+  visibleHeaderNav,
+} from "@/lib/site-settings/types";
 import { ThemeToggle } from "./ThemeToggle";
 
+/**
+ * 全ページ共通のヘッダー。
+ *
+ * ブランド名・ナビ項目は管理画面の「サイト設定」から読む（既定値は現行と同じ並び）。
+ * サーバーコンポーネントのままなので、呼び出し側は従来どおり `<AppHeader />` でよい。
+ */
 export async function AppHeader() {
-  const session = await auth();
+  const [session, settings] = await Promise.all([auth(), getSiteSettings()]);
+  const navItems = visibleHeaderNav(settings);
+  // ロゴ画像自体が「Novellm」の文字を描いているため、既定名のときは文字を重ねない。
+  // 管理画面でサイト名を変えたときだけ、ロゴの横にテキストで出す。
+  const showSiteName = settings.siteName !== DEFAULT_SITE_SETTINGS.siteName;
+
   return (
     <header className="flex flex-wrap items-center gap-3 border-b border-neutral-800 px-4 py-2.5 sm:px-6">
-      <Link href="/works" className="flex items-center gap-2">
+      <Link href="/works" aria-label={settings.siteName} className="flex items-center gap-2">
         <BrandLogo className="h-7 w-auto" />
-        
+        {showSiteName ? (
+          <span className="text-sm font-semibold tracking-wide">{settings.siteName}</span>
+        ) : null}
       </Link>
       <nav className="ml-2 flex gap-1 text-xs">
-        <Link
-          href="/works"
-          className="px-2.5 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
-        >
-          作品一覧
-        </Link>
-        <Link
-          href="/settings/ai"
-          className="px-2.5 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
-        >
-          AI設定
-        </Link>
-        <Link
-          href="/settings/billing"
-          className="px-2.5 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
-        >
-          プラン
-        </Link>
-        <Link
-          href="/settings/security"
-          className="px-2.5 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
-        >
-          セキュリティ
-        </Link>
+        {navItems.map((item) => (
+          <Link
+            key={item.key}
+            href={HEADER_NAV_HREF[item.key]}
+            className="px-2.5 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+          >
+            {item.label}
+          </Link>
+        ))}
       </nav>
       <div className="ml-auto flex items-center gap-2">
         <ThemeToggle />

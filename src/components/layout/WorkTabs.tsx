@@ -1,43 +1,20 @@
-"use client";
+import { getSiteSettings } from "@/lib/site-settings/store";
+import { WORK_TAB_PATH, visibleWorkTabs } from "@/lib/site-settings/types";
+import { WorkTabsNav, type WorkTabLink } from "./WorkTabsNav";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+/**
+ * 作品内のタブ。
+ *
+ * どのタブをどの順で出すかは管理画面の「サイト設定」から読む（非表示のタブは描画しない）。
+ * サーバーコンポーネントのままなので、呼び出し側は従来どおり `<WorkTabs workId={id} />` でよい。
+ */
+export async function WorkTabs({ workId }: { workId: string }) {
+  const settings = await getSiteSettings();
+  const tabs: WorkTabLink[] = visibleWorkTabs(settings).map((tab) => ({
+    key: tab.key,
+    label: tab.label,
+    path: WORK_TAB_PATH[tab.key],
+  }));
 
-const TABS = [
-  { key: "body", label: "本文", path: "" },
-  { key: "characters", label: "人物設定", path: "/characters" },
-  { key: "world", label: "世界観", path: "/world" },
-  { key: "expressions", label: "表現集", path: "/expressions" },
-  { key: "settings", label: "設定集", path: "/settings" },
-  { key: "ruby", label: "ルビ・圏点", path: "/ruby" },
-  { key: "cover", label: "表紙", path: "/cover" },
-];
-
-/** 作品内のタブ。先読みされるので移動が速い */
-export function WorkTabs({ workId }: { workId: string }) {
-  const pathname = usePathname();
-  const base = `/works/${workId}`;
-
-  return (
-    <nav className="flex flex-wrap gap-1 border-b border-neutral-800 pb-2">
-      {TABS.map((tab) => {
-        const href = `${base}${tab.path}`;
-        const active = tab.path === "" ? pathname === base : pathname.startsWith(href);
-        return (
-          <Link
-            key={tab.key}
-            href={href}
-            prefetch
-            className={`px-3 py-1.5 text-xs transition-colors ${
-              active
-                ? "bg-emerald-950/50 font-semibold text-emerald-300"
-                : "text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200"
-            }`}
-          >
-            {tab.label}
-          </Link>
-        );
-      })}
-    </nav>
-  );
+  return <WorkTabsNav workId={workId} tabs={tabs} />;
 }

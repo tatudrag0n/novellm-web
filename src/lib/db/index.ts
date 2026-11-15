@@ -256,6 +256,11 @@ export const SCHEMA_STATEMENTS = [
     updated_at integer NOT NULL DEFAULT (unixepoch())
   )`,
   `CREATE INDEX IF NOT EXISTS idx_ruby_presets_user ON ruby_presets (user_id, work_id)`,
+  `CREATE TABLE IF NOT EXISTS site_settings (
+    key text PRIMARY KEY,
+    value text NOT NULL,
+    updated_at integer NOT NULL DEFAULT (unixepoch())
+  )`,
 ];
 
 async function ensureSchema(db: AppDb): Promise<void> {
