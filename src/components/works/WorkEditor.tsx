@@ -7,7 +7,8 @@ import { AiPanel } from "@/components/ai/AiPanel";
 import { FormatToolbar, NovelEditor, useNovelEditor } from "@/components/editor/NovelEditor";
 import { countChars } from "@/lib/docText";
 import { hasFeature, type PlanId } from "@/lib/billing/plans";
-import { docJsonToMarkdown, docJsonToNarou, docJsonToPlain } from "@/lib/works/export";
+import { docJsonToKakuyomu, docJsonToMarkdown, docJsonToNarou, docJsonToPlain } from "@/lib/works/export";
+import { DistributePanel } from "@/components/works/DistributePanel";
 import type { DocState, RevisionRow, UnitRow, WorkRow } from "@/lib/works/types";
 
 type SaveStatus = "saved" | "dirty" | "saving" | "error";
@@ -41,11 +42,14 @@ export function WorkEditor({
   initialUnits,
   initialDoc,
   plan,
+  initialDistributeDocId,
 }: {
   work: WorkRow;
   initialUnits: UnitRow[];
   initialDoc: DocState | null;
   plan: PlanId;
+  /** 設定集から「本文として振り分け」で来たときの資料 ID。振り分けパネルを自動で開く */
+  initialDistributeDocId?: string | null;
 }) {
   const firstUnitId = initialUnits[0]?.id ?? null;
   const [units, setUnits] = useState<UnitRow[]>(initialUnits);
@@ -56,6 +60,19 @@ export function WorkEditor({
   const [message, setMessage] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState("");
   const [revisions, setRevisions] = useState<RevisionRow[] | null>(null);
+  const [distributeOpen, setDistributeOpen] = useState(Boolean(initialDistributeDocId));
+
+  /** 振り分けで話を作成したあとに一覧を取り直す */
+  const reloadUnits = useCallback(async (): Promise<void> => {
+    try {
+      const res = await fetch(`/api/works/${work.id}/units`, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as { units?: UnitRow[] };
+      if (data.units) setUnits(data.units);
+    } catch {
+      // 一覧の再取得に失敗しても編集は続けられるため無視する
+    }
+  }, [work.id]);
   const [aiOpen, setAiOpen] = useState(false);
 
   const editorRef = useRef<Editor | null>(null);
@@ -281,7 +298,7 @@ export function WorkEditor({
     return docJson;
   };
 
-  const exportAs = (format: "md" | "txt" | "narou"): void => {
+  const exportAs = (format: "md" | "txt" | "narou" | "kakuyomu"): void => {
     const json = currentJson();
     if (!json) return;
     const unit = units.find((u) => u.id === activeId);
@@ -290,6 +307,8 @@ export function WorkEditor({
       downloadText(docJsonToMarkdown(json, unit?.title || undefined), `${base}.md`, "text/markdown");
     } else if (format === "txt") {
       downloadText(docJsonToPlain(json, unit?.title || undefined), `${base}.txt`, "text/plain");
+    } else if (format === "kakuyomu") {
+      downloadText(docJsonToKakuyomu(json), `${base}_kakuyomu.txt`, "text/plain");
     } else {
       downloadText(docJsonToNarou(json), `${base}_narou.txt`, "text/plain");
     }
@@ -299,6 +318,17 @@ export function WorkEditor({
 
   return (
     <div className="flex min-h-0 flex-1 overflow-hidden">
+      {distributeOpen && (
+        <DistributePanel
+          work={work}
+          units={units}
+          onClose={() => setDistributeOpen(false)}
+          onCreated={() => {
+            void reloadUnits();
+          }}
+          initialDocumentId={initialDistributeDocId ?? undefined}
+        />
+      )}
       <aside className="flex w-64 shrink-0 flex-col border-r border-neutral-800">
         <div className="border-b border-neutral-800 p-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -331,6 +361,12 @@ export function WorkEditor({
               className="text-[11px] text-emerald-400 transition-colors hover:text-emerald-300"
             >
               設定集
+            </Link>
+            <Link
+              href={`/works/${work.id}/ruby`}
+              className="text-[11px] text-emerald-400 transition-colors hover:text-emerald-300"
+            >
+              ルビ・圏点
             </Link>
           </div>
           <h1 className="mt-1 truncate text-sm font-semibold">{work.title}</h1>
@@ -428,6 +464,13 @@ export function WorkEditor({
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <button
               type="button"
+              onClick={() => setDistributeOpen(true)}
+              className="border border-neutral-700 px-2 py-0.5 text-[11px] text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300"
+            >
+              振り分け
+            </button>
+            <button
+              type="button"
               onClick={() => setAiOpen((v) => !v)}
               disabled={!activeId}
               className={`px-2.5 py-1 text-[10px] transition-colors disabled:text-neutral-500 ${
@@ -478,6 +521,14 @@ export function WorkEditor({
             >
               なろう
             </button>
+            <button
+              type="button"
+              onClick={() => exportAs("kakuyomu")}
+              disabled={!activeId}
+              className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+            >
+              カクヨム
+            </button>
           </div>
         </div>
 
@@ -489,7 +540,11 @@ export function WorkEditor({
 
         {activeId ? (
           <>
-            <FormatToolbar editor={editor} voiceEnabled={hasFeature(plan, "voice_input")} />
+            <FormatToolbar
+              editor={editor}
+              voiceEnabled={hasFeature(plan, "voice_input")}
+              workId={work.id}
+            />
             <NovelEditor editor={editor} />
           </>
         ) : (

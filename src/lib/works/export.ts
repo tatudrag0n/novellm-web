@@ -1,12 +1,11 @@
 import type { PMNode } from "@/lib/docText";
+import type { NotationBlock, NotationSegment } from "@/lib/notation/types";
 
-export interface ExportSegment {
-  text: string;
-  ruby?: string;
-  emph?: boolean;
-}
+/** 書き出し用の断片。カクヨム/なろう記法と共通の型。 */
+export type ExportSegment = NotationSegment;
 
-export type ExportBlock = ExportSegment[];
+/** 書き出し用の段落。 */
+export type ExportBlock = NotationBlock;
 
 function inlineSegments(node: PMNode): ExportSegment[] {
   const segments: ExportSegment[] = [];
@@ -64,11 +63,35 @@ export function renderPlain(blocks: ExportBlock[]): string {
     .join("\n");
 }
 
+export interface NarouRenderOptions {
+  /**
+   * true なら圏点を 《《…》》 で出力する。
+   * 既定は false(従来の docJsonToNarou の出力を変えないため圏点を落とす)。
+   */
+  emph?: boolean;
+}
+
+function segmentToNarou(seg: ExportSegment, withEmph: boolean): string {
+  let text = seg.ruby ? `|${seg.text}《${seg.ruby}》` : seg.text;
+  if (withEmph && seg.emph) text = `《《${text}》》`;
+  return text;
+}
+
 /** 投稿サイト記法(なろう・カクヨム系): |基底《ルビ》 */
-export function renderNarou(blocks: ExportBlock[]): string {
+export function renderNarou(blocks: ExportBlock[], options: NarouRenderOptions = {}): string {
+  const withEmph = options.emph ?? false;
   return blocks
-    .map((block) => block.map((seg) => (seg.ruby ? `|${seg.text}《${seg.ruby}》` : seg.text)).join(""))
+    .map((block) => block.map((seg) => segmentToNarou(seg, withEmph)).join(""))
     .join("\n");
+}
+
+/**
+ * 投稿サイト記法(圏点つき)。
+ * ルビは |基底《ルビ》、圏点は 《《…》》。
+ * ルビの基底に圏点も付く場合は 《《|基底《ルビ》》》 になる(parseNotation で往復可能)。
+ */
+export function renderKakuyomu(blocks: ExportBlock[]): string {
+  return renderNarou(blocks, { emph: true });
 }
 
 export function docJsonToMarkdown(docJson: string, title?: string): string {
@@ -83,7 +106,23 @@ export function docJsonToPlain(docJson: string, title?: string): string {
   return title ? `${title}\n\n${body}\n` : `${body}\n`;
 }
 
+/** なろう記法(従来どおり圏点は出力しない)。 */
 export function docJsonToNarou(docJson: string): string {
   const blocks = docToBlocks(JSON.parse(docJson) as PMNode);
   return `${renderNarou(blocks)}\n`;
+}
+
+/** なろう記法(圏点を 《《…》》 で残す)。 */
+export function docJsonToNarouWithEmph(docJson: string): string {
+  const blocks = docToBlocks(JSON.parse(docJson) as PMNode);
+  return `${renderNarou(blocks, { emph: true })}\n`;
+}
+
+/**
+ * カクヨム記法。なろうと同じ記法を共有するため出力は docJsonToNarouWithEmph と一致するが、
+ * 呼び出し側の意図(投稿先)を明示するために別名で提供する。
+ */
+export function docJsonToKakuyomu(docJson: string): string {
+  const blocks = docToBlocks(JSON.parse(docJson) as PMNode);
+  return `${renderKakuyomu(blocks)}\n`;
 }

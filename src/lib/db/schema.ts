@@ -391,3 +391,31 @@ export const aiUsage = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.userId, table.period] })],
 );
+
+/**
+ * ルビ/圏点の振り方プリセット。
+ * workId が null のものは全作品共通、値があるものはその作品専用。
+ * 辞書や自動圏点語は rulesJson に JSON 文字列で保存する（D1 で JSON 型を避けるため）。
+ */
+export const rubyPresets = sqliteTable(
+  "ruby_presets",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    workId: text("work_id").references(() => works.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    rubyStyle: text("ruby_style", { enum: ["kanji", "katakana", "latin", "all"] })
+      .notNull()
+      .default("kanji"),
+    emphStyle: text("emph_style", { enum: ["dot", "circle", "open", "none"] })
+      .notNull()
+      .default("dot"),
+    rulesJson: text("rules_json").notNull().default("{}"),
+    isDefault: integer("is_default").notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index("idx_ruby_presets_user").on(table.userId, table.workId)],
+);

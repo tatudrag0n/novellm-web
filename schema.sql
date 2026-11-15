@@ -263,3 +263,18 @@ CREATE TABLE IF NOT EXISTS ai_usage (
     updated_at integer NOT NULL DEFAULT (unixepoch()),
     PRIMARY KEY (user_id, period)
   );
+
+CREATE TABLE IF NOT EXISTS ruby_presets (
+    id text PRIMARY KEY,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    work_id text REFERENCES works(id) ON DELETE CASCADE,
+    name text NOT NULL,
+    ruby_style text NOT NULL DEFAULT 'kanji',
+    emph_style text NOT NULL DEFAULT 'dot',
+    rules_json text NOT NULL DEFAULT '{}',
+    is_default integer NOT NULL DEFAULT 0,
+    created_at integer NOT NULL DEFAULT (unixepoch()),
+    updated_at integer NOT NULL DEFAULT (unixepoch())
+  );
+
+CREATE INDEX IF NOT EXISTS idx_ruby_presets_user ON ruby_presets (user_id, work_id);

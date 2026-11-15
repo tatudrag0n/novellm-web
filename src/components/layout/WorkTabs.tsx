@@ -9,6 +9,7 @@ const TABS = [
   { key: "world", label: "世界観", path: "/world" },
   { key: "expressions", label: "表現集", path: "/expressions" },
   { key: "settings", label: "設定集", path: "/settings" },
+  { key: "ruby", label: "ルビ・圏点", path: "/ruby" },
   { key: "cover", label: "表紙", path: "/cover" },
 ];
 
