@@ -23,8 +23,96 @@ export const GENERATE_SYSTEM = `あなたは日本語小説の執筆支援者で
 - 指示が曖昧な場合は、無理に長くせず 1〜3 段落に収める
 - 本文にない設定を勝手に確定しない`;
 
-export function generateUser(context: string, instruction: string): string {
-  return `# これまでの本文(末尾)\n${context || "(まだ本文がありません)"}\n\n# 指示\n${instruction}`;
+/** 生成モード。continue=直前の本文の続きを書く、scene=切り替わりの新しい場面を書く */
+export type GenerateMode = "continue" | "scene";
+
+/** 生成する長さの目安 */
+export type GenerateLength = "short" | "normal" | "long";
+
+/** 長さ指定ごとの目安文字数(日本語) */
+export const GENERATE_LENGTH_TARGETS: Record<GenerateLength, number> = {
+  short: 400,
+  normal: 800,
+  long: 1600,
+};
+
+/** 作品の設定から抜き出した文脈ブロック。未指定なら何も挿入しない */
+export interface GenerateContextBlocks {
+  /** 人物(名前・読み・役割)の箇条書き */
+  characters?: string;
+  /** 世界観・用語(用語・読み・説明)の箇条書き */
+  world?: string;
+  /** 文体・トーンの指定 */
+  style?: string;
+}
+
+export interface GeneratePromptOptions {
+  mode?: GenerateMode;
+  length?: GenerateLength;
+  contextBlocks?: GenerateContextBlocks;
+}
+
+const LENGTH_LABELS: Record<GenerateLength, string> = {
+  short: "短め",
+  normal: "標準",
+  long: "長め",
+};
+
+function generateConditions(mode?: GenerateMode, length?: GenerateLength): string[] {
+  const lines: string[] = [];
+  if (mode === "continue") {
+    lines.push("- 直前の文と自然につながるように書き始める(同じ段落の続きとして読めるようにする)");
+    lines.push("- 同じ言い回し・語尾・比喩の繰り返しを避ける");
+    lines.push("- これまでの本文に無い設定(人物・固有名詞・能力・関係)を新しく作らない");
+  } else if (mode === "scene") {
+    lines.push("- 直前の文をそのまま繰り返さず、切り替わりの分かる書き出しで新しい場面を書く");
+    lines.push("- 同じ言い回し・語尾・比喩の繰り返しを避ける");
+    lines.push("- これまでの本文に無い設定(人物・固有名詞・能力・関係)を新しく作らない");
+  }
+  if (length) {
+    lines.push(
+      `- 長さの目安: 約 ${GENERATE_LENGTH_TARGETS[length]} 文字(${LENGTH_LABELS[length]})`,
+    );
+  }
+  return lines;
+}
+
+function generateSettingBlocks(blocks: GenerateContextBlocks): string[] {
+  const out: string[] = [];
+  const characters = blocks.characters?.trim();
+  if (characters) out.push(`## 人物\n${characters}`);
+  const world = blocks.world?.trim();
+  if (world) out.push(`## 世界観・用語\n${world}`);
+  const style = blocks.style?.trim();
+  if (style) out.push(`## 文体\n${style}`);
+  return out;
+}
+
+/**
+ * 本文生成のユーザープロンプト。
+ * options を省略した場合は従来と同じ出力になる(後方互換)。
+ */
+export function generateUser(
+  context: string,
+  instruction: string,
+  options: GeneratePromptOptions = {},
+): string {
+  const settingBlocks = generateSettingBlocks(options.contextBlocks ?? {});
+  const conditions = generateConditions(options.mode, options.length);
+
+  if (settingBlocks.length === 0 && conditions.length === 0) {
+    return `# これまでの本文(末尾)\n${context || "(まだ本文がありません)"}\n\n# 指示\n${instruction}`;
+  }
+
+  const parts: string[] = [`# これまでの本文(末尾)\n${context || "(まだ本文がありません)"}`];
+  if (settingBlocks.length > 0) {
+    parts.push(`# 作品の設定(次の設定に矛盾しないこと)\n\n${settingBlocks.join("\n\n")}`);
+  }
+  if (conditions.length > 0) {
+    parts.push(`# 執筆条件\n${conditions.join("\n")}`);
+  }
+  parts.push(`# 指示\n${instruction}`);
+  return parts.join("\n\n");
 }
 
 export const CONSISTENCY_SYSTEM = `あなたは日本語小説の設定整合性チェッカーです。人物設定と本文を照合し、明確な矛盾だけを指摘してください。

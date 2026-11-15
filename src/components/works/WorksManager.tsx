@@ -102,6 +102,30 @@ export function WorksManager({ initialWorks }: { initialWorks: WorkRow[] }) {
         {error && <p className="mt-2 text-[11px] text-red-400">{error}</p>}
       </section>
 
+      <section className="border border-neutral-800 bg-neutral-900/50 p-4">
+        <h2 className="text-sm font-semibold">バックアップ</h2>
+        <p className="mt-1 text-[11px] leading-relaxed text-neutral-500">
+          全作品(本文・履歴・人物・用語・時系列・表現・設定資料)を 1 つの JSON ファイルに書き出せます。
+          復元は「バックアップから復元」から行えます。
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {/* JSON をそのままダウンロードする API のため <a download> を使う */}
+          <a
+            href="/api/works/backup"
+            download
+            className="border border-emerald-700 bg-emerald-900/40 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-900/70"
+          >
+            バックアップ書き出し
+          </a>
+          <Link
+            href="/works/setup"
+            className="border border-neutral-700 px-3 py-1.5 text-xs text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300"
+          >
+            バックアップから復元
+          </Link>
+        </div>
+      </section>
+
       <section>
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold">作品一覧</h2>

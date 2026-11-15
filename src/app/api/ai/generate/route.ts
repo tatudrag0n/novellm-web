@@ -14,6 +14,10 @@ const Schema = z.object({
   instruction: z.string().min(1).max(2000),
   providerId: z.uuid().optional(),
   clientText: z.string().optional(),
+  // 以下は任意。未指定なら従来どおり(続きを書く / 約800文字 / 文脈は本文末尾のみ)
+  mode: z.enum(["continue", "scene"]).optional(),
+  length: z.enum(["short", "normal", "long"]).optional(),
+  useContext: z.boolean().optional(),
 });
 
 export async function POST(request: Request) {

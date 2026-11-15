@@ -2,13 +2,31 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import type { Editor } from "@tiptap/react";
+import type { Editor, JSONContent } from "@tiptap/react";
 import { findInDoc, replaceInDoc } from "@/lib/editor/search";
+import { applyLocalFormat, detectLocalFormat } from "@/lib/text/format";
 import type { AiFindingRow } from "@/lib/ai/store";
 import type { ProviderRecord } from "@/lib/byok/types";
 import { callAiEndpoint } from "@/lib/ai/client-executor";
 
-type Tab = "proofread" | "setting" | "generate";
+type Tab = "assist" | "generate" | "proofread" | "setting";
+
+const ASSIST_EXAMPLES = [
+  "空行を整える",
+  "行末の空白を消す",
+  "字下げを揃える",
+  "一文が長すぎる所を分割して",
+  "同じ文末が続く所を書き換えて",
+];
+
+/** 改行区切りのテキストを ProseMirror の段落配列にする */
+function textToParagraphs(text: string): JSONContent[] {
+  return text
+    .replace(/\r\n?/g, "\n")
+    .replace(/\n+$/, "")
+    .split("\n")
+    .map((line) => (line === "" ? { type: "paragraph" } : { type: "paragraph", content: [{ type: "text", text: line }] }));
+}
 
 const KIND_CLASSES: Record<string, string> = {
   誤字: "bg-red-950 text-red-300 border-red-800",
@@ -41,6 +59,20 @@ export function AiPanel({
   const [genInstruction, setGenInstruction] = useState("");
   const [genResult, setGenResult] = useState<string | null>(null);
   const [genLoading, setGenLoading] = useState(false);
+  const [genMode, setGenMode] = useState<"continue" | "scene">("continue");
+  const [genLength, setGenLength] = useState<"short" | "normal" | "long">("normal");
+  const [genUseContext, setGenUseContext] = useState(true);
+  const [assistInstruction, setAssistInstruction] = useState("");
+  const [assistScope, setAssistScope] = useState<"selection" | "unit">("selection");
+  const [assistResult, setAssistResult] = useState<{
+    text: string;
+    local?: boolean;
+    provider?: string;
+    scope: "selection" | "unit";
+    from: number;
+    to: number;
+  } | null>(null);
+  const [assistLoading, setAssistLoading] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -219,11 +251,14 @@ await refreshFindings();
     setError(null);
     setGenResult(null);
     try {
-      const data = await callAiEndpoint("/api/ai/generate", {
-  unitId,
-  instruction: genInstruction.trim(),
-  providerId: providerId || undefined,
-}) as { text?: string; error?: string };
+      const data = (await callAiEndpoint("/api/ai/generate", {
+        unitId,
+        instruction: genInstruction.trim(),
+        mode: genMode,
+        length: genLength,
+        useContext: genUseContext,
+        providerId: providerId || undefined,
+      })) as { text?: string; error?: string };
 if (!data.text) throw new Error(data.error ?? "生成に失敗しました");
 setGenResult(data.text);
     } catch (e) {
@@ -237,6 +272,95 @@ setGenResult(data.text);
     if (!editor || !genResult) return;
     editor.chain().focus().insertContent(genResult).run();
     setGenResult(null);
+  };
+
+  /** テキストの指示で本文を整える(ローカル整形 or AI) */
+  const runAssist = async (): Promise<void> => {
+    if (!editor) return;
+    if (assistInstruction.trim() === "") {
+      setError("指示を入力してください(例: 空行を整える)");
+      return;
+    }
+    const { from, to } = editor.state.selection;
+    const hasSelection = from !== to;
+    const scope: "selection" | "unit" = assistScope === "selection" && hasSelection ? "selection" : "unit";
+    const text =
+      scope === "selection"
+        ? editor.state.doc.textBetween(from, to, "\n", "\n")
+        : editor.getText({ blockSeparator: "\n" });
+    if (text.trim() === "") {
+      setError("対象の本文がありません");
+      return;
+    }
+
+    // 定型整形(空行・行末空白・字下げなど)は通信なしで即時に処理する
+    const localRule = detectLocalFormat(assistInstruction);
+    if (localRule) {
+      const formatted = applyLocalFormat(text, localRule);
+      if (formatted === text) {
+        setError("指示どおりの変更はありませんでした(すでに整っている可能性があります)");
+        return;
+      }
+      setAssistResult({
+        text: formatted,
+        local: true,
+        scope,
+        from: scope === "selection" ? from : 0,
+        to: scope === "selection" ? to : 0,
+      });
+      return;
+    }
+
+    setAssistLoading(true);
+    setError(null);
+    setAssistResult(null);
+    try {
+      const data = (await callAiEndpoint("/api/ai/assist", {
+        text,
+        instruction: assistInstruction.trim(),
+        providerId: providerId || undefined,
+      })) as {
+        text?: string;
+        changed?: boolean;
+        local?: boolean;
+        provider?: string;
+        error?: string;
+      };
+      if (typeof data.text !== "string") throw new Error(data.error ?? "整文に失敗しました");
+      if (data.text === text) {
+        setError("指示どおりの変更はありませんでした(すでに整っている可能性があります)");
+        return;
+      }
+      setAssistResult({
+        text: data.text,
+        local: data.local,
+        provider: data.provider,
+        scope,
+        from: scope === "selection" ? from : 0,
+        to: scope === "selection" ? to : 0,
+      });
+    } catch (e) {
+      setError(abortMessage(e));
+    } finally {
+      setAssistLoading(false);
+    }
+  };
+
+  /** 整文の結果を本文へ適用する */
+  const applyAssist = (): void => {
+    if (!editor || !assistResult) return;
+    const content = textToParagraphs(assistResult.text);
+    if (assistResult.scope === "selection" && assistResult.from < assistResult.to) {
+      editor
+        .chain()
+        .focus()
+        .insertContentAt({ from: assistResult.from, to: assistResult.to }, content)
+        .run();
+    } else {
+      editor.commands.setContent({ type: "doc", content });
+    }
+    setAssistResult(null);
+    setAssistInstruction("");
   };
 
   const visibleFindings = findings.filter((f) =>
@@ -292,9 +416,10 @@ setGenResult(data.text);
       <div className="flex border-b border-neutral-800">
         {(
           [
+            ["assist", "指示"],
+            ["generate", "生成"],
             ["proofread", "校正"],
             ["setting", "設定"],
-            ["generate", "生成"],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -318,7 +443,7 @@ setGenResult(data.text);
         </p>
       )}
 
-      {(loading || genLoading) && (
+      {(loading || genLoading || assistLoading) && (
         <div className="flex items-center gap-2 border-b border-neutral-800 bg-neutral-900/40 px-3 py-1.5 text-[10px] text-neutral-500">
           <span className="tabular-nums">{elapsed} 秒経過</span>
           <span className="text-neutral-600">AI の応答を待っています…</span>
@@ -332,7 +457,103 @@ setGenResult(data.text);
         </div>
       )}
 
-      {tab === "generate" ? (
+      {tab === "assist" ? (
+        <div className="flex min-h-0 flex-1 flex-col gap-2 p-3">
+          <div className="flex gap-1">
+            <button
+              type="button"
+              onClick={() => setAssistScope("selection")}
+              className={`flex-1 px-2 py-1 text-[11px] transition-colors ${
+                assistScope === "selection"
+                  ? "bg-emerald-700 text-white"
+                  : "bg-neutral-800 text-neutral-300 hover:bg-neutral-700"
+              }`}
+            >
+              選択範囲
+            </button>
+            <button
+              type="button"
+              onClick={() => setAssistScope("unit")}
+              className={`flex-1 px-2 py-1 text-[11px] transition-colors ${
+                assistScope === "unit"
+                  ? "bg-emerald-700 text-white"
+                  : "bg-neutral-800 text-neutral-300 hover:bg-neutral-700"
+              }`}
+            >
+              本文全体
+            </button>
+          </div>
+          <label className="block text-[10px] text-neutral-500">
+            指示
+            <textarea
+              value={assistInstruction}
+              onChange={(e) => setAssistInstruction(e.target.value)}
+              placeholder="例: 空行を整える / 行末の空白を消す / 同じ文末が続く所を書き換えて"
+              rows={3}
+              className="mt-1 w-full resize-none border border-neutral-700 bg-neutral-800 px-2 py-1.5 text-[11px] text-neutral-200 outline-none focus:border-emerald-600"
+            />
+          </label>
+          <div className="flex flex-wrap gap-1">
+            {ASSIST_EXAMPLES.map((example) => (
+              <button
+                key={example}
+                type="button"
+                onClick={() => setAssistInstruction(example)}
+                className="border border-neutral-700 px-1.5 py-0.5 text-[10px] text-neutral-400 transition-colors hover:border-emerald-600 hover:text-emerald-300"
+              >
+                {example}
+              </button>
+            ))}
+          </div>
+          <p className="text-[10px] leading-relaxed text-neutral-600">
+            空行・行末の空白・字下げ・空行削除の整形は AI を使わずその場で処理します。それ以外の指示は AI
+            が本文を書き換えます(結果は確認してから適用)。
+          </p>
+          <button
+            type="button"
+            onClick={() => void runAssist()}
+            disabled={assistLoading || !unitId || (aiMode === "byok" && providers.length === 0)}
+            className="bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
+          >
+            {assistLoading ? "整文中…" : "指示を実行"}
+          </button>
+          {assistResult && (
+            <div className="flex min-h-0 flex-1 flex-col border border-neutral-700 bg-neutral-900 p-2">
+              <p className="text-[10px] text-neutral-500">
+                {assistResult.local
+                  ? "ローカル整形の結果(適用前に確認)"
+                  : `AI(${assistResult.provider ?? "AI"})の結果(適用前に確認)`}
+              </p>
+              <p className="mt-1 min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap text-[11px] leading-relaxed text-neutral-200">
+                {assistResult.text}
+              </p>
+              <div className="mt-2 flex gap-1">
+                <button
+                  type="button"
+                  onClick={applyAssist}
+                  className="flex-1 bg-emerald-700 px-2 py-1 text-[10px] text-white transition-colors hover:bg-emerald-600"
+                >
+                  {assistResult.scope === "selection" ? "選択範囲に適用" : "本文全体に適用"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void navigator.clipboard.writeText(assistResult.text)}
+                  className="bg-neutral-800 px-2 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700"
+                >
+                  コピー
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAssistResult(null)}
+                  className="bg-neutral-800 px-2 py-1 text-[10px] text-neutral-400 transition-colors hover:bg-neutral-700"
+                >
+                  破棄
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : tab === "generate" ? (
         <div className="flex min-h-0 flex-1 flex-col gap-2 p-3">
           <label className="block text-[10px] text-neutral-500">
             生成の指示
@@ -343,6 +564,35 @@ setGenResult(data.text);
               rows={4}
               className="mt-1 w-full resize-none border border-neutral-700 bg-neutral-800 px-2 py-1.5 text-[11px] text-neutral-200 outline-none focus:border-emerald-600"
             />
+          </label>
+          <div className="flex gap-1">
+            <select
+              value={genMode}
+              onChange={(e) => setGenMode(e.target.value as "continue" | "scene")}
+              className="min-w-0 flex-1 border border-neutral-700 bg-neutral-800 px-2 py-1 text-[11px] text-neutral-200 outline-none focus:border-emerald-600"
+              title="生成の種類"
+            >
+              <option value="continue">続きを書く</option>
+              <option value="scene">場面を書く</option>
+            </select>
+            <select
+              value={genLength}
+              onChange={(e) => setGenLength(e.target.value as "short" | "normal" | "long")}
+              className="w-24 shrink-0 border border-neutral-700 bg-neutral-800 px-2 py-1 text-[11px] text-neutral-200 outline-none focus:border-emerald-600"
+              title="長さの目安"
+            >
+              <option value="short">短め</option>
+              <option value="normal">標準</option>
+              <option value="long">長め</option>
+            </select>
+          </div>
+          <label className="flex items-center gap-1.5 text-[10px] text-neutral-500">
+            <input
+              type="checkbox"
+              checked={genUseContext}
+              onChange={(e) => setGenUseContext(e.target.checked)}
+            />
+            人物・世界観を参照する
           </label>
           <button
             type="button"

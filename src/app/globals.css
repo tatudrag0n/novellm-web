@@ -161,3 +161,104 @@ input[type="radio"] {
   -webkit-text-emphasis-position: over right;
   text-emphasis-position: over right;
 }
+
+/* ---------- レイアウト(縦書き・字詰め・余白・段組) ---------- */
+
+/*
+ * LayoutPanel は `.novel-editor-container` へ
+ *   1) 下記の CSS カスタムプロパティを <style> と inline style で注入
+ *   2) data-layout / data-direction / data-font / data-columns / data-page-view を付与
+ * する。属性が付いていない間は従来どおりの見た目になる(非回帰)。
+ */
+.novel-editor-container {
+  --novel-font-family: "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
+  --novel-font-size: 17px;
+  --novel-line-height: 2.1;
+  --novel-letter-spacing: 0em;
+  --novel-padding: 32px;
+  --novel-columns: 1;
+  --novel-column-gap: 0em;
+  --novel-chars-per-line: 40;
+  --novel-lines-per-page: 26;
+  --novel-writing-mode: horizontal-tb;
+  --novel-ruby-position: over;
+  --novel-page-shadow: none;
+}
+
+/*
+ * 字詰め・行間・余白・段組。
+ * max-inline-size = 1行の文字数、min-block-size = 1ページの行数。
+ * インライン/ブロック軸で指定しているので、縦書きでは軸が入れ替わって同じ意味になる。
+ */
+.novel-editor-container[data-layout] .novel-editor {
+  font-family: var(--novel-font-family);
+  font-size: var(--novel-font-size);
+  line-height: var(--novel-line-height);
+  letter-spacing: var(--novel-letter-spacing);
+  max-width: none;
+  margin-inline: auto;
+  max-inline-size: min(100%, calc(var(--novel-chars-per-line) * 1em + var(--novel-padding) * 2));
+  min-block-size: calc(var(--novel-lines-per-page) * var(--novel-line-height) * 1em);
+  padding: var(--novel-padding) var(--novel-padding) 240px;
+  column-gap: var(--novel-column-gap);
+}
+
+/* 縦書き。行が上から下へ流れ、段は右から左へ進む */
+.novel-editor-container[data-layout][data-direction="vertical"] {
+  writing-mode: vertical-rl;
+}
+
+.novel-editor-container[data-layout][data-direction="vertical"] .novel-editor {
+  writing-mode: var(--novel-writing-mode, vertical-rl);
+  text-orientation: mixed;
+  /* 縦書きは行末(=左端)側にスクロールの余白を足す */
+  padding: var(--novel-padding) 240px var(--novel-padding) var(--novel-padding);
+  block-size: auto;
+}
+
+/* ルビ。横書きは上、縦書きは右に付ける */
+.novel-editor-container[data-layout] .novel-editor ruby {
+  ruby-position: var(--novel-ruby-position, over);
+}
+
+.novel-editor-container[data-layout][data-direction="vertical"] .novel-editor ruby {
+  ruby-position: over right;
+}
+
+/* 圏点の種類。既存の [data-emph] 既定(ゴマ点)を種類別に上書きする */
+.novel-editor [data-emph="dot"] {
+  -webkit-text-emphasis: filled dot var(--editor-emph);
+  text-emphasis: filled dot var(--editor-emph);
+}
+
+.novel-editor [data-emph="circle"] {
+  -webkit-text-emphasis: filled circle var(--editor-emph);
+  text-emphasis: filled circle var(--editor-emph);
+}
+
+.novel-editor [data-emph="open"] {
+  -webkit-text-emphasis: open circle var(--editor-emph);
+  text-emphasis: open circle var(--editor-emph);
+}
+
+/* 縦書きでは圏点も文字の右側に置く(縦組みの reading direction に合わせる) */
+.novel-editor-container[data-layout][data-direction="vertical"] .novel-editor [data-emph] {
+  -webkit-text-emphasis-position: over right;
+  text-emphasis-position: over right;
+}
+
+/* 段組 */
+.novel-editor-container[data-layout][data-columns="2"] .novel-editor {
+  column-count: 2;
+  column-gap: 2.5em;
+  column-rule: 1px solid rgba(127, 127, 127, 0.25);
+}
+
+/* ページビュー。紙面風に max-inline-size で版面を切り、影で浮かせる */
+.novel-editor-container[data-layout][data-page-view="true"] .novel-editor {
+  max-inline-size: min(100%, calc(var(--novel-chars-per-line) * 1em + var(--novel-padding) * 2));
+  background: rgba(127, 127, 127, 0.04);
+  outline: 1px solid rgba(127, 127, 127, 0.35);
+  outline-offset: -1px;
+  box-shadow: var(--novel-page-shadow, none);
+}

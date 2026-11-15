@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/layout/BrandLogo";
+import { AuthNav } from "@/components/layout/AuthNav";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 
 const FEATURES = [
@@ -50,12 +51,7 @@ export default function Home() {
           >
             ヘルプ
           </Link>
-          <Link
-            href="/signin"
-            className="bg-emerald-600 px-3 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500"
-          >
-            ログイン / 新規登録
-          </Link>
+          <AuthNav />
           <ThemeToggle />
         </nav>
       </header>

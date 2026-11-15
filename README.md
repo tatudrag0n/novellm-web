@@ -55,6 +55,23 @@ pnpm lint
 pnpm build
 ```
 
+## 課金 (Stripe)
+
+サブスクリプションは Stripe Checkout で受ける。設定済みの値は次のとおり(2026-11-09 作成・live モード)。
+
+- Product は4つ(`Novellm Light` / `Medium` / `Heavy` / `Nova`)、それぞれに月額・年額の Price を1つずつ。
+- 環境変数は `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` / `STRIPE_PRICE_<PLAN>_<MONTH|YEAR>` の12個。
+  ローカルは `.env.local`、本番は `wrangler secret put` で Worker に登録する。
+- webhook endpoint は `https://novellm.mct-official.com/api/billing/webhook`。
+  `checkout.session.completed` / `customer.subscription.created|updated|deleted` / `invoice.payment_failed` を購読する。
+- 未設定でもアプリは起動し、課金画面が「準備中」になる(`isStripeConfigured()` が false)。
+
+```sh
+# 本番の secret を入れ直すとき(値は表示させない)
+npx wrangler secret put STRIPE_SECRET_KEY
+npx wrangler secret put STRIPE_WEBHOOK_SECRET
+```
+
 ## デプロイ
 
 [デプロイ手順](./docs/02-deploy.md) を参照。

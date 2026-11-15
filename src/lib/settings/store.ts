@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, ne } from "drizzle-orm";
 import { getDb, type AppDb } from "@/lib/db";
 import { settingDocuments, works } from "@/lib/db/schema";
 import type { SettingDocumentInput, SettingDocumentRow } from "./types";
@@ -65,7 +65,8 @@ export async function listSettingDocumentsForWork(workId: string): Promise<Setti
   const rows = await db
     .select()
     .from(settingDocuments)
-    .where(eq(settingDocuments.workId, workId))
+    // レイアウト設定は setting_documents に相乗りしている内部レコードなので一覧から除外する
+    .where(and(eq(settingDocuments.workId, workId), ne(settingDocuments.sourceName, "__layout__")))
     .orderBy(desc(settingDocuments.updatedAt));
   return rows.map(toRow);
 }

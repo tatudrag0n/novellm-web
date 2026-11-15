@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { BrandLogo } from "@/components/layout/BrandLogo";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { startAuthentication, startRegistration } from "@simplewebauthn/browser";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
@@ -19,6 +20,7 @@ const TABS: Array<{ id: Mode; label: string }> = [
 ];
 
 export default function SignInPage() {
+  const router = useRouter();
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -26,6 +28,22 @@ export default function SignInPage() {
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // すでにログイン済みなら作品一覧へ(戻る導線からログイン画面に来た場合の混乱を防ぐ)
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/auth/session", { cache: "no-store" })
+      .then((res) => (res.ok ? (res.json() as Promise<{ user?: unknown } | null>) : null))
+      .then((data) => {
+        if (!cancelled && data?.user) router.replace("/works");
+      })
+      .catch(() => {
+        // セッション確認に失敗してもログイン操作は続行できる
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
   const login = async (): Promise<void> => {
     setBusy(true);

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { docJsonToMarkdown, docJsonToNarou, docJsonToPlain } from "./export";
+import {
+  docJsonToKakuyomu,
+  docJsonToMarkdown,
+  docJsonToNarou,
+  docJsonToNarouWithEmph,
+  docJsonToPlain,
+} from "./export";
 
 const doc = {
   type: "doc",
@@ -32,5 +38,53 @@ describe("export", () => {
   it("なろう記法は |基底《ルビ》", () => {
     const narou = docJsonToNarou(JSON.stringify(doc));
     expect(narou).toBe("|漢字《かんじ》と強調\n二段落目\n");
+  });
+
+  it("なろう記法(圏点あり)は圏点を 《《…》》 で残す", () => {
+    expect(docJsonToNarouWithEmph(JSON.stringify(doc))).toBe(
+      "|漢字《かんじ》と《《強調》》\n二段落目\n",
+    );
+  });
+
+  it("カクヨム記法もルビと圏点を保持する", () => {
+    expect(docJsonToKakuyomu(JSON.stringify(doc))).toBe(
+      "|漢字《かんじ》と《《強調》》\n二段落目\n",
+    );
+  });
+
+  it("ルビと圏点が同じテキストに付いても解析可能な記法で出す", () => {
+    const withBoth = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "漢字",
+              marks: [
+                { type: "ruby", attrs: { text: "かんじ" } },
+                { type: "emph", attrs: { style: "dot" } },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    expect(docJsonToKakuyomu(JSON.stringify(withBoth))).toBe(
+      "《《|漢字《かんじ》》》\n",
+    );
+  });
+
+  it("空の段落は空行として書き出す", () => {
+    const withEmpty = {
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "前" }] },
+        { type: "paragraph" },
+        { type: "paragraph", content: [{ type: "text", text: "後" }] },
+      ],
+    };
+    expect(docJsonToNarou(JSON.stringify(withEmpty))).toBe("前\n\n後\n");
   });
 });
