@@ -26,7 +26,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, type AppDb } from "@/lib/db";
-import { runBatch } from "@/lib/db/batch";
+import { runBatchChunked, selectInChunks } from "@/lib/db/batch";
 import {
   characters,
   docRevisions,
@@ -480,7 +480,9 @@ async function insertChunked(
     for (let i = start; i < Math.min(start + INSERT_CHUNK, count); i++) {
       queries.push(build(i));
     }
-    await runBatch(db, queries);
+    // batch を分割すると 1 回ごとにトランザクションが分かれる(全体の原子性は下がる)が、
+    // 1 回の batch が大きくなりすぎるのを避けるため上限つきで実行する。
+    await runBatchChunked(db, queries, INSERT_CHUNK);
   }
 }
 
@@ -520,24 +522,39 @@ async function loadRubyPresets(
 async function loadBundles(db: AppDb, userId: string, workIds: string[]): Promise<BackupWorkBundle[]> {
   if (workIds.length === 0) return [];
 
-  const workRows = await db
-    .select()
-    .from(works)
-    .where(and(eq(works.userId, userId), inArray(works.id, workIds)));
+  const workRows = await selectInChunks(workIds, (chunk) =>
+    db
+      .select()
+      .from(works)
+      .where(and(eq(works.userId, userId), inArray(works.id, chunk))),
+  );
 
-  const unitRows = await db.select().from(units).where(inArray(units.workId, workIds));
+  const unitRows = await selectInChunks(workIds, (chunk) =>
+    db.select().from(units).where(inArray(units.workId, chunk)),
+  );
   const unitIds = unitRows.map((row) => row.id);
 
-  const docRows = unitIds.length > 0 ? await db.select().from(unitDocs).where(inArray(unitDocs.unitId, unitIds)) : [];
-  const revisionRows =
-    unitIds.length > 0
-      ? await db.select().from(docRevisions).where(inArray(docRevisions.unitId, unitIds))
-      : [];
-  const characterRows = await db.select().from(characters).where(inArray(characters.workId, workIds));
-  const termRows = await db.select().from(worldTerms).where(inArray(worldTerms.workId, workIds));
-  const timelineRows = await db.select().from(timelinePoints).where(inArray(timelinePoints.workId, workIds));
-  const expressionRows = await db.select().from(expressions).where(inArray(expressions.workId, workIds));
-  const settingRows = await db.select().from(settingDocuments).where(inArray(settingDocuments.workId, workIds));
+  const docRows = await selectInChunks(unitIds, (chunk) =>
+    db.select().from(unitDocs).where(inArray(unitDocs.unitId, chunk)),
+  );
+  const revisionRows = await selectInChunks(unitIds, (chunk) =>
+    db.select().from(docRevisions).where(inArray(docRevisions.unitId, chunk)),
+  );
+  const characterRows = await selectInChunks(workIds, (chunk) =>
+    db.select().from(characters).where(inArray(characters.workId, chunk)),
+  );
+  const termRows = await selectInChunks(workIds, (chunk) =>
+    db.select().from(worldTerms).where(inArray(worldTerms.workId, chunk)),
+  );
+  const timelineRows = await selectInChunks(workIds, (chunk) =>
+    db.select().from(timelinePoints).where(inArray(timelinePoints.workId, chunk)),
+  );
+  const expressionRows = await selectInChunks(workIds, (chunk) =>
+    db.select().from(expressions).where(inArray(expressions.workId, chunk)),
+  );
+  const settingRows = await selectInChunks(workIds, (chunk) =>
+    db.select().from(settingDocuments).where(inArray(settingDocuments.workId, chunk)),
+  );
   const rubyByWork = await loadRubyPresets(db, workIds);
 
   const unitsByWork = new Map<string, typeof unitRows>();
@@ -684,7 +701,8 @@ export interface ImportResult {
 }
 
 async function clearWorkChildren(db: AppDb, workId: string): Promise<void> {
-  await runBatch(db, [
+  // 削除も同様に分割して batch を呼ぶ(原子性は batch 単位に分かれる)
+  await runBatchChunked(db, [
     db.delete(characters).where(eq(characters.workId, workId)),
     db.delete(worldTerms).where(eq(worldTerms.workId, workId)),
     db.delete(timelinePoints).where(eq(timelinePoints.workId, workId)),

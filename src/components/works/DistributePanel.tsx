@@ -47,8 +47,24 @@ function charCountOf(text: string): number {
   return Array.from(text).length;
 }
 
-/** 平文を tiptap(ProseMirror)の doc JSON に変換する。1 行 = 1 段落 */
-export function bodyToDocJson(body: string): string {
+/**
+ * URL から distributeDoc クエリを取り除く。
+ * 残したままだとパネルを開き直すたびに設定資料の本文で上書きされ、貼り付けた本文が失われる。
+ * 再レンダリングを避けるため router ではなく replaceState を使う。
+ */
+function stripDistributeDocParam(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("distributeDoc")) return;
+    url.searchParams.delete("distributeDoc");
+    window.history.replaceState(null, "", url.toString());
+  } catch {
+    // URL が解釈できない環境では何もしない
+  }
+}
+
+/** 平文を tiptap(ProseMirror)の doc JSON に変換する。1 行 = 1 段落 */export function bodyToDocJson(body: string): string {
   const lines = body
     .split("\n")
     .map((line) => line.trim())
@@ -137,6 +153,7 @@ export function DistributePanel({
         if (initialDocumentId !== undefined && initialDocumentId !== "" && !autoLoadedRef.current) {
           autoLoadedRef.current = true;
           applySettingsDoc(list, initialDocumentId);
+          stripDistributeDocParam();
         }
       } catch (e) {
         if (cancelled) return;

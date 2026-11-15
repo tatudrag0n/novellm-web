@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/lib/db";
+import { unitDocs, units, users, works } from "@/lib/db/schema";
 import {
   BACKUP_VERSION,
   backupFileName,
   buildBackupFile,
+  exportAllBackup,
   filterOrphanDocs,
   filterOrphanRevisions,
+  importBackup,
   parseBackup,
   recomputeDocStats,
   remapUnitIds,
@@ -13,6 +18,10 @@ import {
   type BackupUnit,
   type BackupWorkBundle,
 } from "./backup";
+
+// DB を使うテストは専用の SQLite ファイルで動かす(password.db.test.ts と同じ流儀)
+const DB_PATH = `.data/test-backup-${crypto.randomUUID()}.db`;
+process.env.SQLITE_PATH = DB_PATH;
 
 const docJson = (text: string): string =>
   JSON.stringify({
@@ -217,4 +226,55 @@ describe("buildBackupFile / backupFileName / summarizeBackup", () => {
       settingDocuments: 0,
     });
   });
+});
+
+describe("ID チャンク分割(D1 のバインドパラメータ上限)", () => {
+  // チャンク幅 90 を複数回跨ぐ件数にして、書き出し・復元の両方を通す
+  const WORK_COUNT = 250;
+
+  it("250 作品を書き出して復元できる", async () => {
+    const db = await getDb();
+    const userId = "user-backup-chunk";
+    await db.insert(users).values({ id: userId, email: "backup-chunk@example.com" });
+
+    const workRows = Array.from({ length: WORK_COUNT }, (_, i) => ({
+      id: `w-${String(i).padStart(3, "0")}`,
+      userId,
+      title: `作品${i}`,
+    }));
+    await db.insert(works).values(workRows);
+
+    const unitRows = workRows.map((w, i) => ({
+      id: `u-${String(i).padStart(3, "0")}`,
+      workId: w.id,
+      kind: "episode" as const,
+      title: `第${i + 1}話`,
+      sortKey: "10",
+    }));
+    await db.insert(units).values(unitRows);
+
+    await db.insert(unitDocs).values(
+      unitRows.map((u, i) => ({
+        unitId: u.id,
+        docJson: docJson(`本文${i}`),
+        plainText: `本文${i}`,
+        charCount: 3,
+      })),
+    );
+
+    const backup = await exportAllBackup(userId);
+    expect(backup.version).toBe(BACKUP_VERSION);
+    expect(backup.works).toHaveLength(WORK_COUNT);
+    expect(backup.works.every((bundle) => bundle.units.length === 1)).toBe(true);
+    expect(backup.works.every((bundle) => bundle.docs.length === 1)).toBe(true);
+
+    const result = await importBackup(backup, userId, { mode: "new" });
+    expect(result.failed).toEqual([]);
+    expect(result.imported).toBe(WORK_COUNT);
+
+    const allWorks = await db.select({ id: works.id }).from(works).where(eq(works.userId, userId));
+    expect(allWorks).toHaveLength(WORK_COUNT * 2);
+    expect(await db.select({ id: units.id }).from(units)).toHaveLength(WORK_COUNT * 2);
+    expect(await db.select({ unitId: unitDocs.unitId }).from(unitDocs)).toHaveLength(WORK_COUNT * 2);
+  }, 120_000);
 });

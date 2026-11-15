@@ -27,6 +27,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   try {
     return NextResponse.json({ layout: await getWorkLayout(auth.userId, id) });
   } catch (e) {
+    // 作品未所有・不存在は 404(backup/route.ts と同じ扱いに揃える)
+    if ((e as Error).message === "作品が見つかりません") {
+      return NextResponse.json({ error: "作品が見つかりません" }, { status: 404 });
+    }
     return errorResponse(e);
   }
 }
