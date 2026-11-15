@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { callAiEndpoint } from "@/lib/ai/client-executor";
+import { kakuyomuZipToSegments } from "@/lib/kakuyomu/parse";
+import { readZipEntries } from "@/lib/kakuyomu/zip";
 import type { SettingDocumentRow } from "@/lib/settings/types";
 import { splitText, type SplitMode, type SplitSegment } from "@/lib/works/distribute-rule";
 import type { UnitRow, WorkRow } from "@/lib/works/types";
@@ -25,6 +27,9 @@ export interface DistributePanelProps {
 }
 
 const MAX_CHARS_OPTIONS = [2000, 4000, 6000, 10000, 20000];
+
+/** カクヨムのバックアップ ZIP の上限(これ以上は読み込みが重いので断る) */
+const MAX_ZIP_BYTES = 50 * 1024 * 1024;
 
 const KIND_LABEL: Record<UnitKindOption, string> = {
   episode: "話",
@@ -245,6 +250,69 @@ export function DistributePanel({
     [],
   );
 
+  /**
+   * カクヨムの公式バックアップ ZIP を取り込む。
+   * 各話の題名と本文が ZIP に入っているので、分割処理はせず直接プレビューへ流し込む。
+   */
+  const importKakuyomuZip = useCallback(async (file: File): Promise<void> => {
+    if (file.size > MAX_ZIP_BYTES) {
+      setError("ファイルが大きすぎます(50MB まで)");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      // 展開で UI を固めないよう 1 フレームだけ手放す
+      await yieldToUi();
+      const entries = await readZipEntries(await file.arrayBuffer());
+      await yieldToUi();
+      const result = kakuyomuZipToSegments(entries);
+      if (result.segments.length === 0) {
+        setError(
+          "カクヨムのバックアップZIPではありません(各話のファイル episode_0001.txt が見つかりませんでした)",
+        );
+        return;
+      }
+      setSegments(result.segments);
+      setExcluded(new Set());
+      const aboutLabel = [result.about.title, result.about.authorName]
+        .filter((value) => value !== "")
+        .join(" / ");
+      setNotice(
+        `カクヨムのバックアップから ${result.segments.length} 話を読み込みました${
+          aboutLabel === "" ? "" : `(作品: ${aboutLabel})`
+        }。内容を確認して不要な話のチェックを外し、「この内容で話を作成」を押してください。`,
+      );
+    } catch (e) {
+      const message = (e as Error).message;
+      setError(
+        message.startsWith("ZIPの読み込みに失敗しました")
+          ? `カクヨムのバックアップZIPではありません(${message})`
+          : message,
+      );
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  /** ファイルのドロップ。ZIP はカクヨム取込、それ以外はテキストとして読む */
+  const handleDrop = useCallback(
+    (event: DragEvent<HTMLDivElement>): void => {
+      const file = event.dataTransfer.files?.[0];
+      // ファイル以外(選択したテキストなど)のドロップはブラウザ既定の動作に任せる
+      if (!file) return;
+      event.preventDefault();
+      if (busy || creating) return;
+      if (/\.zip$/i.test(file.name) || file.type === "application/zip") {
+        void importKakuyomuZip(file);
+        return;
+      }
+      void readFile(file);
+    },
+    [busy, creating, importKakuyomuZip, readFile],
+  );
+
   /** 設定資料の本文を振り分け用テキストへ流し込む(現在の一覧から選ぶ) */
   const loadSettingsDoc = useCallback(
     (docId: string): void => {
@@ -414,7 +482,14 @@ export function DistributePanel({
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+        <div
+          className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4"
+          onDragOver={(e) => {
+            // ファイルのドロップだけ受け付ける(テキストのドラッグ&ドロップは邪魔しない)
+            if (Array.from(e.dataTransfer.types).includes("Files")) e.preventDefault();
+          }}
+          onDrop={handleDrop}
+        >
           <section className="space-y-2">
             <div className="flex flex-wrap items-end gap-2 text-xs">
               <label className="space-y-0.5">
@@ -492,6 +567,20 @@ export function DistributePanel({
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) void readFile(file);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              <label className="cursor-pointer border border-emerald-800 bg-emerald-950/40 px-2 py-1 font-semibold text-emerald-300 transition-colors hover:border-emerald-500 hover:bg-emerald-950/70">
+                カクヨムZIP
+                <input
+                  type="file"
+                  accept=".zip,application/zip"
+                  className="hidden"
+                  disabled={busy || creating}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) void importKakuyomuZip(file);
                     e.target.value = "";
                   }}
                 />

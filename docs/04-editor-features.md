@@ -55,12 +55,17 @@
 
 ## 6. 本文の自動振り分け(ルール + AI)
 
-- 作品編集画面 **「振り分け」** → 本文を貼り付け/ファイル取込/**設定集から読み込む** → 分割方式(見出し・空行・文字数)・最大文字数・
+- 作品編集画面 **「振り分け」** → 本文を貼り付け/ファイル取込/カクヨムZIP/**設定集から読み込む** → 分割方式(見出し・空行・文字数)・最大文字数・
   種類(話/章/シーン)を選んで分割 → プレビュー(個別除外可) → 「この内容で話を作成」。
 - **設定集からの本文取得**: 振り分けパネルの「設定集から読み込む」で資料を選ぶと、その本文を分割対象に読み込む。
   設定集の各資料の「本文として振り分け」からは `/works/[id]?distributeDoc=<id>` で振り分けパネルを開いた状態に遷移する。
 - **ルール分割**の見出し検出: `第N話/章/節/部/幕/編`、`#` 見出し、行頭の `◆◇■□●○▲△▼▽★☆※`、前後が空行の短い独立行。
   実装: `src/lib/works/distribute-rule.ts`(`splitText`)。
+- **カクヨムのバックアップZIP取込**: 「カクヨムZIP」ボタン(またはパネルへZIPをドロップ)で、カクヨム公式バックアップの
+  `about.txt` と `episode_0001.txt`… を読み、各話の題名と本文をそのまま話として作成する。見出し推定を使わないため分割の誤りが出ない。
+  実装: `src/lib/kakuyomu/{zip,parse,types}.ts`(依存追加なしのZIPリーダー。無圧縮/deflate対応、ZIP64・暗号化ZIPは非対応)。
+- **過分割の抑制**: 短い独立行・記号行(`※注` `★評価` など)・本文中の `第N話` を誤って見出しにしないよう判定を厳格化した。
+  前書き/後書き/注記類は本文に含め、本文が空の見出しは連結して空セクションを作らない。実装: `src/lib/works/distribute-rule.ts`。
 - **AI 分割**: 「AI分割」ボタン → `POST /api/ai/split`。AI には「どの位置で区切るか」と「話の題」だけを決めさせ
   (`{ sections: [{ title, firstLine }] }`)、本文の切り出しはサーバー側で行うため、**本文が欠落・改変されない**。
   先頭行が見つからない案は捨て、直前が見出し行ならその行頭まで境界を戻す。
@@ -121,7 +126,7 @@
 
 ## 検証
 
-- `pnpm typecheck` / `pnpm test`(330件) / `pnpm build` すべて green。
+- `pnpm typecheck` / `pnpm test`(556件) / `pnpm build` すべて green。
 - 主要ロジックは単体テストで固定: `src/lib/notation/*.test.ts`, `src/lib/ruby/annotate.test.ts`,
   `src/lib/editor/annotation.test.ts`, `src/lib/text/katakana.test.ts`, `src/lib/layout/layout.test.ts`,
   `src/lib/works/distribute-rule.test.ts`, `src/lib/works/backup.test.ts`。
