@@ -124,6 +124,15 @@ export function WorkEditor({
   const [resize, setResize] = useState<ResizeDrag | null>(null);
   // 高さハンドルをつかんでいる間は HTML5 DnD を始めない
   const suppressDragRef = useRef(false);
+  // 「初期配置に戻す」などの一時メッセージ
+  const [layoutNotice, setLayoutNotice] = useState<string | null>(null);
+  const layoutNoticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (layoutNoticeTimer.current) clearTimeout(layoutNoticeTimer.current);
+    };
+  }, []);
 
   // SSR の初期 HTML は既定配置のまま、ハイドレーション後にだけ localStorage から復元する
   useEffect(() => {
@@ -438,6 +447,24 @@ export function WorkEditor({
   );
   const gridTemplateRows =
     rowCount <= 1 ? "minmax(0, 1fr)" : `repeat(${rowCount - 1}, auto) minmax(0, 1fr)`;
+  // Esc で編集モードを抜ける(リスナーは必ずクリーンアップする)
+  useEffect(() => {
+    if (!layoutEditMode) return;
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setLayoutEditMode(false);
+      setDraggingBlockId(null);
+      setDropTarget(null);
+      setResize(null);
+      suppressDragRef.current = false;
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [layoutEditMode]);
+
   // ドラッグ中はプレビューのサイズで描画し、離したときに保存する
   const activeSizes: EditorLayoutSizes = resize ? resize.preview : layout.sizes;
 
@@ -473,6 +500,24 @@ export function WorkEditor({
     } catch {
       // 消せなくても既定配置には戻せる
     }
+    if (layoutNoticeTimer.current) clearTimeout(layoutNoticeTimer.current);
+    setLayoutNotice("配置を初期配置に戻しました");
+    layoutNoticeTimer.current = setTimeout(() => setLayoutNotice(null), 4000);
+  };
+
+  /** 編集モードを抜ける。ドラッグ中の状態も破棄する */
+  const exitLayoutEditMode = (): void => {
+    setLayoutEditMode(false);
+    setDraggingBlockId(null);
+    setDropTarget(null);
+    setResize(null);
+    suppressDragRef.current = false;
+  };
+
+  /** ツールバー / 操作バーのトグル。ON/OFF どちらでも押せる */
+  const toggleLayoutEditMode = (): void => {
+    if (layoutEditMode) exitLayoutEditMode();
+    else setLayoutEditMode(true);
   };
 
   /** ドロップ位置(移動前の並びでの挿入位置)へブロックを動かす */
@@ -645,10 +690,11 @@ export function WorkEditor({
         onDragOver={(event) => handleDragOverBlock(event, spot.lane, spot.index)}
         onDrop={(event) => handleDrop(event, spot.lane, spot.index)}
         onMove={(direction) => moveBlockByButton(id, direction)}
-        minHeight={id === "body" ? "16rem" : id === "toolbar" ? undefined : "8rem"}
-        explicitHeight={activeSizes.heights[id] ?? undefined}
+        minHeight={id === "body" ? "16rem" : id === "toolbar" ? "2.5rem" : "8rem"}
+        contentSized={id === "toolbar"}
+        explicitHeight={id === "toolbar" ? undefined : (activeSizes.heights[id] ?? undefined)}
         heightHandle={
-          layoutEditMode
+          layoutEditMode && id !== "toolbar"
             ? {
                 value: activeSizes.heights[id] ?? null,
                 onPointerDown: (event) => startHeightResize(id, event),
@@ -974,10 +1020,20 @@ export function WorkEditor({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {layoutEditMode && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-emerald-900/60 bg-emerald-950/40 px-4 py-1.5 text-[11px] text-emerald-200">
-          <span className="font-semibold">配置の編集中</span>
-          <span className="text-emerald-500">
-            ブロックをドラッグ、または ↑↓←→ で移動できます(編集中は中身を操作できません)
+        <div
+          role="region"
+          aria-label="配置編集モードの操作バー"
+          className="fixed inset-x-0 top-0 z-50 flex flex-wrap items-center gap-2 border-b-2 border-emerald-500 bg-emerald-950/95 px-3 py-1.5 text-[11px] text-emerald-100 shadow-lg backdrop-blur"
+        >
+          <span className="flex items-center gap-1.5 font-semibold">
+            <span
+              aria-hidden="true"
+              className="inline-block h-2 w-2 animate-pulse rounded-full bg-emerald-400"
+            />
+            配置の編集中
+          </span>
+          <span className="text-emerald-400/90">
+            ブロックをドラッグ、または ↑↓←→ で移動できます(編集中は中身を操作できません)。Esc で終了
           </span>
           <div className="ml-auto flex items-center gap-1.5">
             <button
@@ -989,7 +1045,7 @@ export function WorkEditor({
             </button>
             <button
               type="button"
-              onClick={() => setLayoutEditMode(false)}
+              onClick={exitLayoutEditMode}
               className="border border-emerald-700 bg-emerald-900/40 px-2 py-0.5 text-[11px] text-emerald-200 transition-colors hover:bg-emerald-900/70"
             >
               完了
@@ -997,6 +1053,37 @@ export function WorkEditor({
           </div>
         </div>
       )}
+
+      {/* どこのブロック・レーンにも属さない常設の脱出ハッチ(グリッドの外) */}
+      <div className="fixed bottom-4 right-4 z-50 flex flex-wrap items-center justify-end gap-2">
+        {layoutNotice && (
+          <span className="border border-emerald-700 bg-emerald-950/95 px-2.5 py-1.5 text-[11px] text-emerald-200 shadow-lg">
+            {layoutNotice}
+          </span>
+        )}
+        {layoutEditMode && (
+          <button
+            type="button"
+            onClick={restoreDefaultLayout}
+            className="border border-neutral-600 bg-neutral-900/95 px-3 py-2 text-xs text-neutral-200 shadow-lg transition-colors hover:border-emerald-500 hover:text-emerald-300"
+          >
+            初期配置に戻す
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={toggleLayoutEditMode}
+          aria-pressed={layoutEditMode}
+          title={layoutEditMode ? "配置の編集を終える(Esc)" : "画面ブロックの配置を編集する"}
+          className={`border px-3 py-2 text-xs font-semibold shadow-lg transition-colors ${
+            layoutEditMode
+              ? "border-emerald-500 bg-emerald-700 text-white hover:bg-emerald-600"
+              : "border-emerald-700 bg-neutral-900/95 text-emerald-300 hover:bg-emerald-900/60"
+          }`}
+        >
+          {layoutEditMode ? "完了" : "配置を編集"}
+        </button>
+      </div>
 
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         {distributeOpen && (

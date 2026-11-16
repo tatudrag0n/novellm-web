@@ -39,6 +39,8 @@ export interface EditorBlockFrameProps {
   minHeight?: string;
   /** 明示的な高さ(px)。未指定なら従来の伸縮ルール */
   explicitHeight?: number;
+  /** 中身の高さで固定する(ツールバーのようにクリップされてはいけないブロック用) */
+  contentSized?: boolean;
   /** 高さ変更ハンドル(編集モードのみ描画) */
   heightHandle?: {
     value: number | null;
@@ -72,6 +74,7 @@ export function EditorBlockFrame({
   onMove,
   minHeight,
   explicitHeight,
+  contentSized,
   heightHandle,
   children,
 }: EditorBlockFrameProps) {
@@ -89,7 +92,7 @@ export function EditorBlockFrame({
         gridRow: stretchToEnd ? `${rowStart} / -1` : `${rowStart}`,
         height: hasExplicitHeight ? `${explicitHeight}px` : undefined,
         minHeight: hasExplicitHeight ? undefined : stretchToEnd ? undefined : minHeight,
-        alignSelf: hasExplicitHeight ? "start" : undefined,
+        alignSelf: hasExplicitHeight || contentSized ? "start" : undefined,
       }}
       draggable={editMode}
       onDragStart={editMode ? onDragStart : undefined}
