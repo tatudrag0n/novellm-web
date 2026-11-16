@@ -26,6 +26,16 @@ function toUserMessage(error: unknown): string {
   }
   // サーバー側のメッセージは日本語なのでそのまま見せる
   if (/[ぁ-んァ-ヶ一-龠]/.test(message)) return message;
+  // プロバイダー側の HTTP エラーは「次に何をすればよいか」が分かる文言にする
+  if (/HTTP 401|HTTP 403|unauthorized|invalid.?api.?key/i.test(message)) {
+    return `英訳に失敗しました: AIのAPIキーが無効か権限がありません。設定 → AI設定 でキーを確認してください(${message})`;
+  }
+  if (/HTTP 404|HTTP 422|not found|model/i.test(message)) {
+    return `英訳に失敗しました: AIのモデル名またはURLが正しくない可能性があります。設定 → AI設定 で使用中のプロバイダーを確認してください(${message})`;
+  }
+  if (/HTTP 429|rate.?limit/i.test(message)) {
+    return `英訳に失敗しました: AIのレート制限に達しました。しばらく待ってから再試行してください(${message})`;
+  }
   return `英訳に失敗しました: ${message}`;
 }
 
