@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useAutosave } from "@/lib/hooks/use-autosave";
 import type { TimelinePointRow, WorldTermRow } from "@/lib/world/types";
 
 type Tab = "terms" | "timeline";
@@ -40,6 +41,26 @@ const EMPTY_POINT: PointForm = {
 const inputClass =
   "w-full border border-neutral-700 bg-neutral-800 px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-emerald-600";
 
+/** 保存 API へ渡す形に整える(用語) */
+function termPayload(state: TermForm) {
+  return {
+    term: state.term.trim(),
+    reading: state.reading.trim(),
+    category: state.category.trim(),
+    description: state.description,
+    notes: state.notes,
+  };
+}
+
+/** 保存 API へ渡す形に整える(年表) */
+function pointPayload(state: PointForm) {
+  return {
+    title: state.title.trim(),
+    dateLabel: state.dateLabel.trim(),
+    description: state.description,
+  };
+}
+
 export function WorldManager({
   workId,
   initialTerms,
@@ -75,6 +96,43 @@ export function WorldManager({
     );
   }, [terms, query]);
 
+  /** 既存の保存処理。自動保存と手動保存の両方から使う(用語) */
+  const persistTerm = useCallback(
+    async (state: TermForm, keepalive = false): Promise<WorldTermRow> => {
+      const res = await fetch(
+        state.id ? `/api/world/terms/${state.id}` : `/api/works/${workId}/world/terms`,
+        {
+          method: state.id ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(termPayload(state)),
+          keepalive,
+        },
+      );
+      const data = (await res.json()) as { term?: WorldTermRow; error?: string };
+      if (!res.ok || !data.term) throw new Error(data.error ?? "保存に失敗しました");
+      return data.term;
+    },
+    [workId],
+  );
+
+  const mergeTerm = useCallback((term: WorldTermRow): void => {
+    setTerms((ts) => {
+      const others = ts.filter((t) => t.id !== term.id);
+      return [...others, term].sort((a, b) => a.term.localeCompare(b.term, "ja"));
+    });
+  }, []);
+
+  // 既存の用語は入力が止まって 1.5 秒後に自動保存する(新規作成中は手動保存のまま)
+  const termAutosave = useAutosave<TermForm | null>({
+    value: termForm,
+    enabled: termForm !== null && termForm.id !== null && termForm.term.trim() !== "",
+    itemId: termForm?.id ?? null,
+    save: async (state, { keepalive }) => {
+      if (!state?.id) return;
+      mergeTerm(await persistTerm(state, keepalive));
+    },
+  });
+
   const saveTerm = async (): Promise<void> => {
     if (!termForm) return;
     if (termForm.term.trim() === "") {
@@ -84,29 +142,25 @@ export function WorldManager({
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(
-        termForm.id ? `/api/world/terms/${termForm.id}` : `/api/works/${workId}/world/terms`,
-        {
-          method: termForm.id ? "PATCH" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            term: termForm.term.trim(),
-            reading: termForm.reading.trim(),
-            category: termForm.category.trim(),
-            description: termForm.description,
-            notes: termForm.notes,
-          }),
-        },
-      );
-      const data = (await res.json()) as { term?: WorldTermRow; error?: string };
-      if (!res.ok || !data.term) throw new Error(data.error ?? "保存に失敗しました");
-      setTerms((ts) => {
-        const others = ts.filter((t) => t.id !== data.term!.id);
-        return [...others, data.term as WorldTermRow].sort((a, b) =>
-          a.term.localeCompare(b.term, "ja"),
-        );
-      });
-      setTermForm(null);
+      const saved = await persistTerm(termForm);
+      mergeTerm(saved);
+      if (termForm.id) {
+        // 既存の用語は「保存しました」を見せるため開いたままにする
+        const next: TermForm = {
+          id: saved.id,
+          term: saved.term,
+          reading: saved.reading,
+          category: saved.category,
+          description: saved.description,
+          notes: saved.notes,
+        };
+        termAutosave.markSaved(next);
+        setTermForm(next);
+      } else {
+        // 新規作成は従来どおり閉じる
+        termAutosave.markSaved();
+        setTermForm(null);
+      }
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -132,6 +186,43 @@ export function WorldManager({
     }
   };
 
+  /** 既存の保存処理。自動保存と手動保存の両方から使う(年表) */
+  const persistPoint = useCallback(
+    async (state: PointForm, keepalive = false): Promise<TimelinePointRow> => {
+      const res = await fetch(
+        state.id ? `/api/world/timeline/${state.id}` : `/api/works/${workId}/world/timeline`,
+        {
+          method: state.id ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(pointPayload(state)),
+          keepalive,
+        },
+      );
+      const data = (await res.json()) as { point?: TimelinePointRow; error?: string };
+      if (!res.ok || !data.point) throw new Error(data.error ?? "保存に失敗しました");
+      return data.point;
+    },
+    [workId],
+  );
+
+  const mergePoint = useCallback((point: TimelinePointRow): void => {
+    setTimeline((ps) => {
+      const others = ps.filter((p) => p.id !== point.id);
+      return [...others, point].sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+    });
+  }, []);
+
+  // 既存の年表項目は入力が止まって 1.5 秒後に自動保存する(新規作成中は手動保存のまま)
+  const pointAutosave = useAutosave<PointForm | null>({
+    value: pointForm,
+    enabled: pointForm !== null && pointForm.id !== null && pointForm.title.trim() !== "",
+    itemId: pointForm?.id ?? null,
+    save: async (state, { keepalive }) => {
+      if (!state?.id) return;
+      mergePoint(await persistPoint(state, keepalive));
+    },
+  });
+
   const savePoint = async (): Promise<void> => {
     if (!pointForm) return;
     if (pointForm.title.trim() === "") {
@@ -141,29 +232,23 @@ export function WorldManager({
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(
-        pointForm.id
-          ? `/api/world/timeline/${pointForm.id}`
-          : `/api/works/${workId}/world/timeline`,
-        {
-          method: pointForm.id ? "PATCH" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            title: pointForm.title.trim(),
-            dateLabel: pointForm.dateLabel.trim(),
-            description: pointForm.description,
-          }),
-        },
-      );
-      const data = (await res.json()) as { point?: TimelinePointRow; error?: string };
-      if (!res.ok || !data.point) throw new Error(data.error ?? "保存に失敗しました");
-      setTimeline((ps) => {
-        const others = ps.filter((p) => p.id !== data.point!.id);
-        return [...others, data.point as TimelinePointRow].sort((a, b) =>
-          a.sortKey.localeCompare(b.sortKey),
-        );
-      });
-      setPointForm(null);
+      const saved = await persistPoint(pointForm);
+      mergePoint(saved);
+      if (pointForm.id) {
+        // 既存の年表項目は「保存しました」を見せるため開いたままにする
+        const next: PointForm = {
+          id: saved.id,
+          title: saved.title,
+          dateLabel: saved.dateLabel,
+          description: saved.description,
+        };
+        pointAutosave.markSaved(next);
+        setPointForm(next);
+      } else {
+        // 新規作成は従来どおり閉じる
+        pointAutosave.markSaved();
+        setPointForm(null);
+      }
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -436,7 +521,10 @@ export function WorldManager({
             </label>
           </div>
           {error && <p className="mt-2 text-[11px] text-red-400">{error}</p>}
-          <div className="mt-3 flex justify-end gap-2 text-xs">
+          <div className="mt-3 flex items-center justify-end gap-2 text-xs">
+            <p className="mr-auto text-[10px] text-neutral-500" aria-live="polite">
+              {termAutosave.label}
+            </p>
             <button
               type="button"
               onClick={() => setTermForm(null)}
@@ -490,7 +578,10 @@ export function WorldManager({
             </label>
           </div>
           {error && <p className="mt-2 text-[11px] text-red-400">{error}</p>}
-          <div className="mt-3 flex justify-end gap-2 text-xs">
+          <div className="mt-3 flex items-center justify-end gap-2 text-xs">
+            <p className="mr-auto text-[10px] text-neutral-500" aria-live="polite">
+              {pointAutosave.label}
+            </p>
             <button
               type="button"
               onClick={() => setPointForm(null)}

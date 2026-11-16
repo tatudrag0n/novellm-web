@@ -85,7 +85,7 @@ export function WorkEditor({
   // 最初の話はサーバー側で本文を渡しているので、初回の取得を省く
   const skipFetchRef = useRef<string | null>(firstUnitId);
 
-  const save = useCallback(async (reason: "auto" | "manual"): Promise<void> => {
+  const save = useCallback(async (reason: "auto" | "manual", keepalive = false): Promise<void> => {
     const unitId = activeIdRef.current;
     if (!unitId) return;
     // 保存時にだけ本文全体をシリアライズする
@@ -103,6 +103,7 @@ export function WorkEditor({
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ docJson: json, reason }),
+        keepalive,
       });
       const data = (await res.json()) as { doc?: DocState; error?: string };
       if (!res.ok || !data.doc) throw new Error(data.error ?? "保存に失敗しました");
@@ -157,6 +158,25 @@ export function WorkEditor({
       if (charTimerRef.current) clearTimeout(charTimerRef.current);
     };
   }, []);
+
+  // タブ非表示・ページ離脱時は保留中の本文を即時保存する(keepalive 付き)
+  useEffect(() => {
+    const flush = (): void => {
+      if (!dirtyRef.current) return;
+      void save("auto", true);
+    };
+    const onVisibilityChange = (): void => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("beforeunload", flush);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("beforeunload", flush);
+      window.removeEventListener("pagehide", flush);
+    };
+  }, [save]);
 
   useEffect(() => {
     activeIdRef.current = activeId;

@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { CharacterRow } from "@/lib/characters/types";
 import type { WorkImageRow } from "@/lib/images/store";
+import { useAutosave } from "@/lib/hooks/use-autosave";
 
 interface FormState {
   id: string | null;
@@ -51,6 +52,25 @@ function toForm(c: CharacterRow): FormState {
   };
 }
 
+/** 保存 API へ渡す形に整える */
+function toPayload(state: FormState) {
+  return {
+    name: state.name.trim(),
+    kana: state.kana.trim(),
+    aliases: state.aliases
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s) => s !== ""),
+    color: state.color,
+    role: state.role.trim(),
+    age: state.age.trim(),
+    appearance: state.appearance,
+    personality: state.personality,
+    background: state.background,
+    notes: state.notes,
+  };
+}
+
 export function CharactersManager({
   workId,
   initialCharacters,
@@ -85,6 +105,44 @@ export function CharactersManager({
     );
   }, [characters, query]);
 
+  /** 既存の保存処理。自動保存と手動保存の両方から使う */
+  const persist = useCallback(
+    async (state: FormState, keepalive = false): Promise<CharacterRow> => {
+      const res = await fetch(
+        state.id ? `/api/characters/${state.id}` : `/api/works/${workId}/characters`,
+        {
+          method: state.id ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(toPayload(state)),
+          keepalive,
+        },
+      );
+      const data = (await res.json()) as { character?: CharacterRow; error?: string };
+      if (!res.ok || !data.character) throw new Error(data.error ?? "保存に失敗しました");
+      return data.character;
+    },
+    [workId],
+  );
+
+  const mergeCharacter = useCallback((character: CharacterRow): void => {
+    setCharacters((cs) => {
+      const others = cs.filter((c) => c.id !== character.id);
+      return [...others, character].sort((a, b) => a.name.localeCompare(b.name, "ja"));
+    });
+  }, []);
+
+  // 既存の人物は入力が止まって 1.5 秒後に自動保存する(新規作成中は手動保存のまま)
+  const autosave = useAutosave<FormState | null>({
+    value: form,
+    enabled: form !== null && form.id !== null && form.name.trim() !== "",
+    itemId: form?.id ?? null,
+    save: async (state, { keepalive }) => {
+      if (!state?.id) return;
+      const saved = await persist(state, keepalive);
+      mergeCharacter(saved);
+    },
+  });
+
   const save = async (): Promise<void> => {
     if (!form) return;
     if (form.name.trim() === "") {
@@ -93,39 +151,19 @@ export function CharactersManager({
     }
     setBusy(true);
     setError(null);
-    const payload = {
-      name: form.name.trim(),
-      kana: form.kana.trim(),
-      aliases: form.aliases
-        .split(",")
-        .map((s) => s.trim())
-        .filter((s) => s !== ""),
-      color: form.color,
-      role: form.role.trim(),
-      age: form.age.trim(),
-      appearance: form.appearance,
-      personality: form.personality,
-      background: form.background,
-      notes: form.notes,
-    };
     try {
-      const res = await fetch(
-        form.id ? `/api/characters/${form.id}` : `/api/works/${workId}/characters`,
-        {
-          method: form.id ? "PATCH" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        },
-      );
-      const data = (await res.json()) as { character?: CharacterRow; error?: string };
-      if (!res.ok || !data.character) throw new Error(data.error ?? "保存に失敗しました");
-      setCharacters((cs) => {
-        const others = cs.filter((c) => c.id !== data.character!.id);
-        return [...others, data.character as CharacterRow].sort((a, b) =>
-          a.name.localeCompare(b.name, "ja"),
-        );
-      });
-      setForm(null);
+      const saved = await persist(form);
+      mergeCharacter(saved);
+      if (form.id) {
+        // 既存の人物は「保存しました」を見せるため開いたままにする
+        const next = toForm(saved);
+        autosave.markSaved(next);
+        setForm(next);
+      } else {
+        // 新規作成は従来どおり閉じる
+        autosave.markSaved();
+        setForm(null);
+      }
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -432,7 +470,10 @@ export function CharactersManager({
             )}
           </div>
           {error && <p className="mt-2 text-[11px] text-red-400">{error}</p>}
-          <div className="mt-3 flex justify-end gap-2 text-xs">
+          <div className="mt-3 flex items-center justify-end gap-2 text-xs">
+            <p className="mr-auto text-[10px] text-neutral-500" aria-live="polite">
+              {autosave.label}
+            </p>
             <button
               type="button"
               onClick={() => setForm(null)}

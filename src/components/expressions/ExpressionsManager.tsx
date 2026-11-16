@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   EXPR_TYPES,
   EXPR_TYPE_LABEL,
   type ExpressionRow,
   type ExpressionType,
 } from "@/lib/expressions/types";
+import { useAutosave } from "@/lib/hooks/use-autosave";
 import type { UnitRow } from "@/lib/works/types";
 
 interface FormState {
@@ -60,6 +61,21 @@ function splitTags(value: string): string[] {
     .filter((s) => s !== "");
 }
 
+/** 保存 API へ渡す形に整える */
+function toPayload(state: FormState) {
+  return {
+    text: state.text.trim(),
+    type: state.type,
+    intensity: state.intensity,
+    emotionTags: splitTags(state.emotionTags),
+    sceneTags: splitTags(state.sceneTags),
+    usageConditions: state.usageConditions,
+    avoidConditions: state.avoidConditions,
+    sourceMemo: state.sourceMemo,
+    isFixed: state.isFixed,
+  };
+}
+
 export function ExpressionsManager({
   workId,
   units,
@@ -98,6 +114,43 @@ export function ExpressionsManager({
     });
   }, [expressions, query, typeFilter, intensityMin]);
 
+  /** 既存の保存処理。自動保存と手動保存の両方から使う */
+  const persist = useCallback(
+    async (state: FormState, keepalive = false): Promise<ExpressionRow> => {
+      const res = await fetch(
+        state.id ? `/api/expressions/${state.id}` : `/api/works/${workId}/expressions`,
+        {
+          method: state.id ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(toPayload(state)),
+          keepalive,
+        },
+      );
+      const data = (await res.json()) as { expression?: ExpressionRow; error?: string };
+      if (!res.ok || !data.expression) throw new Error(data.error ?? "保存に失敗しました");
+      return data.expression;
+    },
+    [workId],
+  );
+
+  const mergeExpression = useCallback((expression: ExpressionRow): void => {
+    setExpressions((es) => {
+      const others = es.filter((e) => e.id !== expression.id);
+      return [expression, ...others];
+    });
+  }, []);
+
+  // 既存の表現は入力が止まって 1.5 秒後に自動保存する(新規作成中は手動保存のまま)
+  const autosave = useAutosave<FormState | null>({
+    value: form,
+    enabled: form !== null && form.id !== null && form.text.trim() !== "",
+    itemId: form?.id ?? null,
+    save: async (state, { keepalive }) => {
+      if (!state?.id) return;
+      mergeExpression(await persist(state, keepalive));
+    },
+  });
+
   const save = async (): Promise<void> => {
     if (!form) return;
     if (form.text.trim() === "") {
@@ -106,33 +159,19 @@ export function ExpressionsManager({
     }
     setBusy(true);
     setError(null);
-    const payload = {
-      text: form.text.trim(),
-      type: form.type,
-      intensity: form.intensity,
-      emotionTags: splitTags(form.emotionTags),
-      sceneTags: splitTags(form.sceneTags),
-      usageConditions: form.usageConditions,
-      avoidConditions: form.avoidConditions,
-      sourceMemo: form.sourceMemo,
-      isFixed: form.isFixed,
-    };
     try {
-      const res = await fetch(
-        form.id ? `/api/expressions/${form.id}` : `/api/works/${workId}/expressions`,
-        {
-          method: form.id ? "PATCH" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        },
-      );
-      const data = (await res.json()) as { expression?: ExpressionRow; error?: string };
-      if (!res.ok || !data.expression) throw new Error(data.error ?? "保存に失敗しました");
-      setExpressions((es) => {
-        const others = es.filter((e) => e.id !== data.expression!.id);
-        return [data.expression as ExpressionRow, ...others];
-      });
-      setForm(null);
+      const saved = await persist(form);
+      mergeExpression(saved);
+      if (form.id) {
+        // 既存の表現は「保存しました」を見せるため開いたままにする
+        const next = toForm(saved);
+        autosave.markSaved(next);
+        setForm(next);
+      } else {
+        // 新規作成は従来どおり閉じる
+        autosave.markSaved();
+        setForm(null);
+      }
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -454,7 +493,10 @@ export function ExpressionsManager({
             </label>
           </div>
           {error && <p className="mt-2 text-[11px] text-red-400">{error}</p>}
-          <div className="mt-3 flex justify-end gap-2 text-xs">
+          <div className="mt-3 flex items-center justify-end gap-2 text-xs">
+            <p className="mr-auto text-[10px] text-neutral-500" aria-live="polite">
+              {autosave.label}
+            </p>
             <button
               type="button"
               onClick={() => setForm(null)}

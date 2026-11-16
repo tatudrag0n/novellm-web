@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DistributionCounts, DistributionPlan } from "@/lib/ai/distribute";
 import type { ProviderRecord } from "@/lib/byok/types";
 import { callAiEndpoint } from "@/lib/ai/client-executor";
+import { useAutosave } from "@/lib/hooks/use-autosave";
 import type { SettingDocumentRow } from "@/lib/settings/types";
 
 interface FormState {
@@ -165,6 +166,47 @@ export function SettingsLibraryManager({
     setApplied(null);
   };
 
+  /** 既存の保存処理。自動保存と手動保存で同じものを使う */
+  const persist = useCallback(
+    async (state: FormState, keepalive = false): Promise<SettingDocumentRow> => {
+      const res = await fetch(
+        state.id ? `/api/settings-docs/${state.id}` : `/api/works/${workId}/settings-docs`,
+        {
+          method: state.id ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: state.title.trim(),
+            body: state.body,
+            sourceName: state.sourceName,
+          }),
+          keepalive,
+        },
+      );
+      const data = (await res.json()) as { document?: SettingDocumentRow; error?: string };
+      if (!res.ok || !data.document) throw new Error(data.error ?? "保存に失敗しました");
+      return data.document;
+    },
+    [workId],
+  );
+
+  const mergeDocument = useCallback((saved: SettingDocumentRow): void => {
+    setDocuments((ds) => {
+      const others = ds.filter((d) => d.id !== saved.id);
+      return [saved, ...others];
+    });
+  }, []);
+
+  // 既存の資料は入力が止まって 1.5 秒後に自動保存する(新規作成中は手動保存のまま)
+  const autosave = useAutosave<FormState | null>({
+    value: form,
+    enabled: form !== null && form.id !== null && form.title.trim() !== "",
+    itemId: form?.id ?? null,
+    save: async (state, { keepalive }) => {
+      if (!state?.id) return;
+      mergeDocument(await persist(state, keepalive));
+    },
+  });
+
   const save = async (): Promise<SettingDocumentRow | null> => {
     if (!form) return null;
     if (form.title.trim() === "") {
@@ -174,26 +216,11 @@ export function SettingsLibraryManager({
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(
-        form.id ? `/api/settings-docs/${form.id}` : `/api/works/${workId}/settings-docs`,
-        {
-          method: form.id ? "PATCH" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            title: form.title.trim(),
-            body: form.body,
-            sourceName: form.sourceName,
-          }),
-        },
-      );
-      const data = (await res.json()) as { document?: SettingDocumentRow; error?: string };
-      if (!res.ok || !data.document) throw new Error(data.error ?? "保存に失敗しました");
-      const saved = data.document;
-      setDocuments((ds) => {
-        const others = ds.filter((d) => d.id !== saved.id);
-        return [saved, ...others];
-      });
-      setForm(toForm(saved));
+      const saved = await persist(form);
+      mergeDocument(saved);
+      const next = toForm(saved);
+      autosave.markSaved(next);
+      setForm(next);
       return saved;
     } catch (e) {
       setError((e as Error).message);
@@ -490,6 +517,9 @@ export function SettingsLibraryManager({
               </label>
               <div className="mt-1 flex items-center gap-2 text-[10px] text-neutral-600">
                 <span>{charCount(form.body).toLocaleString()} 字</span>
+                <p className="truncate text-neutral-500" aria-live="polite">
+                  {autosave.label}
+                </p>
                 <span className="ml-auto flex gap-2">
                   <button
                     type="button"

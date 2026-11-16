@@ -8,6 +8,8 @@ import {
   visibleHeaderNav,
 } from "@/lib/site-settings/types";
 import { ThemeToggle } from "./ThemeToggle";
+import { getCurrentUserId } from "@/lib/auth";
+import { isSiteOwner } from "@/lib/billing/store";
 
 /**
  * 全ページ共通のヘッダー。
@@ -17,6 +19,9 @@ import { ThemeToggle } from "./ThemeToggle";
  */
 export async function AppHeader() {
   const [session, settings] = await Promise.all([auth(), getSiteSettings()]);
+  const userId = await getCurrentUserId();
+  // 判定に失敗してもヘッダーは描画する(管理リンクが出ないだけ)
+  const isOwner = userId ? await isSiteOwner(userId).catch(() => false) : false;
   const navItems = visibleHeaderNav(settings);
   // ロゴ画像自体が「Novellm」の文字を描いているため、既定名のときは文字を重ねない。
   // 管理画面でサイト名を変えたときだけ、ロゴの横にテキストで出す。
@@ -42,6 +47,15 @@ export async function AppHeader() {
         ))}
       </nav>
       <div className="ml-auto flex items-center gap-2">
+        {isOwner && (
+          <Link
+            href="/settings/site"
+            className="border border-neutral-700 px-2 py-1 text-xs text-neutral-200 transition-colors hover:border-neutral-500 hover:bg-neutral-800"
+            title="サイトレイアウトを編集(管理者)"
+          >
+            サイト設定
+          </Link>
+        )}
         <ThemeToggle />
         <span className="max-w-[16rem] truncate text-[11px] text-neutral-500">
           {session?.user?.email ?? "開発ユーザー"}

@@ -63,7 +63,21 @@ async function isOwner(userId: string): Promise<boolean> {
 
 /** サイト設定など管理画面向けのオーナー判定(API とページの両方から使う) */
 export async function isSiteOwner(userId: string): Promise<boolean> {
-  return isOwner(userId);
+  if (await isOwner(userId)) return true;
+  // BILLING_OWNER_EMAILS の設定漏れ・不一致で管理画面の利用者が不在にならないよう、
+  // 最初に作成されたアカウント(サイト開設者)も管理者として扱う。
+  // 課金判定(isOwner)には影響させない。
+  try {
+    const db = await getDb();
+    const [first] = await db
+      .select({ id: users.id })
+      .from(users)
+      .orderBy(users.createdAt)
+      .limit(1);
+    return first?.id === userId;
+  } catch {
+    return false;
+  }
 }
 
 /** 実際に適用されるプラン(期限切れ・未払いを考慮) */
