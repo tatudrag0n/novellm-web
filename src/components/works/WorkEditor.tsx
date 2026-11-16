@@ -3,12 +3,28 @@
 import Link from "next/link";
 import type { Editor } from "@tiptap/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { DragEvent as ReactDragEvent, ReactNode } from "react";
 import { AiPanel } from "@/components/ai/AiPanel";
 import { FormatToolbar, NovelEditor, useNovelEditor } from "@/components/editor/NovelEditor";
 import { countChars } from "@/lib/docText";
 import { hasFeature, type PlanId } from "@/lib/billing/plans";
 import { docJsonToKakuyomu, docJsonToMarkdown, docJsonToNarou, docJsonToPlain } from "@/lib/works/export";
 import { DistributePanel } from "@/components/works/DistributePanel";
+import { EditorBlockFrame, type MoveDirection } from "@/components/works/EditorBlockFrame";
+import {
+  DEFAULT_EDITOR_LAYOUT,
+  EDITOR_LAYOUT_STORAGE_KEY,
+  LANES,
+  LANE_LABELS,
+  laneOfBlock,
+  moveBlock,
+  parseEditorLayout,
+  resetEditorLayout,
+  serializeEditorLayout,
+  type EditorBlockId,
+  type EditorLayout,
+  type Lane,
+} from "@/lib/works/editor-layout";
 import type { DocState, RevisionRow, UnitRow, WorkRow } from "@/lib/works/types";
 
 type SaveStatus = "saved" | "dirty" | "saving" | "error";
@@ -74,6 +90,25 @@ export function WorkEditor({
     }
   }, [work.id]);
   const [aiOpen, setAiOpen] = useState(false);
+
+  // ---- 画面ブロックの配置(端末ごとに localStorage へ保存) ----
+  const [layout, setLayout] = useState<EditorLayout>(DEFAULT_EDITOR_LAYOUT);
+  const [layoutEditMode, setLayoutEditMode] = useState(false);
+  const [draggingBlockId, setDraggingBlockId] = useState<EditorBlockId | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ lane: Lane; index: number } | null>(null);
+
+  // SSR の初期 HTML は既定配置のまま、ハイドレーション後にだけ localStorage から復元する
+  useEffect(() => {
+    queueMicrotask(() => {
+      let stored: string | null = null;
+      try {
+        stored = window.localStorage.getItem(EDITOR_LAYOUT_STORAGE_KEY);
+      } catch {
+        stored = null;
+      }
+      setLayout(parseEditorLayout(stored));
+    });
+  }, []);
 
   const editorRef = useRef<Editor | null>(null);
   const dirtyRef = useRef(false);
@@ -336,292 +371,539 @@ export function WorkEditor({
 
   const activeUnit = units.find((u) => u.id === activeId) ?? null;
 
-  return (
-    <div className="flex min-h-0 flex-1 overflow-hidden">
-      {distributeOpen && (
-        <DistributePanel
-          work={work}
-          units={units}
-          onClose={() => setDistributeOpen(false)}
-          onCreated={() => {
-            void reloadUnits();
-          }}
-          initialDocumentId={initialDistributeDocId ?? undefined}
-        />
-      )}
-      <aside className="flex w-64 shrink-0 flex-col border-r border-neutral-800">
-        <div className="border-b border-neutral-800 p-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/works"
-              className="text-[11px] text-neutral-500 transition-colors hover:text-neutral-300"
-            >
-              ← 作品一覧
-            </Link>
-            <Link
-              href={`/works/${work.id}/characters`}
-              className="ml-auto text-[11px] text-emerald-400 transition-colors hover:text-emerald-300"
-            >
-              人物設定
-            </Link>
-            <Link
-              href={`/works/${work.id}/world`}
-              className="text-[11px] text-emerald-400 transition-colors hover:text-emerald-300"
-            >
-              世界観
-            </Link>
-            <Link
-              href={`/works/${work.id}/expressions`}
-              className="text-[11px] text-emerald-400 transition-colors hover:text-emerald-300"
-            >
-              表現集
-            </Link>
-            <Link
-              href={`/works/${work.id}/settings`}
-              className="text-[11px] text-emerald-400 transition-colors hover:text-emerald-300"
-            >
-              設定集
-            </Link>
-            <Link
-              href={`/works/${work.id}/ruby`}
-              className="text-[11px] text-emerald-400 transition-colors hover:text-emerald-300"
-            >
-              ルビ・圏点
-            </Link>
-          </div>
-          <h1 className="mt-1 truncate text-sm font-semibold">{work.title}</h1>
-          <p className="truncate text-[11px] text-neutral-500">{work.author || "作者未設定"}</p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void addUnit();
-            }}
-            className="mt-3 flex gap-1"
-          >
-            <input
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="話のタイトル"
-              className="min-w-0 flex-1 border border-neutral-700 bg-neutral-800 px-2 py-1 text-[11px] outline-none focus:border-emerald-600"
-            />
-            <button
-              type="submit"
-              className="shrink-0 bg-emerald-600 px-2 py-1 text-[11px] text-white transition-colors hover:bg-emerald-500"
-            >
-              追加
-            </button>
-          </form>
-        </div>
-        <ul className="min-h-0 flex-1 overflow-y-auto p-2">
-          {units.map((unit) => (
-            <li key={unit.id} className="group relative">
-              <button
-                type="button"
-                onClick={() => void selectUnit(unit.id)}
-                className={`w-full px-2.5 py-2 pr-14 text-left transition-colors ${
-                  unit.id === activeId
-                    ? "bg-emerald-950/40 text-emerald-200"
-                    : "text-neutral-300 hover:bg-neutral-800"
-                }`}
-              >
-                <span className="flex items-center gap-1.5">
-                  <span className="shrink-0 bg-neutral-800 px-1 py-0 text-[9px] text-neutral-500">
-                    {KIND_LABEL[unit.kind]}
-                  </span>
-                  <span className="min-w-0 truncate text-xs">{unit.title || "(無題)"}</span>
-                </span>
-                <span className="mt-0.5 block text-[10px] text-neutral-600">
-                  {unit.charCount.toLocaleString()} 字
-                </span>
-              </button>
-              <span className="absolute right-1.5 top-1.5 hidden gap-0.5 group-hover:flex">
-                <button
-                  type="button"
-                  onClick={() => void renameUnit(unit)}
-                  className="px-1 py-0.5 text-[9px] text-neutral-500 hover:bg-neutral-700 hover:text-neutral-200"
-                  title="タイトル変更"
-                >
-                  編集
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void removeUnit(unit)}
-                  className="px-1 py-0.5 text-[9px] text-red-400 hover:bg-red-950/40"
-                  title="削除"
-                >
-                  削除
-                </button>
-              </span>
-            </li>
-          ))}
-          {units.length === 0 && (
-            <li className="px-2 py-6 text-center text-[11px] text-neutral-600">
-              話がありません。上の欄から追加してください。
-            </li>
-          )}
-        </ul>
-      </aside>
+  // ---- 画面ブロックの配置(並べ替え・端末ごとの保存) ----
+  const blockVisible = (id: EditorBlockId): boolean => {
+    if (id === "ai") return layoutEditMode || (aiOpen && activeId !== null);
+    if (id === "revisions") return layoutEditMode || revisions !== null;
+    return true;
+  };
 
-      <section className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-center gap-2 border-b border-neutral-800 px-4 py-2">
-          <span className="truncate text-xs text-neutral-300">
-            {activeUnit ? activeUnit.title || "(無題)" : "話を選択してください"}
-          </span>
-          <span
-            className={`shrink-0 text-[10px] ${
-              saveStatus === "error"
-                ? "text-red-400"
-                : saveStatus === "dirty"
-                  ? "text-amber-400"
-                  : "text-neutral-500"
-            }`}
+  const visibleLanes: Record<Lane, EditorBlockId[]> = {
+    left: layout.lanes.left.filter(blockVisible),
+    main: layout.lanes.main.filter(blockVisible),
+    right: layout.lanes.right.filter(blockVisible),
+  };
+
+  const rowCount = Math.max(
+    1,
+    visibleLanes.left.length,
+    visibleLanes.main.length,
+    visibleLanes.right.length,
+  );
+  const gridTemplateRows =
+    rowCount <= 1 ? "minmax(0, 1fr)" : `repeat(${rowCount - 1}, auto) minmax(0, 1fr)`;
+  const showLeftLane = layoutEditMode || visibleLanes.left.length > 0;
+  const showRightLane = layoutEditMode || visibleLanes.right.length > 0;
+  // 右カラムは AI パネル(20rem)、無いときは保存履歴(18rem)の幅に合わせる
+  const rightLaneWidth = visibleLanes.right.includes("ai") ? "20rem" : "18rem";
+  const gridTemplateColumns = `${showLeftLane ? "16rem" : "0px"} minmax(0, 1fr) ${
+    showRightLane ? rightLaneWidth : "0px"
+  }`;
+
+  /** ブロックが今どのレーンの何番目にいるか */
+  const spotOf = (id: EditorBlockId): { lane: Lane; index: number; last: boolean } | null => {
+    for (const lane of LANES) {
+      const index = visibleLanes[lane].indexOf(id);
+      if (index >= 0) return { lane, index, last: index === visibleLanes[lane].length - 1 };
+    }
+    return null;
+  };
+
+  const persistLayout = (next: EditorLayout): void => {
+    setLayout(next);
+    try {
+      window.localStorage.setItem(EDITOR_LAYOUT_STORAGE_KEY, serializeEditorLayout(next));
+    } catch {
+      // localStorage が使えない環境でも並べ替え自体は続けられる
+    }
+  };
+
+  const restoreDefaultLayout = (): void => {
+    setLayout(resetEditorLayout());
+    try {
+      window.localStorage.removeItem(EDITOR_LAYOUT_STORAGE_KEY);
+    } catch {
+      // 消せなくても既定配置には戻せる
+    }
+  };
+
+  /** ドロップ位置(移動前の並びでの挿入位置)へブロックを動かす */
+  const dropTo = (id: EditorBlockId, lane: Lane, insertIndex: number): void => {
+    const fromLane = laneOfBlock(layout, id);
+    const fromIndex = fromLane ? layout.lanes[fromLane].indexOf(id) : -1;
+    let target = insertIndex;
+    // 同じレーンの中で後ろへ動かすときは、取り除いた分だけ位置がずれる
+    if (fromLane === lane && fromIndex >= 0 && fromIndex < insertIndex) target -= 1;
+    persistLayout(moveBlock(layout, id, lane, target));
+  };
+
+  const handleDragStart = (event: ReactDragEvent<HTMLDivElement>, id: EditorBlockId): void => {
+    setDraggingBlockId(id);
+    setDropTarget(null);
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", id);
+  };
+
+  const handleDragOverBlock = (
+    event: ReactDragEvent<HTMLDivElement>,
+    lane: Lane,
+    index: number,
+  ): void => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    const rect = event.currentTarget.getBoundingClientRect();
+    const isAfter = event.clientY - rect.top > rect.height / 2;
+    setDropTarget({ lane, index: isAfter ? index + 1 : index });
+  };
+
+  const handleDrop = (event: ReactDragEvent<HTMLDivElement>, lane: Lane, index: number): void => {
+    event.preventDefault();
+    const id = draggingBlockId;
+    setDraggingBlockId(null);
+    setDropTarget(null);
+    if (!id) return;
+    dropTo(id, lane, index);
+  };
+
+  const handleDragEnd = (): void => {
+    setDraggingBlockId(null);
+    setDropTarget(null);
+  };
+
+  const moveBlockByButton = (id: EditorBlockId, direction: MoveDirection): void => {
+    const lane = laneOfBlock(layout, id);
+    if (!lane) return;
+    const index = layout.lanes[lane].indexOf(id);
+    if (direction === "up") {
+      if (index > 0) persistLayout(moveBlock(layout, id, lane, index - 1));
+      return;
+    }
+    if (direction === "down") {
+      if (index < layout.lanes[lane].length - 1) persistLayout(moveBlock(layout, id, lane, index + 1));
+      return;
+    }
+    const nextLane = LANES[LANES.indexOf(lane) + (direction === "left" ? -1 : 1)];
+    if (!nextLane) return;
+    persistLayout(moveBlock(layout, id, nextLane, Math.min(index, layout.lanes[nextLane].length)));
+  };
+
+  const frameFor = (id: EditorBlockId, children: ReactNode): ReactNode => {
+    const spot = spotOf(id);
+    if (!spot) return null;
+    const laneList = layout.lanes[spot.lane];
+    const position = laneList.indexOf(id);
+    const laneIndex = LANES.indexOf(spot.lane);
+    return (
+      <EditorBlockFrame
+        key={id}
+        blockId={id}
+        lane={spot.lane}
+        column={laneIndex + 1}
+        rowStart={spot.index + 1}
+        stretchToEnd={spot.last}
+        editMode={layoutEditMode}
+        dropBefore={dropTarget?.lane === spot.lane && dropTarget.index === spot.index}
+        dropAfter={dropTarget?.lane === spot.lane && dropTarget.index === spot.index + 1}
+        canMove={{
+          up: position > 0,
+          down: position < laneList.length - 1,
+          left: laneIndex > 0,
+          right: laneIndex < LANES.length - 1,
+        }}
+        onDragStart={(event) => handleDragStart(event, id)}
+        onDragEnd={handleDragEnd}
+        onDragOver={(event) => handleDragOverBlock(event, spot.lane, spot.index)}
+        onDrop={(event) => handleDrop(event, spot.lane, spot.index)}
+        onMove={(direction) => moveBlockByButton(id, direction)}
+        minHeight={id === "body" ? "16rem" : id === "toolbar" ? undefined : "8rem"}
+      >
+        {children}
+      </EditorBlockFrame>
+    );
+  };
+
+  const outlineBlock = (
+    <aside className="flex h-full min-h-0 w-full flex-col border-r border-neutral-800">
+      <div className="border-b border-neutral-800 p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/works"
+            className="text-[11px] text-neutral-500 transition-colors hover:text-neutral-300"
           >
-            {STATUS_LABEL[saveStatus]}
-          </span>
-          <span className="shrink-0 text-[10px] text-neutral-500">
-            {charCount.toLocaleString()} 字
-          </span>
-          <div className="ml-auto flex shrink-0 items-center gap-1">
+            ← 作品一覧
+          </Link>
+          <Link
+            href={`/works/${work.id}/characters`}
+            className="ml-auto text-[11px] text-emerald-400 transition-colors hover:text-emerald-300"
+          >
+            人物設定
+          </Link>
+          <Link
+            href={`/works/${work.id}/world`}
+            className="text-[11px] text-emerald-400 transition-colors hover:text-emerald-300"
+          >
+            世界観
+          </Link>
+          <Link
+            href={`/works/${work.id}/expressions`}
+            className="text-[11px] text-emerald-400 transition-colors hover:text-emerald-300"
+          >
+            表現集
+          </Link>
+          <Link
+            href={`/works/${work.id}/settings`}
+            className="text-[11px] text-emerald-400 transition-colors hover:text-emerald-300"
+          >
+            設定集
+          </Link>
+          <Link
+            href={`/works/${work.id}/ruby`}
+            className="text-[11px] text-emerald-400 transition-colors hover:text-emerald-300"
+          >
+            ルビ・圏点
+          </Link>
+        </div>
+        <h1 className="mt-1 truncate text-sm font-semibold">{work.title}</h1>
+        <p className="truncate text-[11px] text-neutral-500">{work.author || "作者未設定"}</p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void addUnit();
+          }}
+          className="mt-3 flex gap-1"
+        >
+          <input
+            value={newTitle}
+            onChange={(e) => setNewTitle(e.target.value)}
+            placeholder="話のタイトル"
+            className="min-w-0 flex-1 border border-neutral-700 bg-neutral-800 px-2 py-1 text-[11px] outline-none focus:border-emerald-600"
+          />
+          <button
+            type="submit"
+            className="shrink-0 bg-emerald-600 px-2 py-1 text-[11px] text-white transition-colors hover:bg-emerald-500"
+          >
+            追加
+          </button>
+        </form>
+      </div>
+      <ul className="min-h-0 flex-1 overflow-y-auto p-2">
+        {units.map((unit) => (
+          <li key={unit.id} className="group relative">
             <button
               type="button"
-              onClick={() => setDistributeOpen(true)}
-              className="border border-neutral-700 px-2 py-0.5 text-[11px] text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300"
-            >
-              振り分け
-            </button>
-            <button
-              type="button"
-              onClick={() => setAiOpen((v) => !v)}
-              disabled={!activeId}
-              className={`px-2.5 py-1 text-[10px] transition-colors disabled:text-neutral-500 ${
-                aiOpen
-                  ? "bg-emerald-700 text-white hover:bg-emerald-600"
-                  : "bg-neutral-800 text-neutral-300 hover:bg-neutral-700"
+              onClick={() => void selectUnit(unit.id)}
+              className={`w-full px-2.5 py-2 pr-14 text-left transition-colors ${
+                unit.id === activeId
+                  ? "bg-emerald-950/40 text-emerald-200"
+                  : "text-neutral-300 hover:bg-neutral-800"
               }`}
             >
-              AI
+              <span className="flex items-center gap-1.5">
+                <span className="shrink-0 bg-neutral-800 px-1 py-0 text-[9px] text-neutral-500">
+                  {KIND_LABEL[unit.kind]}
+                </span>
+                <span className="min-w-0 truncate text-xs">{unit.title || "(無題)"}</span>
+              </span>
+              <span className="mt-0.5 block text-[10px] text-neutral-600">
+                {unit.charCount.toLocaleString()} 字
+              </span>
+            </button>
+            <span className="absolute right-1.5 top-1.5 hidden gap-0.5 group-hover:flex">
+              <button
+                type="button"
+                onClick={() => void renameUnit(unit)}
+                className="px-1 py-0.5 text-[9px] text-neutral-500 hover:bg-neutral-700 hover:text-neutral-200"
+                title="タイトル変更"
+              >
+                編集
+              </button>
+              <button
+                type="button"
+                onClick={() => void removeUnit(unit)}
+                className="px-1 py-0.5 text-[9px] text-red-400 hover:bg-red-950/40"
+                title="削除"
+              >
+                削除
+              </button>
+            </span>
+          </li>
+        ))}
+        {units.length === 0 && (
+          <li className="px-2 py-6 text-center text-[11px] text-neutral-600">
+            話がありません。上の欄から追加してください。
+          </li>
+        )}
+      </ul>
+    </aside>
+  );
+
+  const toolbarBlock = (
+    <div className="flex items-center gap-2 border-b border-neutral-800 px-4 py-2">
+      <span className="truncate text-xs text-neutral-300">
+        {activeUnit ? activeUnit.title || "(無題)" : "話を選択してください"}
+      </span>
+      <span
+        className={`shrink-0 text-[10px] ${
+          saveStatus === "error"
+            ? "text-red-400"
+            : saveStatus === "dirty"
+              ? "text-amber-400"
+              : "text-neutral-500"
+        }`}
+      >
+        {STATUS_LABEL[saveStatus]}
+      </span>
+      <span className="shrink-0 text-[10px] text-neutral-500">
+        {charCount.toLocaleString()} 字
+      </span>
+      <div className="ml-auto flex shrink-0 items-center gap-1">
+        <button
+          type="button"
+          onClick={() => {
+            setLayoutEditMode((value) => !value);
+            setDraggingBlockId(null);
+            setDropTarget(null);
+          }}
+          aria-pressed={layoutEditMode}
+          title="画面ブロックの配置をドラッグで並べ替えます"
+          className={`border px-2 py-0.5 text-[11px] transition-colors ${
+            layoutEditMode
+              ? "border-emerald-600 bg-emerald-800 text-white hover:bg-emerald-700"
+              : "border-neutral-700 text-neutral-300 hover:border-emerald-600 hover:text-emerald-300"
+          }`}
+        >
+          配置を編集
+        </button>
+        <button
+          type="button"
+          onClick={() => setDistributeOpen(true)}
+          className="border border-neutral-700 px-2 py-0.5 text-[11px] text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300"
+        >
+          振り分け
+        </button>
+        <button
+          type="button"
+          onClick={() => setAiOpen((v) => !v)}
+          disabled={!activeId}
+          className={`px-2.5 py-1 text-[10px] transition-colors disabled:text-neutral-500 ${
+            aiOpen
+              ? "bg-emerald-700 text-white hover:bg-emerald-600"
+              : "bg-neutral-800 text-neutral-300 hover:bg-neutral-700"
+          }`}
+        >
+          AI
+        </button>
+        <button
+          type="button"
+          onClick={() => void save("manual")}
+          disabled={!activeId || saveStatus === "saving"}
+          className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+        >
+          保存
+        </button>
+        <button
+          type="button"
+          onClick={() => void openRevisions()}
+          disabled={!activeId}
+          className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+        >
+          履歴
+        </button>
+        <button
+          type="button"
+          onClick={() => exportAs("md")}
+          disabled={!activeId}
+          className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+        >
+          Markdown
+        </button>
+        <button
+          type="button"
+          onClick={() => exportAs("txt")}
+          disabled={!activeId}
+          className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+        >
+          平文
+        </button>
+        <button
+          type="button"
+          onClick={() => exportAs("narou")}
+          disabled={!activeId}
+          className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+        >
+          なろう
+        </button>
+        <button
+          type="button"
+          onClick={() => exportAs("kakuyomu")}
+          disabled={!activeId}
+          className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+        >
+          カクヨム
+        </button>
+      </div>
+    </div>
+  );
+
+  const bodyBlock = (
+    <section className="flex h-full min-h-0 min-w-0 flex-col">
+      {message && (
+        <p className="border-b border-red-900/40 bg-red-950/20 px-4 py-1.5 text-[11px] text-red-400">
+          {message}
+        </p>
+      )}
+
+      {activeId ? (
+        <>
+          <FormatToolbar
+            editor={editor}
+            voiceEnabled={hasFeature(plan, "voice_input")}
+            workId={work.id}
+          />
+          <NovelEditor editor={editor} />
+        </>
+      ) : (
+        <div className="flex flex-1 items-center justify-center text-sm text-neutral-600">
+          左の一覧から話を選ぶか、新しい話を追加してください。
+        </div>
+      )}
+    </section>
+  );
+
+  const aiBlock =
+    aiOpen && activeId ? (
+      <AiPanel editor={editor} unitId={activeId} onClose={() => setAiOpen(false)} />
+    ) : layoutEditMode ? (
+      <div className="flex h-full min-h-0 items-center justify-center border border-dashed border-neutral-700 p-2 text-center text-[11px] text-neutral-500">
+        AIパネル(ツールバーの AI ボタンで開きます)
+      </div>
+    ) : null;
+
+  const revisionsBlock = revisions ? (
+    <aside className="flex h-full min-h-0 w-full flex-col border-l border-neutral-800 bg-neutral-950">
+      <div className="flex items-center justify-between border-b border-neutral-800 px-3 py-2">
+        <span className="text-xs font-semibold">保存履歴</span>
+        <button
+          type="button"
+          onClick={() => setRevisions(null)}
+          className="text-neutral-500 hover:text-neutral-300"
+        >
+          ×
+        </button>
+      </div>
+      <ul className="min-h-0 flex-1 overflow-y-auto p-2">
+        {revisions.map((rev) => (
+          <li
+            key={rev.id}
+            className="flex items-center justify-between px-2 py-1.5 text-[11px] hover:bg-neutral-800"
+          >
+            <span className="text-neutral-300">
+              {new Date(rev.createdAt).toLocaleString("ja-JP")}
+            </span>
+            <span className="flex items-center gap-2">
+              <span className="bg-neutral-800 px-1.5 py-0.5 text-[9px] text-neutral-400">
+                {rev.reason}
+              </span>
+              <span className="text-neutral-500">{rev.charCount}字</span>
+              <button
+                type="button"
+                onClick={() => void restoreRevision(rev)}
+                className="bg-emerald-700 px-2 py-0.5 text-white hover:bg-emerald-600"
+              >
+                復元
+              </button>
+            </span>
+          </li>
+        ))}
+        {revisions.length === 0 && (
+          <li className="px-2 py-6 text-center text-[11px] text-neutral-600">
+            履歴がまだありません。
+          </li>
+        )}
+      </ul>
+    </aside>
+  ) : layoutEditMode ? (
+    <div className="flex h-full min-h-0 items-center justify-center border border-dashed border-neutral-700 p-2 text-center text-[11px] text-neutral-500">
+      保存履歴(ツールバーの履歴ボタンで開きます)
+    </div>
+  ) : null;
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {layoutEditMode && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-emerald-900/60 bg-emerald-950/40 px-4 py-1.5 text-[11px] text-emerald-200">
+          <span className="font-semibold">配置の編集中</span>
+          <span className="text-emerald-500">
+            ブロックをドラッグ、または ↑↓←→ で移動できます(編集中は中身を操作できません)
+          </span>
+          <div className="ml-auto flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={restoreDefaultLayout}
+              className="border border-neutral-700 px-2 py-0.5 text-[11px] text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300"
+            >
+              初期配置に戻す
             </button>
             <button
               type="button"
-              onClick={() => void save("manual")}
-              disabled={!activeId || saveStatus === "saving"}
-              className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+              onClick={() => setLayoutEditMode(false)}
+              className="border border-emerald-700 bg-emerald-900/40 px-2 py-0.5 text-[11px] text-emerald-200 transition-colors hover:bg-emerald-900/70"
             >
-              保存
-            </button>
-            <button
-              type="button"
-              onClick={() => void openRevisions()}
-              disabled={!activeId}
-              className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
-            >
-              履歴
-            </button>
-            <button
-              type="button"
-              onClick={() => exportAs("md")}
-              disabled={!activeId}
-              className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
-            >
-              Markdown
-            </button>
-            <button
-              type="button"
-              onClick={() => exportAs("txt")}
-              disabled={!activeId}
-              className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
-            >
-              平文
-            </button>
-            <button
-              type="button"
-              onClick={() => exportAs("narou")}
-              disabled={!activeId}
-              className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
-            >
-              なろう
-            </button>
-            <button
-              type="button"
-              onClick={() => exportAs("kakuyomu")}
-              disabled={!activeId}
-              className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
-            >
-              カクヨム
+              完了
             </button>
           </div>
         </div>
-
-        {message && (
-          <p className="border-b border-red-900/40 bg-red-950/20 px-4 py-1.5 text-[11px] text-red-400">
-            {message}
-          </p>
-        )}
-
-        {activeId ? (
-          <>
-            <FormatToolbar
-              editor={editor}
-              voiceEnabled={hasFeature(plan, "voice_input")}
-              workId={work.id}
-            />
-            <NovelEditor editor={editor} />
-          </>
-        ) : (
-          <div className="flex flex-1 items-center justify-center text-sm text-neutral-600">
-            左の一覧から話を選ぶか、新しい話を追加してください。
-          </div>
-        )}
-      </section>
-
-      {aiOpen && activeId && (
-        <AiPanel editor={editor} unitId={activeId} onClose={() => setAiOpen(false)} />
       )}
 
-      {revisions && (
-        <aside className="flex w-72 shrink-0 flex-col border-l border-neutral-800 bg-neutral-950">
-          <div className="flex items-center justify-between border-b border-neutral-800 px-3 py-2">
-            <span className="text-xs font-semibold">保存履歴</span>
-            <button
-              type="button"
-              onClick={() => setRevisions(null)}
-              className="text-neutral-500 hover:text-neutral-300"
-            >
-              ×
-            </button>
-          </div>
-          <ul className="min-h-0 flex-1 overflow-y-auto p-2">
-            {revisions.map((rev) => (
-              <li
-                key={rev.id}
-                className="flex items-center justify-between px-2 py-1.5 text-[11px] hover:bg-neutral-800"
-              >
-                <span className="text-neutral-300">
-                  {new Date(rev.createdAt).toLocaleString("ja-JP")}
-                </span>
-                <span className="flex items-center gap-2">
-                  <span className="bg-neutral-800 px-1.5 py-0.5 text-[9px] text-neutral-400">
-                    {rev.reason}
-                  </span>
-                  <span className="text-neutral-500">{rev.charCount}字</span>
-                  <button
-                    type="button"
-                    onClick={() => void restoreRevision(rev)}
-                    className="bg-emerald-700 px-2 py-0.5 text-white hover:bg-emerald-600"
-                  >
-                    復元
-                  </button>
-                </span>
-              </li>
-            ))}
-            {revisions.length === 0 && (
-              <li className="px-2 py-6 text-center text-[11px] text-neutral-600">
-                履歴がまだありません。
-              </li>
-            )}
-          </ul>
-        </aside>
-      )}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        {distributeOpen && (
+          <DistributePanel
+            work={work}
+            units={units}
+            onClose={() => setDistributeOpen(false)}
+            onCreated={() => {
+              void reloadUnits();
+            }}
+            initialDocumentId={initialDistributeDocId ?? undefined}
+          />
+        )}
+
+        <div
+          className="grid min-h-0 flex-1 overflow-hidden"
+          style={{ gridTemplateColumns, gridTemplateRows }}
+        >
+          {frameFor("outline", outlineBlock)}
+          {frameFor("toolbar", toolbarBlock)}
+          {frameFor("body", bodyBlock)}
+          {frameFor("ai", aiBlock)}
+          {frameFor("revisions", revisionsBlock)}
+
+          {/* 編集モードでは空のレーンにもドロップできるようにする */}
+          {layoutEditMode &&
+            LANES.map((lane, laneIndex) => {
+              if (visibleLanes[lane].length > 0) return null;
+              const isOver = dropTarget?.lane === lane;
+              return (
+                <div
+                  key={`lane-drop-${lane}`}
+                  style={{ gridColumn: laneIndex + 1, gridRow: "1 / -1" }}
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    setDropTarget({ lane, index: 0 });
+                  }}
+                  onDrop={(event) => handleDrop(event, lane, 0)}
+                  className={`flex min-h-0 items-center justify-center border border-dashed text-center text-[11px] ${
+                    isOver
+                      ? "border-emerald-500 bg-emerald-950/30 text-emerald-300"
+                      : "border-neutral-700 text-neutral-500"
+                  }`}
+                >
+                  {LANE_LABELS[lane]}へドロップ
+                </div>
+              );
+            })}
+        </div>
+      </div>
     </div>
   );
 }

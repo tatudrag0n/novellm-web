@@ -1,0 +1,122 @@
+"use client";
+
+import type { DragEvent, ReactNode } from "react";
+import {
+  EDITOR_BLOCK_LABELS,
+  LANE_LABELS,
+  type EditorBlockId,
+  type Lane,
+} from "@/lib/works/editor-layout";
+
+export type MoveDirection = "up" | "down" | "left" | "right";
+
+const MOVE_BUTTONS: { direction: MoveDirection; arrow: string; text: string }[] = [
+  { direction: "up", arrow: "↑", text: "上へ" },
+  { direction: "down", arrow: "↓", text: "下へ" },
+  { direction: "left", arrow: "←", text: "左へ" },
+  { direction: "right", arrow: "→", text: "右へ" },
+];
+
+export interface EditorBlockFrameProps {
+  blockId: EditorBlockId;
+  lane: Lane;
+  /** 何列目に置くか(1 始まり) */
+  column: number;
+  /** 何行目から置くか(1 始まり) */
+  rowStart: number;
+  /** レーンの最終ブロックは残りの高さいっぱいまで伸ばす */
+  stretchToEnd: boolean;
+  editMode: boolean;
+  dropBefore: boolean;
+  dropAfter: boolean;
+  canMove: Record<MoveDirection, boolean>;
+  onDragStart: (event: DragEvent<HTMLDivElement>) => void;
+  onDragEnd: () => void;
+  onDragOver: (event: DragEvent<HTMLDivElement>) => void;
+  onDrop: (event: DragEvent<HTMLDivElement>) => void;
+  onMove: (direction: MoveDirection) => void;
+  /** 伸ばさないときの最小の高さ */
+  minHeight?: string;
+  children: ReactNode;
+}
+
+/**
+ * 配置編集の枠。ブロックは常に同じ親(grid)の中でレンダリングし、
+ * 位置は grid-column / grid-row だけで変える(アンマウントしない)。
+ */
+export function EditorBlockFrame({
+  blockId,
+  lane,
+  column,
+  rowStart,
+  stretchToEnd,
+  editMode,
+  dropBefore,
+  dropAfter,
+  canMove,
+  onDragStart,
+  onDragEnd,
+  onDragOver,
+  onDrop,
+  onMove,
+  minHeight,
+  children,
+}: EditorBlockFrameProps) {
+  const label = EDITOR_BLOCK_LABELS[blockId];
+
+  return (
+    <div
+      className={`relative flex min-h-0 min-w-0 flex-col ${
+        editMode ? "border border-dashed border-emerald-800" : ""
+      }`}
+      style={{
+        gridColumn: column,
+        gridRow: stretchToEnd ? `${rowStart} / -1` : `${rowStart}`,
+        minHeight: stretchToEnd ? undefined : minHeight,
+      }}
+      draggable={editMode}
+      onDragStart={editMode ? onDragStart : undefined}
+      onDragEnd={editMode ? onDragEnd : undefined}
+      onDragOver={editMode ? onDragOver : undefined}
+      onDrop={editMode ? onDrop : undefined}
+    >
+      {editMode && (
+        <div className="flex shrink-0 items-center gap-1 border-b border-emerald-900/60 bg-emerald-950/40 px-2 py-1 text-[10px] text-emerald-300">
+          <span aria-hidden="true" title="ドラッグで移動" className="cursor-grab select-none text-neutral-400">
+            ⠿
+          </span>
+          <span className="font-semibold">{label}</span>
+          <span className="bg-emerald-900/60 px-1 text-[9px] text-emerald-200">{LANE_LABELS[lane]}</span>
+          <div className="ml-auto flex items-center gap-0.5">
+            {MOVE_BUTTONS.map(({ direction, arrow, text }) => (
+              <button
+                key={direction}
+                type="button"
+                aria-label={`${label}を${text}`}
+                title={`${label}を${text}`}
+                disabled={!canMove[direction]}
+                onClick={() => onMove(direction)}
+                className="border border-neutral-700 px-1 text-[10px] text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300 disabled:opacity-30"
+              >
+                {arrow}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {dropBefore && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-0.5 bg-emerald-400" />
+      )}
+      {dropAfter && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-0.5 bg-emerald-400" />
+      )}
+      <div
+        className={`flex min-h-0 flex-1 flex-col ${
+          editMode ? "pointer-events-none select-none opacity-60" : ""
+        }`}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}

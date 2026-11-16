@@ -369,7 +369,7 @@ setGenResult(data.text);
   const pendingCount = visibleFindings.filter((f) => f.status === "pending").length;
 
   return (
-    <aside className="flex w-80 shrink-0 flex-col border-l border-neutral-800 bg-neutral-950">
+    <aside className="flex h-full min-h-0 w-full flex-col border-l border-neutral-800 bg-neutral-950">
       <div className="flex items-center justify-between border-b border-neutral-800 px-3 py-2">
         <span className="text-xs font-semibold">AI アシスタント</span>
         <button
