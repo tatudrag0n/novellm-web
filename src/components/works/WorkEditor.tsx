@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { Editor } from "@tiptap/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { DragEvent as ReactDragEvent, ReactNode } from "react";
+import type { DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { AiPanel } from "@/components/ai/AiPanel";
 import { FormatToolbar, NovelEditor, useNovelEditor } from "@/components/editor/NovelEditor";
 import { countChars } from "@/lib/docText";
@@ -12,22 +12,47 @@ import { docJsonToKakuyomu, docJsonToMarkdown, docJsonToNarou, docJsonToPlain } 
 import { DistributePanel } from "@/components/works/DistributePanel";
 import { EditorBlockFrame, type MoveDirection } from "@/components/works/EditorBlockFrame";
 import {
+  BLOCK_HEIGHT_MIN_PX,
+  DEFAULT_EDITOR_SIZES,
   DEFAULT_EDITOR_LAYOUT,
   EDITOR_LAYOUT_STORAGE_KEY,
+  EDITOR_LAYOUT_STORAGE_KEY_V1,
   LANES,
   LANE_LABELS,
+  clampBlockHeight,
+  clampLaneWidth,
   laneOfBlock,
   moveBlock,
   parseEditorLayout,
   resetEditorLayout,
   serializeEditorLayout,
+  withBlockHeight,
+  withLaneWidth,
   type EditorBlockId,
   type EditorLayout,
+  type EditorLayoutSizes,
   type Lane,
 } from "@/lib/works/editor-layout";
 import type { DocState, RevisionRow, UnitRow, WorkRow } from "@/lib/works/types";
 
 type SaveStatus = "saved" | "dirty" | "saving" | "error";
+
+/** サイズ変更ドラッグの状態。プレビューを保持し、離したときに保存する */
+type ResizeDrag =
+  | {
+      kind: "lane";
+      side: "left" | "right";
+      startX: number;
+      startWidth: number;
+      preview: EditorLayoutSizes;
+    }
+  | {
+      kind: "height";
+      id: EditorBlockId;
+      startY: number;
+      startHeight: number;
+      preview: EditorLayoutSizes;
+    };
 
 const KIND_LABEL: Record<UnitRow["kind"], string> = {
   volume: "巻",
@@ -96,17 +121,38 @@ export function WorkEditor({
   const [layoutEditMode, setLayoutEditMode] = useState(false);
   const [draggingBlockId, setDraggingBlockId] = useState<EditorBlockId | null>(null);
   const [dropTarget, setDropTarget] = useState<{ lane: Lane; index: number } | null>(null);
+  const [resize, setResize] = useState<ResizeDrag | null>(null);
+  // 高さハンドルをつかんでいる間は HTML5 DnD を始めない
+  const suppressDragRef = useRef(false);
 
   // SSR の初期 HTML は既定配置のまま、ハイドレーション後にだけ localStorage から復元する
   useEffect(() => {
     queueMicrotask(() => {
       let stored: string | null = null;
+      let migrated = false;
       try {
         stored = window.localStorage.getItem(EDITOR_LAYOUT_STORAGE_KEY);
+        if (stored === null) {
+          // v2 が無ければ v1 から移行する(lanes は引き継ぎ、sizes は既定)
+          const legacy = window.localStorage.getItem(EDITOR_LAYOUT_STORAGE_KEY_V1);
+          if (legacy !== null) {
+            stored = legacy;
+            migrated = true;
+          }
+        }
       } catch {
         stored = null;
       }
-      setLayout(parseEditorLayout(stored));
+      const parsed = parseEditorLayout(stored);
+      setLayout(parsed);
+      if (migrated) {
+        try {
+          window.localStorage.setItem(EDITOR_LAYOUT_STORAGE_KEY, serializeEditorLayout(parsed));
+          window.localStorage.removeItem(EDITOR_LAYOUT_STORAGE_KEY_V1);
+        } catch {
+          // 移行できなくても既定配置で動く
+        }
+      }
     });
   }, []);
 
@@ -392,12 +438,13 @@ export function WorkEditor({
   );
   const gridTemplateRows =
     rowCount <= 1 ? "minmax(0, 1fr)" : `repeat(${rowCount - 1}, auto) minmax(0, 1fr)`;
+  // ドラッグ中はプレビューのサイズで描画し、離したときに保存する
+  const activeSizes: EditorLayoutSizes = resize ? resize.preview : layout.sizes;
+
   const showLeftLane = layoutEditMode || visibleLanes.left.length > 0;
   const showRightLane = layoutEditMode || visibleLanes.right.length > 0;
-  // 右カラムは AI パネル(20rem)、無いときは保存履歴(18rem)の幅に合わせる
-  const rightLaneWidth = visibleLanes.right.includes("ai") ? "20rem" : "18rem";
-  const gridTemplateColumns = `${showLeftLane ? "16rem" : "0px"} minmax(0, 1fr) ${
-    showRightLane ? rightLaneWidth : "0px"
+  const gridTemplateColumns = `${showLeftLane ? `${activeSizes.lanes.left}px` : "0px"} minmax(0, 1fr) ${
+    showRightLane ? `${activeSizes.lanes.right}px` : "0px"
   }`;
 
   /** ブロックが今どのレーンの何番目にいるか */
@@ -422,6 +469,7 @@ export function WorkEditor({
     setLayout(resetEditorLayout());
     try {
       window.localStorage.removeItem(EDITOR_LAYOUT_STORAGE_KEY);
+      window.localStorage.removeItem(EDITOR_LAYOUT_STORAGE_KEY_V1);
     } catch {
       // 消せなくても既定配置には戻せる
     }
@@ -438,6 +486,10 @@ export function WorkEditor({
   };
 
   const handleDragStart = (event: ReactDragEvent<HTMLDivElement>, id: EditorBlockId): void => {
+    if (suppressDragRef.current) {
+      event.preventDefault();
+      return;
+    }
     setDraggingBlockId(id);
     setDropTarget(null);
     event.dataTransfer.effectAllowed = "move";
@@ -487,6 +539,84 @@ export function WorkEditor({
     persistLayout(moveBlock(layout, id, nextLane, Math.min(index, layout.lanes[nextLane].length)));
   };
 
+  // ---- サイズ変更(編集モードのレーン幅 / ブロック高さ) ----
+  const startLaneResize = (
+    side: "left" | "right",
+    event: ReactPointerEvent<HTMLDivElement>,
+  ): void => {
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setResize({
+      kind: "lane",
+      side,
+      startX: event.clientX,
+      startWidth: activeSizes.lanes[side],
+      preview: activeSizes,
+    });
+  };
+
+  const startHeightResize = (
+    id: EditorBlockId,
+    event: ReactPointerEvent<HTMLDivElement>,
+  ): void => {
+    event.preventDefault();
+    event.stopPropagation();
+    // 高さハンドルをつかんでいる間はブロックの並べ替え(HTML5 DnD)を始めない
+    suppressDragRef.current = true;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const frame = event.currentTarget.closest<HTMLElement>("[data-editor-block]");
+    const measured = Math.round(frame?.getBoundingClientRect().height ?? BLOCK_HEIGHT_MIN_PX);
+    setResize({
+      kind: "height",
+      id,
+      startY: event.clientY,
+      startHeight: clampBlockHeight(measured),
+      preview: activeSizes,
+    });
+  };
+
+  const handleResizeMove = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    if (!resize) return;
+    event.preventDefault();
+    if (resize.kind === "lane") {
+      const delta = event.clientX - resize.startX;
+      const next = clampLaneWidth(
+        resize.side,
+        resize.side === "left" ? resize.startWidth + delta : resize.startWidth - delta,
+      );
+      setResize({
+        ...resize,
+        preview: { ...resize.preview, lanes: { ...resize.preview.lanes, [resize.side]: next } },
+      });
+      return;
+    }
+    const next = clampBlockHeight(resize.startHeight + (event.clientY - resize.startY));
+    setResize({
+      ...resize,
+      preview: { ...resize.preview, heights: { ...resize.preview.heights, [resize.id]: next } },
+    });
+  };
+
+  /** ドラッグ終了時にまとめて保存する(ドラッグ中はプレビューのみ) */
+  const finishResize = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    if (!resize) return;
+    event.preventDefault();
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    persistLayout({ ...layout, sizes: resize.preview });
+    setResize(null);
+    suppressDragRef.current = false;
+  };
+
+  const resetLaneWidth = (side: "left" | "right"): void => {
+    persistLayout(withLaneWidth(layout, side, DEFAULT_EDITOR_SIZES.lanes[side]));
+  };
+
+  const resetBlockHeight = (id: EditorBlockId): void => {
+    persistLayout(withBlockHeight(layout, id, null));
+  };
+
   const frameFor = (id: EditorBlockId, children: ReactNode): ReactNode => {
     const spot = spotOf(id);
     if (!spot) return null;
@@ -516,6 +646,19 @@ export function WorkEditor({
         onDrop={(event) => handleDrop(event, spot.lane, spot.index)}
         onMove={(direction) => moveBlockByButton(id, direction)}
         minHeight={id === "body" ? "16rem" : id === "toolbar" ? undefined : "8rem"}
+        explicitHeight={activeSizes.heights[id] ?? undefined}
+        heightHandle={
+          layoutEditMode
+            ? {
+                value: activeSizes.heights[id] ?? null,
+                onPointerDown: (event) => startHeightResize(id, event),
+                onPointerMove: handleResizeMove,
+                onPointerUp: finishResize,
+                onPointerCancel: finishResize,
+                onDoubleClick: () => resetBlockHeight(id),
+              }
+            : undefined
+        }
       >
         {children}
       </EditorBlockFrame>
@@ -855,7 +998,7 @@ export function WorkEditor({
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
         {distributeOpen && (
           <DistributePanel
             work={work}
@@ -903,6 +1046,38 @@ export function WorkEditor({
               );
             })}
         </div>
+
+        {/* 編集モード: レーン境界のスプリッタで幅を変更する */}
+        {layoutEditMode && (
+          <>
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="左カラムの幅を変更"
+              title="ドラッグで幅を変更(ダブルクリックで既定に戻す)"
+              style={{ left: activeSizes.lanes.left - 4 }}
+              className="absolute inset-y-0 z-30 w-2 cursor-col-resize bg-emerald-500/20 transition-colors hover:bg-emerald-400/50"
+              onPointerDown={(event) => startLaneResize("left", event)}
+              onPointerMove={handleResizeMove}
+              onPointerUp={finishResize}
+              onPointerCancel={finishResize}
+              onDoubleClick={() => resetLaneWidth("left")}
+            />
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="右カラムの幅を変更"
+              title="ドラッグで幅を変更(ダブルクリックで既定に戻す)"
+              style={{ right: activeSizes.lanes.right - 4 }}
+              className="absolute inset-y-0 z-30 w-2 cursor-col-resize bg-emerald-500/20 transition-colors hover:bg-emerald-400/50"
+              onPointerDown={(event) => startLaneResize("right", event)}
+              onPointerMove={handleResizeMove}
+              onPointerUp={finishResize}
+              onPointerCancel={finishResize}
+              onDoubleClick={() => resetLaneWidth("right")}
+            />
+          </>
+        )}
       </div>
     </div>
   );

@@ -83,6 +83,32 @@ describe("translateToEnglish: サーバー実行", () => {
     expect(mockedResolveProvider).toHaveBeenCalledWith("user-1", "light", "provider-2");
   });
 
+  it("providerId で選んだプロバイダーで実際に呼び出す", async () => {
+    mockedResolveProvider.mockResolvedValue(
+      makeProvider({ id: "provider-2", label: "Provider 2", model: "gpt-2" }) as never,
+    );
+
+    await translateToEnglish("本文", { userId: "user-1", providerId: "provider-2" });
+
+    expect(mockedResolveProvider).toHaveBeenCalledWith("user-1", "light", "provider-2");
+    expect(mockedCallText).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: expect.objectContaining({ id: "provider-2", model: "gpt-2" }),
+      }),
+    );
+  });
+
+  it("providerId を省略したときは既定プロバイダーで解決する", async () => {
+    await translateToEnglish("本文", { userId: "user-1" });
+
+    expect(mockedResolveProvider).toHaveBeenCalledWith("user-1", "light", undefined);
+    expect(mockedCallText).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: expect.objectContaining({ id: "provider-1" }),
+      }),
+    );
+  });
+
   it("入力をプランの上限文字数で切り詰める", async () => {
     const limit = aiLimits("light").maxInputChars;
     const longText = "あ".repeat(limit + 100);
@@ -174,6 +200,14 @@ describe("translateToEnglish: エラー伝播", () => {
     await expect(translateToEnglish("本文", { userId: "user-1" })).rejects.toThrow(
       "AI が利用できません。AI設定を確認してください。",
     );
+  });
+
+  it("削除済みなどの providerId で解決できないときも AI設定 を見るよう促す", async () => {
+    mockedResolveProvider.mockResolvedValue(null);
+    await expect(
+      translateToEnglish("本文", { userId: "user-1", providerId: "deleted-provider" }),
+    ).rejects.toThrow("AI が利用できません。AI設定を確認してください。");
+    expect(mockedCallText).not.toHaveBeenCalled();
   });
 
   it("応答が空ならエラー", async () => {

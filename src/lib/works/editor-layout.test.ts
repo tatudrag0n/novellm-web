@@ -1,14 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
+  BLOCK_HEIGHT_MAX_PX,
+  BLOCK_HEIGHT_MIN_PX,
   DEFAULT_EDITOR_LAYOUT,
+  DEFAULT_EDITOR_SIZES,
   EDITOR_LAYOUT_STORAGE_KEY,
+  EDITOR_LAYOUT_STORAGE_KEY_V1,
   LANES,
+  LANE_MAX_PX,
+  LANE_MIN_PX,
+  clampBlockHeight,
+  clampLaneWidth,
   defaultLaneOf,
   laneOfBlock,
   moveBlock,
   parseEditorLayout,
   resetEditorLayout,
   serializeEditorLayout,
+  withBlockHeight,
+  withLaneWidth,
   type EditorLayout,
 } from "./editor-layout";
 
@@ -37,7 +47,7 @@ describe("parseEditorLayout", () => {
   });
 
   it("version が違うものは既定配置へフォールバックする", () => {
-    const raw = JSON.stringify({ version: 2, lanes: { left: [], main: ["body"], right: [] } });
+    const raw = JSON.stringify({ version: 3, lanes: { left: [], main: ["body"], right: [] } });
     expect(parseEditorLayout(raw)).toEqual(DEFAULT_EDITOR_LAYOUT);
   });
 
@@ -79,13 +89,14 @@ describe("parseEditorLayout", () => {
 
   it("利用者が並べ替えた順序を保つ", () => {
     const raw = JSON.stringify({
-      version: 1,
+      version: 2,
       lanes: { left: ["ai"], main: ["body", "toolbar"], right: ["revisions", "outline"] },
     });
     const layout = parseEditorLayout(raw);
     expect(layout).toEqual({
-      version: 1,
+      version: 2,
       lanes: { left: ["ai"], main: ["body", "toolbar"], right: ["revisions", "outline"] },
+      sizes: DEFAULT_EDITOR_SIZES,
     });
   });
 });
@@ -96,13 +107,15 @@ describe("serializeEditorLayout", () => {
     expect(parseEditorLayout(serializeEditorLayout(layout))).toEqual(layout);
   });
 
-  it("version とレーンだけを含む JSON を返す", () => {
+  it("version とレーン・サイズを含む JSON を返す", () => {
     const parsed = JSON.parse(serializeEditorLayout(DEFAULT_EDITOR_LAYOUT));
     expect(parsed).toEqual({
-      version: 1,
+      version: 2,
       lanes: { left: ["outline"], main: ["toolbar", "body"], right: ["revisions", "ai"] },
+      sizes: { lanes: { left: 256, right: 320 }, heights: {} },
     });
-    expect(EDITOR_LAYOUT_STORAGE_KEY).toBe("novellm:works-editor-layout:v1");
+    expect(EDITOR_LAYOUT_STORAGE_KEY).toBe("novellm:works-editor-layout:v2");
+    expect(EDITOR_LAYOUT_STORAGE_KEY_V1).toBe("novellm:works-editor-layout:v1");
   });
 });
 
@@ -181,5 +194,125 @@ describe("resetEditorLayout / 補助関数", () => {
     expect(defaultLaneOf("revisions")).toBe("right");
     expect(laneOfBlock(DEFAULT_EDITOR_LAYOUT, "ai")).toBe("right");
     expect(laneOfBlock(DEFAULT_EDITOR_LAYOUT, "nope" as never)).toBeNull();
+  });
+});
+
+describe("サイズ(レーン幅・ブロック高さ)", () => {
+  it("v1 形式から移行すると lanes を引き継ぎ sizes は既定になる", () => {
+    const raw = JSON.stringify({
+      version: 1,
+      lanes: { left: ["ai"], main: ["body", "toolbar"], right: ["revisions", "outline"] },
+    });
+    const layout = parseEditorLayout(raw);
+    expect(layout.version).toBe(2);
+    expect(layout.lanes).toEqual({
+      left: ["ai"],
+      main: ["body", "toolbar"],
+      right: ["revisions", "outline"],
+    });
+    expect(layout.sizes).toEqual(DEFAULT_EDITOR_SIZES);
+  });
+
+  it("v2 の sizes を復元できる", () => {
+    const raw = JSON.stringify({
+      version: 2,
+      lanes: { left: ["outline"], main: ["toolbar", "body"], right: ["revisions", "ai"] },
+      sizes: { lanes: { left: 300, right: 400 }, heights: { body: 480, ai: 300 } },
+    });
+    const layout = parseEditorLayout(raw);
+    expect(layout.sizes.lanes).toEqual({ left: 300, right: 400 });
+    expect(layout.sizes.heights).toEqual({ body: 480, ai: 300 });
+  });
+
+  it("範囲外のレーン幅はクランプする", () => {
+    const raw = JSON.stringify({
+      version: 2,
+      lanes: { left: ["outline"], main: ["toolbar", "body"], right: ["revisions", "ai"] },
+      sizes: { lanes: { left: -50, right: 99999 }, heights: {} },
+    });
+    const layout = parseEditorLayout(raw);
+    expect(layout.sizes.lanes.left).toBe(LANE_MIN_PX);
+    expect(layout.sizes.lanes.right).toBe(LANE_MAX_PX.right);
+  });
+
+  it("NaN のレーン幅は既定幅へ戻す", () => {
+    const raw = JSON.stringify({
+      version: 2,
+      lanes: { left: ["outline"], main: ["toolbar", "body"], right: ["revisions", "ai"] },
+      sizes: { lanes: { left: Number.NaN, right: "wide" }, heights: {} },
+    });
+    const layout = parseEditorLayout(raw);
+    expect(layout.sizes.lanes).toEqual(DEFAULT_EDITOR_SIZES.lanes);
+  });
+
+  it("高さの不正値は捨て、範囲外はクランプする", () => {
+    const raw = JSON.stringify({
+      version: 2,
+      lanes: { left: ["outline"], main: ["toolbar", "body"], right: ["revisions", "ai"] },
+      sizes: {
+        lanes: { left: 256, right: 320 },
+        heights: { body: 5, ai: 100000, revisions: "auto", outline: null, unknown: 300 },
+      },
+    });
+    const layout = parseEditorLayout(raw);
+    expect(layout.sizes.heights).toEqual({
+      body: BLOCK_HEIGHT_MIN_PX,
+      ai: BLOCK_HEIGHT_MAX_PX,
+    });
+  });
+
+  it("サイズ付きでも保存して復元すると同じレイアウトへ戻る", () => {
+    const layout = withBlockHeight(
+      withLaneWidth(DEFAULT_EDITOR_LAYOUT, "right", 411),
+      "body",
+      321,
+    );
+    expect(parseEditorLayout(serializeEditorLayout(layout))).toEqual(layout);
+    expect(JSON.parse(serializeEditorLayout(layout)).sizes).toEqual({
+      lanes: { left: 256, right: 411 },
+      heights: { body: 321 },
+    });
+  });
+
+  it("clampLaneWidth / clampBlockHeight は範囲内へ丸める", () => {
+    expect(clampLaneWidth("left", 100)).toBe(LANE_MIN_PX);
+    expect(clampLaneWidth("left", 9999)).toBe(LANE_MAX_PX.left);
+    expect(clampLaneWidth("right", 9999)).toBe(LANE_MAX_PX.right);
+    expect(clampLaneWidth("right", 300.6)).toBe(301);
+    expect(clampLaneWidth("left", Number.NaN)).toBe(DEFAULT_EDITOR_SIZES.lanes.left);
+    expect(clampBlockHeight(1)).toBe(BLOCK_HEIGHT_MIN_PX);
+    expect(clampBlockHeight(99999)).toBe(BLOCK_HEIGHT_MAX_PX);
+    expect(clampBlockHeight(240.4)).toBe(240);
+    expect(clampBlockHeight(Number.NaN)).toBe(BLOCK_HEIGHT_MIN_PX);
+  });
+
+  it("withBlockHeight の null は「自動」に戻す", () => {
+    const sized = withBlockHeight(DEFAULT_EDITOR_LAYOUT, "body", 300);
+    expect(sized.sizes.heights.body).toBe(300);
+    const auto = withBlockHeight(sized, "body", null);
+    expect(auto.sizes.heights.body).toBeUndefined();
+    expect("body" in auto.sizes.heights).toBe(false);
+  });
+
+  it("サイズ変更は元のレイアウトを変更せず、並べ替えでも維持される", () => {
+    const sized = withLaneWidth(DEFAULT_EDITOR_LAYOUT, "left", 300);
+    expect(DEFAULT_EDITOR_LAYOUT.sizes.lanes.left).toBe(256);
+    const moved = moveBlock(sized, "outline", "main", 0);
+    expect(moved.sizes.lanes.left).toBe(300);
+    expect(moved.lanes.left).toEqual([]);
+    // 元のレイアウトの lanes は変わらない
+    expect(sized.lanes.left).toEqual(["outline"]);
+  });
+
+  it("resetEditorLayout はサイズも既定へ戻す", () => {
+    const sized = withBlockHeight(withLaneWidth(DEFAULT_EDITOR_LAYOUT, "right", 500), "ai", 500);
+    expect(sized.sizes).not.toEqual(DEFAULT_EDITOR_SIZES);
+    expect(resetEditorLayout().sizes).toEqual(DEFAULT_EDITOR_SIZES);
+
+    const reset = resetEditorLayout();
+    reset.sizes.lanes.left = 999;
+    reset.sizes.heights.body = 200;
+    expect(DEFAULT_EDITOR_SIZES.lanes.left).toBe(256);
+    expect(DEFAULT_EDITOR_SIZES.heights.body).toBeUndefined();
   });
 });

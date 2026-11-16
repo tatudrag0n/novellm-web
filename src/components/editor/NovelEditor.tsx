@@ -18,6 +18,7 @@ import type { NotationSegment, NotationStyle } from "@/lib/notation/types";
 import { mapAnnotatedRanges, type SelectionTextNode } from "@/lib/editor/annotation";
 import { containsLatin, englishToKatakana } from "@/lib/text/katakana";
 import { requestEnglishTranslation } from "@/lib/ai/translate-client";
+import { readStoredProviderId } from "@/lib/ai/provider-preference";
 import type { RubyPreset } from "@/lib/ruby/types";
 
 function buildStarterKit() {
@@ -269,7 +270,10 @@ export function FormatToolbar({
     setBusy("translate");
     notify("英訳しています…");
     try {
-      const english = await requestEnglishTranslation(source);
+      // AI パネルで選択中のプロバイダーを使う(未選択なら既定プロバイダー)。
+      const english = await requestEnglishTranslation(source, {
+        providerId: readStoredProviderId(),
+      });
       editor.chain().focus().insertContentAt({ from, to }, english).run();
       notify("選択範囲を英語に翻訳しました");
     } catch (e) {

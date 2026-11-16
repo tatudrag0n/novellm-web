@@ -1,6 +1,6 @@
 "use client";
 
-import type { DragEvent, ReactNode } from "react";
+import type { DragEvent, PointerEvent, ReactNode } from "react";
 import {
   EDITOR_BLOCK_LABELS,
   LANE_LABELS,
@@ -37,6 +37,17 @@ export interface EditorBlockFrameProps {
   onMove: (direction: MoveDirection) => void;
   /** 伸ばさないときの最小の高さ */
   minHeight?: string;
+  /** 明示的な高さ(px)。未指定なら従来の伸縮ルール */
+  explicitHeight?: number;
+  /** 高さ変更ハンドル(編集モードのみ描画) */
+  heightHandle?: {
+    value: number | null;
+    onPointerDown: (event: PointerEvent<HTMLDivElement>) => void;
+    onPointerMove: (event: PointerEvent<HTMLDivElement>) => void;
+    onPointerUp: (event: PointerEvent<HTMLDivElement>) => void;
+    onPointerCancel: (event: PointerEvent<HTMLDivElement>) => void;
+    onDoubleClick: () => void;
+  };
   children: ReactNode;
 }
 
@@ -60,19 +71,25 @@ export function EditorBlockFrame({
   onDrop,
   onMove,
   minHeight,
+  explicitHeight,
+  heightHandle,
   children,
 }: EditorBlockFrameProps) {
   const label = EDITOR_BLOCK_LABELS[blockId];
+  const hasExplicitHeight = explicitHeight !== undefined;
 
   return (
     <div
+      data-editor-block={blockId}
       className={`relative flex min-h-0 min-w-0 flex-col ${
         editMode ? "border border-dashed border-emerald-800" : ""
       }`}
       style={{
         gridColumn: column,
         gridRow: stretchToEnd ? `${rowStart} / -1` : `${rowStart}`,
-        minHeight: stretchToEnd ? undefined : minHeight,
+        height: hasExplicitHeight ? `${explicitHeight}px` : undefined,
+        minHeight: hasExplicitHeight ? undefined : stretchToEnd ? undefined : minHeight,
+        alignSelf: hasExplicitHeight ? "start" : undefined,
       }}
       draggable={editMode}
       onDragStart={editMode ? onDragStart : undefined}
@@ -117,6 +134,29 @@ export function EditorBlockFrame({
       >
         {children}
       </div>
+      {editMode && heightHandle && (
+        <>
+          {heightHandle.value !== null && (
+            <span className="pointer-events-none absolute bottom-2 right-1 z-20 bg-emerald-950/80 px-1 text-[9px] text-emerald-300">
+              {heightHandle.value}px
+            </span>
+          )}
+          <div
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label={`${label}の高さを変更`}
+            title="ドラッグで高さを変更(ダブルクリックで自動に戻す)"
+            onPointerDown={heightHandle.onPointerDown}
+            onPointerMove={heightHandle.onPointerMove}
+            onPointerUp={heightHandle.onPointerUp}
+            onPointerCancel={heightHandle.onPointerCancel}
+            onDoubleClick={heightHandle.onDoubleClick}
+            className="absolute inset-x-0 bottom-0 z-20 flex h-2 cursor-row-resize items-center justify-center bg-emerald-500/20 transition-colors hover:bg-emerald-400/50"
+          >
+            <span className="h-0.5 w-8 bg-emerald-300/70" />
+          </div>
+        </>
+      )}
     </div>
   );
 }

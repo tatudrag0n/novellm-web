@@ -8,6 +8,7 @@ import { applyLocalFormat, detectLocalFormat } from "@/lib/text/format";
 import type { AiFindingRow } from "@/lib/ai/store";
 import type { ProviderRecord } from "@/lib/byok/types";
 import { callAiEndpoint } from "@/lib/ai/client-executor";
+import { readStoredProviderId, storeProviderId } from "@/lib/ai/provider-preference";
 
 type Tab = "assist" | "generate" | "proofread" | "setting";
 
@@ -127,7 +128,15 @@ export function AiPanel({
       if (res.ok) {
         const data = (await res.json()) as { providers: ProviderRecord[] };
         setProviders(data.providers);
-        if (data.providers[0]) setProviderId((id) => id || data.providers[0].id);
+        // 端末に記憶した選択(あれば)を優先し、削除済みなどで無効なら先頭に戻す
+        const stored = readStoredProviderId();
+        const initial =
+          stored && data.providers.some((provider) => provider.id === stored)
+            ? stored
+            : data.providers[0]?.id;
+        if (initial) setProviderId((id) => id || initial);
+        // 削除済みなどで記憶した値が使えないときは、実際に使う値で記憶し直す
+        if (initial && initial !== stored) storeProviderId(initial);
       }
       if (settingsRes.ok) {
         const settings = (await settingsRes.json()) as {
@@ -392,7 +401,10 @@ setGenResult(data.text);
             使用するプロバイダー
             <select
               value={providerId}
-              onChange={(e) => setProviderId(e.target.value)}
+              onChange={(e) => {
+                setProviderId(e.target.value);
+                storeProviderId(e.target.value);
+              }}
               className="mt-1 w-full border border-neutral-700 bg-neutral-800 px-2 py-1 text-[11px] text-neutral-200 outline-none focus:border-emerald-600"
             >
               {providers.map((p) => (
