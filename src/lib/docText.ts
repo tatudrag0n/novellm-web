@@ -26,5 +26,12 @@ function blockContentToText(node: PMNode): string {
 
 /** 文字数(コードポイント数・絵文字を1文字として数える) */
 export function countChars(text: string): number {
-  return Array.from(text).length;
+  // Array.from(text).length だと本文長ぶんの配列を確保するため、
+  // 長編ではイテレータで数える(メモリ確保なし・サロゲートペア対応)
+  let count = 0;
+  for (const char of text) {
+    void char;
+    count += 1;
+  }
+  return count;
 }

@@ -5,7 +5,7 @@ import { StarterKit } from "@tiptap/starter-kit";
 import { Placeholder } from "@tiptap/extensions";
 import { Extension } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RubyMark } from "./extensions/ruby";
 import { EmphMark } from "./extensions/emph";
 import { convertRubyTags } from "./convertRuby";
@@ -114,13 +114,18 @@ export function useNovelEditor(
   return editor;
 }
 
-export function NovelEditor({ editor }: { editor: Editor | null }) {
+/**
+ * エディタ本体。親(WorkEditor)は文字数・保存状態の更新で定期的に再レンダリング
+ * されるため、props が同じなら再描画をスキップするよう memo 化する。
+ * editor インスタンスは useEditor が同一参照を返すので memo が効く。
+ */
+export const NovelEditor = memo(function NovelEditor({ editor }: { editor: Editor | null }) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <EditorContent editor={editor} className="novel-editor-container" />
     </div>
   );
-}
+});
 
 /**
  * 選択範囲のテキストノードを、既存のルビ・圏点 mark 付きセグメントとして取り出す。
@@ -202,7 +207,7 @@ const NOTATION_STYLE_LABEL: Record<NotationStyle, string> = {
   kakuyomu: "カクヨム",
 };
 
-export function FormatToolbar({
+export const FormatToolbar = memo(function FormatToolbar({
   editor,
   voiceEnabled,
   workId,
@@ -681,4 +686,4 @@ export function FormatToolbar({
       )}
     </div>
   );
-}
+});

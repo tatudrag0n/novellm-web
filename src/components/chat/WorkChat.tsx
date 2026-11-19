@@ -162,23 +162,38 @@ interface ChatComposerProps {
 /**
  * テキストボックスを独立コンポーネント化し、
  * 入力中のキーストロークで会話履歴全体が再レンダリングされるのを防ぐ。
+ *
+ * さらに textarea 自体を非制御(uncontrolled)にし、
+ * キーストロークごとの React 再レンダリング自体も発生させない。
+ * 日本語 IME の変換中も React が値へ介入しないため、入力が重くならない。
+ * 送信ボタンの有効/無効だけを、空⇔非空の切り替わり時にのみ state で更新する。
  */
 const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(function ChatComposer(
   { loading, placeholder, onSend },
   ref,
 ) {
-  const [draft, setDraft] = useState("");
+  const [hasText, setHasText] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  // 連続した onChange で同じ真偽値への setState を繰り返さないためのキャッシュ
+  const hasTextRef = useRef(false);
+
+  const updateHasText = (value: string): void => {
+    const next = value.trim() !== "";
+    if (hasTextRef.current === next) return;
+    hasTextRef.current = next;
+    setHasText(next);
+  };
 
   useImperativeHandle(ref, () => ({
     setDraft: (text: string) => {
-      setDraft(text);
+      const textarea = textareaRef.current;
+      if (!textarea) return;
+      textarea.value = text;
+      updateHasText(text);
       requestAnimationFrame(() => {
-        if (textareaRef.current) {
-          textareaRef.current.focus();
-          textareaRef.current.selectionStart = textareaRef.current.value.length;
-          textareaRef.current.selectionEnd = textareaRef.current.value.length;
-        }
+        textarea.focus();
+        textarea.selectionStart = textarea.value.length;
+        textarea.selectionEnd = textarea.value.length;
       });
     },
     focus: () => {
@@ -187,10 +202,12 @@ const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(function 
   }));
 
   const handleSend = (): void => {
-    const trimmed = draft.trim();
+    const textarea = textareaRef.current;
+    const trimmed = (textarea?.value ?? "").trim();
     if (!trimmed || loading) return;
     onSend(trimmed);
-    setDraft("");
+    if (textarea) textarea.value = "";
+    updateHasText("");
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
@@ -214,8 +231,8 @@ const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(function 
     >
       <textarea
         ref={textareaRef}
-        value={draft}
-        onChange={(event) => setDraft(event.target.value)}
+        defaultValue=""
+        onChange={(event) => updateHasText(event.target.value)}
         onKeyDown={onKeyDown}
         rows={3}
         spellCheck={false}
@@ -227,7 +244,7 @@ const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(function 
         <p className="text-[11px] text-neutral-500">Enterで送信 ・ Shift + Enterで改行</p>
         <button
           type="submit"
-          disabled={loading || draft.trim() === ""}
+          disabled={loading || !hasText}
           className="ml-auto bg-emerald-600 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
         >
           {loading ? "処理中…" : "送信"}
