@@ -1,0 +1,49 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { errorResponse, getUserIdOr401 } from "@/lib/api-helpers";
+import { runWorkChat } from "@/lib/ai/chat";
+import { ClientCallRequiredError } from "@/lib/ai/client";
+import { assertAiQuota } from "@/lib/ai/quota";
+import { getEffectivePlan } from "@/lib/billing/store";
+import { aiLimits } from "@/lib/billing/plans";
+import { checkRateLimit, rateLimitedResponse } from "@/lib/rate-limit";
+
+const Schema = z.object({
+  workId: z.uuid(),
+  message: z.string().trim().min(1).max(8_000),
+  providerId: z.uuid().optional(),
+  clientText: z.string().optional(),
+});
+
+/**
+ * 作品コンテキストを渡して会話するための API。
+ * 実際に本文や設定を変更する操作は、画面側で既存の専用 API へ振り分ける。
+ */
+export async function POST(request: Request) {
+  const auth = await getUserIdOr401();
+  if ("response" in auth) return auth.response;
+  const plan = await getEffectivePlan(auth.userId);
+  if (!(await checkRateLimit(`ai:${auth.userId}`, aiLimits(plan).requestsPerMinute, 60))) {
+    return rateLimitedResponse();
+  }
+  const parsed = Schema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "入力が不正です" }, { status: 400 });
+
+  try {
+    await assertAiQuota(auth.userId, plan, "text");
+    return NextResponse.json(await runWorkChat(auth.userId, parsed.data));
+  } catch (e) {
+    if (e instanceof ClientCallRequiredError) {
+      return NextResponse.json({
+        clientCall: true,
+        provider: e.data.provider,
+        request: {
+          system: e.data.system,
+          user: e.data.user,
+          maxTokens: e.data.maxTokens,
+        },
+      });
+    }
+    return errorResponse(e, 502);
+  }
+}

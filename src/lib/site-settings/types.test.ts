@@ -47,6 +47,7 @@ describe("normalizeSiteSettings", () => {
     expect(result.workTabs.map((tab) => tab.key)).toEqual([
       "cover",
       "body",
+      "chat",
       "characters",
       "world",
       "expressions",

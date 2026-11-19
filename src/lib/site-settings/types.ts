@@ -20,6 +20,7 @@ export type SiteHeaderNavKey = (typeof SITE_HEADER_NAV_KEYS)[number];
 /** 作品ページのタブ。key は WorkTabs の既存タブに対応する */
 export const SITE_WORK_TAB_KEYS = [
   "body",
+  "chat",
   "characters",
   "world",
   "expressions",
@@ -68,6 +69,7 @@ export const DEFAULT_HEADER_NAV: readonly SiteHeaderNavItem[] = [
 /** 既定の作品タブ(現行の WorkTabs と同じ並び・ラベル) */
 export const DEFAULT_WORK_TABS: readonly SiteWorkTabItem[] = [
   { key: "body", label: "本文", visible: true },
+  { key: "chat", label: "AIチャット", visible: true },
   { key: "characters", label: "人物設定", visible: true },
   { key: "world", label: "世界観", visible: true },
   { key: "expressions", label: "表現集", visible: true },
@@ -167,6 +169,7 @@ export const HEADER_NAV_HREF: Record<SiteHeaderNavKey, string> = {
 /** 設定で使う作品タブ key ごとの相対パス(作品 ID は呼び出し側で前置する) */
 export const WORK_TAB_PATH: Record<SiteWorkTabKey, string> = {
   body: "",
+  chat: "/chat",
   characters: "/characters",
   world: "/world",
   expressions: "/expressions",
