@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { callAiEndpoint } from "@/lib/ai/client-executor";
+import { getChatPlaceholder, getChatTemplates } from "@/lib/ai/chat-templates";
 import type { DistributionCounts, DistributionPlan } from "@/lib/ai/distribute";
 import type { AiFindingRow } from "@/lib/ai/store";
 import type { ProviderRecord } from "@/lib/byok/types";
@@ -22,15 +23,6 @@ type ChatMessage = {
   settingPlan?: { documentId: string; title: string; plan: DistributionPlan; applied?: DistributionCounts };
   assist?: { unit: UnitRow; text: string; applied?: boolean };
 };
-
-const TEMPLATES = [
-  { label: "第六話を校正", text: "第六話を校正して" },
-  { label: "設定と照合", text: "第六話を人物設定と照合して" },
-  { label: "設定を確認", text: "現在の設定をまとめて" },
-  { label: "設定メモを整理", text: "次のメモを設定にまとめて:\n" },
-  { label: "文章を整える", text: "第一話の空行を整えて" },
-  { label: "続きを書く", text: "第一話の続きを、人物設定を守って書いて" },
-];
 
 function messageId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -65,7 +57,7 @@ function jpNumber(raw: string): number | null {
   return null;
 }
 
-/** 「第六話」「6話目」「第一話」のような指定を、作品内の話に解決する */
+/** 話・章・シーン・エピソードの番号やタイトルを、作品内の本文に解決する */
 function findUnit(text: string, units: UnitRow[]): UnitRow | null {
   const titled = units
     .filter((unit) => unit.title.trim().length >= 2 && text.includes(unit.title.trim()))
@@ -150,6 +142,7 @@ export function WorkChat({
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const [applyingAssistId, setApplyingAssistId] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const { templates, targetTitle } = useMemo(() => getChatTemplates(units), [units]);
 
   const settingSummary = useMemo(() => {
     const lines: string[] = [];
@@ -251,7 +244,7 @@ export function WorkChat({
     }
     if ((isProofread || isConsistency || isGenerate || isAssist) && !target) {
       addAssistant({
-        text: "対象の話を特定できませんでした。「第六話を校正して」または話のタイトルを含めて送ってください。",
+        text: "対象の話を特定できませんでした。話の番号か登録済みのタイトルを含めて送ってください。",
       });
       return;
     }
@@ -424,7 +417,7 @@ export function WorkChat({
           校正、続きを書く、設定メモの整理、登録済み設定の相談まで。やりたいことを普通の言葉で送ってください。
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
-          {TEMPLATES.map((template) => (
+          {templates.map((template) => (
             <button
               key={template.label}
               type="button"
@@ -450,7 +443,7 @@ export function WorkChat({
               <div
                 className={`whitespace-pre-wrap border px-4 py-3 text-sm leading-7 ${
                   message.role === "user"
-                    ? "border-emerald-800 bg-emerald-950/40 text-emerald-50"
+                    ? "border-emerald-800 bg-emerald-950/40 text-neutral-100"
                     : "border-neutral-800 bg-neutral-900/70 text-neutral-200"
                 }`}
               >
@@ -589,7 +582,7 @@ export function WorkChat({
           onKeyDown={onComposerKeyDown}
           rows={3}
           disabled={loading}
-          placeholder="例: 第六話を校正して / このメモを設定にまとめて / 主人公の動機を整理したい"
+          placeholder={getChatPlaceholder(targetTitle)}
           className="w-full resize-none border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-sm leading-6 text-neutral-100 outline-none placeholder:text-neutral-600 focus:border-emerald-600 disabled:opacity-60"
         />
         <div className="mt-2 flex items-center gap-3">
