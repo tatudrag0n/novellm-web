@@ -8,9 +8,15 @@ import { getEffectivePlan } from "@/lib/billing/store";
 import { aiLimits } from "@/lib/billing/plans";
 import { checkRateLimit, rateLimitedResponse } from "@/lib/rate-limit";
 
+const HistoryItemSchema = z.object({
+  role: z.enum(["user", "assistant"]),
+  content: z.string().trim().min(1).max(8_000),
+});
+
 const Schema = z.object({
   workId: z.uuid(),
   message: z.string().trim().min(1).max(8_000),
+  history: z.array(HistoryItemSchema).max(30).optional(),
   providerId: z.uuid().optional(),
   clientText: z.string().optional(),
 });
@@ -40,6 +46,7 @@ export async function POST(request: Request) {
         request: {
           system: e.data.system,
           user: e.data.user,
+          messages: e.data.messages,
           maxTokens: e.data.maxTokens,
         },
       });

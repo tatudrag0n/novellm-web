@@ -1,9 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  KeyboardEvent,
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { callAiEndpoint } from "@/lib/ai/client-executor";
 import { getChatPlaceholder, getChatTemplates } from "@/lib/ai/chat-templates";
+import {
+  buildHistoryPayload,
+  clearChatHistory,
+  loadChatHistory,
+  saveChatHistory,
+  type ChatMessage,
+} from "@/lib/ai/chat-history";
+import { readStoredProviderId } from "@/lib/ai/provider-preference";
 import type { DistributionCounts, DistributionPlan } from "@/lib/ai/distribute";
 import type { AiFindingRow } from "@/lib/ai/store";
 import type { ProviderRecord } from "@/lib/byok/types";
@@ -12,20 +29,16 @@ import type { SettingDocumentRow } from "@/lib/settings/types";
 import type { UnitRow, WorkRow } from "@/lib/works/types";
 import type { TimelinePointRow, WorldTermRow } from "@/lib/world/types";
 
-type ChatRole = "assistant" | "user";
-
-type ChatMessage = {
-  id: string;
-  role: ChatRole;
-  text: string;
-  findings?: { unit: UnitRow; mode: "proofread" | "consistency"; items: AiFindingRow[] };
-  generated?: { unit: UnitRow; text: string };
-  settingPlan?: { documentId: string; title: string; plan: DistributionPlan; applied?: DistributionCounts };
-  assist?: { unit: UnitRow; text: string; applied?: boolean };
-};
-
 function messageId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function welcomeMessage(workTitle: string): ChatMessage {
+  return {
+    id: "welcome",
+    role: "assistant",
+    text: `「${workTitle}」について、何を進めますか？ 校正、続きを書く、設定メモの整理、登録済み設定の確認を、この画面でまとめてできます。`,
+  };
 }
 
 function jpNumber(raw: string): number | null {
@@ -72,6 +85,30 @@ function findUnit(text: string, units: UnitRow[]): UnitRow | null {
   return units.filter((unit) => unit.kind === kind)[number - 1] ?? null;
 }
 
+/** 会話履歴から直近で言及・操作された話を特定する */
+function findRecentUnit(messages: ChatMessage[], units: UnitRow[]): UnitRow | null {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const msg = messages[i]!;
+    if (msg.findings?.unit) {
+      const match = units.find((u) => u.id === msg.findings!.unit.id);
+      if (match) return match;
+    }
+    if (msg.generated?.unit) {
+      const match = units.find((u) => u.id === msg.generated!.unit.id);
+      if (match) return match;
+    }
+    if (msg.assist?.unit) {
+      const match = units.find((u) => u.id === msg.assist!.unit.id);
+      if (match) return match;
+    }
+    if (msg.role === "user") {
+      const match = findUnit(msg.text, units);
+      if (match) return match;
+    }
+  }
+  return null;
+}
+
 function mergePlan(target: DistributionPlan, addition: DistributionPlan): void {
   const merge = <T,>(targetItems: T[], nextItems: T[], key: (value: T) => string): void => {
     const seen = new Set(targetItems.map(key));
@@ -111,6 +148,272 @@ function plainTextToDocJson(text: string): string {
   return JSON.stringify({ type: "doc", content });
 }
 
+export interface ChatComposerHandle {
+  setDraft: (text: string) => void;
+  focus: () => void;
+}
+
+interface ChatComposerProps {
+  loading: boolean;
+  placeholder: string;
+  onSend: (message: string) => void;
+}
+
+/**
+ * テキストボックスを独立コンポーネント化し、
+ * 入力中のキーストロークで会話履歴全体が再レンダリングされるのを防ぐ。
+ */
+const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(function ChatComposer(
+  { loading, placeholder, onSend },
+  ref,
+) {
+  const [draft, setDraft] = useState("");
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useImperativeHandle(ref, () => ({
+    setDraft: (text: string) => {
+      setDraft(text);
+      requestAnimationFrame(() => {
+        if (textareaRef.current) {
+          textareaRef.current.focus();
+          textareaRef.current.selectionStart = textareaRef.current.value.length;
+          textareaRef.current.selectionEnd = textareaRef.current.value.length;
+        }
+      });
+    },
+    focus: () => {
+      textareaRef.current?.focus();
+    },
+  }));
+
+  const handleSend = (): void => {
+    const trimmed = draft.trim();
+    if (!trimmed || loading) return;
+    onSend(trimmed);
+    setDraft("");
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
+    // 日本語 IME 変換中の Enter は確定操作なので送信をスキップ
+    if (event.nativeEvent.isComposing || event.key === "Process" || event.keyCode === 229) {
+      return;
+    }
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      handleSend();
+    }
+  };
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        handleSend();
+      }}
+      className="border-x border-b border-neutral-800 bg-neutral-900/40 p-3"
+    >
+      <textarea
+        ref={textareaRef}
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={onKeyDown}
+        rows={3}
+        spellCheck={false}
+        disabled={loading}
+        placeholder={placeholder}
+        className="w-full resize-none border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-sm leading-6 text-neutral-100 outline-none placeholder:text-neutral-600 focus:border-emerald-600 disabled:opacity-60"
+      />
+      <div className="mt-2 flex items-center gap-3">
+        <p className="text-[11px] text-neutral-500">Enterで送信 ・ Shift + Enterで改行</p>
+        <button
+          type="submit"
+          disabled={loading || draft.trim() === ""}
+          className="ml-auto bg-emerald-600 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
+        >
+          {loading ? "処理中…" : "送信"}
+        </button>
+      </div>
+    </form>
+  );
+});
+
+interface ChatMessageItemProps {
+  message: ChatMessage;
+  workId: string;
+  applyingId: string | null;
+  applyingAssistId: string | null;
+  onApplySettingPlan: (message: ChatMessage) => void;
+  onApplyAssist: (message: ChatMessage) => void;
+}
+
+const ChatMessageItem = React.memo(function ChatMessageItem({
+  message,
+  workId,
+  applyingId,
+  applyingAssistId,
+  onApplySettingPlan,
+  onApplyAssist,
+}: ChatMessageItemProps) {
+  return (
+    <article className={message.role === "user" ? "ml-auto max-w-[88%]" : "max-w-[94%]"}>
+      <p
+        className={`mb-1 text-[10px] font-semibold ${
+          message.role === "user" ? "text-right text-neutral-500" : "text-emerald-400"
+        }`}
+      >
+        {message.role === "user" ? "あなた" : "AIアシスタント"}
+      </p>
+      <div
+        className={`whitespace-pre-wrap border px-4 py-3 text-sm leading-7 ${
+          message.role === "user"
+            ? "border-emerald-800 bg-emerald-950/40 text-neutral-100"
+            : "border-neutral-800 bg-neutral-900/70 text-neutral-200"
+        }`}
+      >
+        {message.text}
+      </div>
+
+      {message.findings && (
+        <div className="border-x border-b border-neutral-800 bg-neutral-950 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold">確認候補</span>
+            <Link
+              href={`/works/${workId}?unit=${message.findings.unit.id}`}
+              className="ml-auto text-[11px] text-emerald-400 hover:underline"
+            >
+              本文を開く →
+            </Link>
+          </div>
+          {message.findings.items.length > 0 ? (
+            <ul className="mt-2 space-y-2">
+              {message.findings.items.slice(0, 8).map((finding) => (
+                <li key={finding.id} className="border-l-2 border-emerald-700 pl-3 text-xs">
+                  <p className="text-neutral-200">
+                    <span className="text-emerald-400">{finding.kind}</span>　{finding.quoteText}
+                    {finding.suggestion ? <span className="text-neutral-500"> → {finding.suggestion}</span> : null}
+                  </p>
+                  <p className="mt-0.5 text-neutral-500">{finding.reason}</p>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      )}
+
+      {message.generated && (
+        <div className="border-x border-b border-neutral-800 bg-neutral-950 px-4 py-3">
+          <p className="whitespace-pre-wrap text-sm leading-7 text-neutral-200">{message.generated.text}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => void navigator.clipboard.writeText(message.generated!.text)}
+              className="border border-neutral-700 px-3 py-1.5 text-xs text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300"
+            >
+              コピー
+            </button>
+            <Link
+              href={`/works/${workId}?unit=${message.generated.unit.id}`}
+              className="border border-emerald-800 px-3 py-1.5 text-xs text-emerald-300 transition-colors hover:bg-emerald-950/50"
+            >
+              本文を開く
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {message.assist && (
+        <div className="border-x border-b border-neutral-800 bg-neutral-950 px-4 py-3">
+          <p className="whitespace-pre-wrap text-sm leading-7 text-neutral-200">{message.assist.text}</p>
+          {message.assist.applied ? (
+            <p className="mt-3 text-xs text-emerald-300">本文へ適用しました。</p>
+          ) : (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void onApplyAssist(message)}
+                disabled={applyingAssistId === message.id}
+                className="bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
+              >
+                {applyingAssistId === message.id ? "本文へ適用中…" : "この内容を本文へ適用"}
+              </button>
+              <button
+                type="button"
+                onClick={() => void navigator.clipboard.writeText(message.assist!.text)}
+                className="border border-neutral-700 px-3 py-1.5 text-xs text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300"
+              >
+                コピー
+              </button>
+              <Link href={`/works/${workId}?unit=${message.assist.unit.id}`} className="text-xs text-emerald-400 hover:underline">
+                本文を開く →
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
+
+      {message.settingPlan && (
+        <div className="border-x border-b border-neutral-800 bg-neutral-950 px-4 py-3">
+          <div className="grid gap-2 text-xs sm:grid-cols-4">
+            <p className="border border-neutral-800 bg-neutral-900 px-2.5 py-2">
+              人物 <b className="text-emerald-300">{message.settingPlan.plan.characters.length}</b>
+            </p>
+            <p className="border border-neutral-800 bg-neutral-900 px-2.5 py-2">
+              世界観 <b className="text-emerald-300">{message.settingPlan.plan.worldTerms.length}</b>
+            </p>
+            <p className="border border-neutral-800 bg-neutral-900 px-2.5 py-2">
+              年表 <b className="text-emerald-300">{message.settingPlan.plan.timeline.length}</b>
+            </p>
+            <p className="border border-neutral-800 bg-neutral-900 px-2.5 py-2">
+              表現 <b className="text-emerald-300">{message.settingPlan.plan.expressions.length}</b>
+            </p>
+          </div>
+          {planCount(message.settingPlan.plan) > 0 && (
+            <div className="mt-3 grid gap-3 text-xs sm:grid-cols-2">
+              {message.settingPlan.plan.characters.length > 0 && (
+                <p>
+                  <span className="text-neutral-500">人物:</span>{" "}
+                  {message.settingPlan.plan.characters.map((item) => item.name).join("、")}
+                </p>
+              )}
+              {message.settingPlan.plan.worldTerms.length > 0 && (
+                <p>
+                  <span className="text-neutral-500">世界観:</span>{" "}
+                  {message.settingPlan.plan.worldTerms.map((item) => item.term).join("、")}
+                </p>
+              )}
+              {message.settingPlan.plan.timeline.length > 0 && (
+                <p>
+                  <span className="text-neutral-500">年表:</span>{" "}
+                  {message.settingPlan.plan.timeline.map((item) => item.title).join("、")}
+                </p>
+              )}
+            </div>
+          )}
+          {message.settingPlan.applied ? (
+            <div className="mt-3 border border-emerald-900 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-200">
+              保存しました。人物 {message.settingPlan.applied.characters}件、世界観{" "}
+              {message.settingPlan.applied.worldTerms}件、年表 {message.settingPlan.applied.timeline}件、表現{" "}
+              {message.settingPlan.applied.expressions}件を追加しました。
+            </div>
+          ) : planCount(message.settingPlan.plan) > 0 ? (
+            <button
+              type="button"
+              onClick={() => void onApplySettingPlan(message)}
+              disabled={applyingId === message.id}
+              className="mt-3 bg-emerald-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
+            >
+              {applyingId === message.id ? "設定に保存中…" : "この候補を設定に保存"}
+            </button>
+          ) : null}
+          <Link href={`/works/${workId}/settings`} className="ml-3 text-xs text-emerald-400 hover:underline">
+            設定資料を見る →
+          </Link>
+        </div>
+      )}
+    </article>
+  );
+});
+
 export function WorkChat({
   work,
   units,
@@ -126,14 +429,7 @@ export function WorkChat({
   timeline: TimelinePointRow[];
   documents: SettingDocumentRow[];
 }) {
-  const [draft, setDraft] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: "welcome",
-      role: "assistant",
-      text: `「${work.title}」について、何を進めますか？ 校正、続きを書く、設定メモの整理、登録済み設定の確認を、この画面でまとめてできます。`,
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [welcomeMessage(work.title)]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [providers, setProviders] = useState<ProviderRecord[]>([]);
@@ -141,18 +437,50 @@ export function WorkChat({
   const [aiMode, setAiMode] = useState<"operator" | "byok">("operator");
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const [applyingAssistId, setApplyingAssistId] = useState<string | null>(null);
+  const composerRef = useRef<ChatComposerHandle | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
   const { templates, targetTitle } = useMemo(() => getChatTemplates(units), [units]);
 
   const settingSummary = useMemo(() => {
     const lines: string[] = [];
-    lines.push(`人物 ${characters.length}人、世界観・用語 ${terms.length}件、年表 ${timeline.length}件、設定資料 ${documents.length}件、話 ${units.length}件が登録されています。`);
-    if (characters.length > 0) lines.push(`人物: ${characters.slice(0, 8).map((item) => item.name).join("、")}${characters.length > 8 ? " ほか" : ""}`);
-    if (terms.length > 0) lines.push(`世界観・用語: ${terms.slice(0, 8).map((item) => item.term).join("、")}${terms.length > 8 ? " ほか" : ""}`);
-    if (timeline.length > 0) lines.push(`年表: ${timeline.slice(0, 5).map((item) => item.title).join("、")}${timeline.length > 5 ? " ほか" : ""}`);
-    if (documents.length > 0) lines.push(`設定資料: ${documents.slice(0, 5).map((item) => item.title).join("、")}${documents.length > 5 ? " ほか" : ""}`);
+    lines.push(
+      `人物 ${characters.length}人、世界観・用語 ${terms.length}件、年表 ${timeline.length}件、設定資料 ${documents.length}件、話 ${units.length}件が登録されています。`,
+    );
+    if (characters.length > 0)
+      lines.push(
+        `人物: ${characters.slice(0, 8).map((item) => item.name).join("、")}${characters.length > 8 ? " ほか" : ""}`,
+      );
+    if (terms.length > 0)
+      lines.push(
+        `世界観・用語: ${terms.slice(0, 8).map((item) => item.term).join("、")}${terms.length > 8 ? " ほか" : ""}`,
+      );
+    if (timeline.length > 0)
+      lines.push(
+        `年表: ${timeline.slice(0, 5).map((item) => item.title).join("、")}${timeline.length > 5 ? " ほか" : ""}`,
+      );
+    if (documents.length > 0)
+      lines.push(
+        `設定資料: ${documents.slice(0, 5).map((item) => item.title).join("、")}${documents.length > 5 ? " ほか" : ""}`,
+      );
     return lines.join("\n");
   }, [characters, documents, terms, timeline, units]);
+
+  // localStorage から端末ごとの会話履歴を復元
+  useEffect(() => {
+    queueMicrotask(() => {
+      const stored = loadChatHistory(work.id);
+      if (stored && stored.length > 0) {
+        setMessages(stored);
+      }
+    });
+  }, [work.id]);
+
+  // 会話履歴が更新されたら localStorage へ保存
+  useEffect(() => {
+    if (messages.length > 0) {
+      saveChatHistory(work.id, messages);
+    }
+  }, [work.id, messages]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
@@ -167,7 +495,12 @@ export function WorkChat({
       if (providersRes.ok) {
         const data = (await providersRes.json()) as { providers: ProviderRecord[] };
         setProviders(data.providers);
-        if (data.providers[0]) setProviderId((current) => current || data.providers[0]!.id);
+        const stored = readStoredProviderId();
+        if (stored && data.providers.some((p) => p.id === stored)) {
+          setProviderId(stored);
+        } else if (data.providers[0]) {
+          setProviderId((current) => current || data.providers[0]!.id);
+        }
       }
       if (settingsRes.ok) {
         const data = (await settingsRes.json()) as { mode: "operator" | "byok" };
@@ -175,6 +508,15 @@ export function WorkChat({
       }
     })();
   }, []);
+
+  const handleClearHistory = useCallback((): void => {
+    if (messages.length <= 1 && messages[0]?.id === "welcome") return;
+    if (typeof window !== "undefined" && !window.confirm("これまでの会話履歴を消去して、新しい会話を始めますか？")) {
+      return;
+    }
+    clearChatHistory(work.id);
+    setMessages([welcomeMessage(work.title)]);
+  }, [messages, work.id, work.title]);
 
   const addAssistant = (message: Omit<ChatMessage, "id" | "role">): void => {
     setMessages((current) => [...current, { id: messageId(), role: "assistant", ...message }]);
@@ -192,7 +534,11 @@ export function WorkChat({
     const create = await fetch(`/api/works/${work.id}/settings-docs`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: `チャットメモ ${new Date().toLocaleDateString("ja-JP")}`, body: memo, sourceName: "AIチャット" }),
+      body: JSON.stringify({
+        title: `チャットメモ ${new Date().toLocaleDateString("ja-JP")}`,
+        body: memo,
+        sourceName: "AIチャット",
+      }),
     });
     const created = (await create.json()) as { document?: SettingDocumentRow; error?: string };
     if (!create.ok || !created.document) throw new Error(created.error ?? "設定メモを保存できませんでした");
@@ -222,11 +568,17 @@ export function WorkChat({
     });
   };
 
-  const runAction = async (message: string): Promise<void> => {
-    const target = findUnit(message, units);
-    const isConsistency = /(?:設定|人物|世界観).*(?:照合|矛盾|整合)|(?:照合|矛盾|整合).*(?:設定|人物|世界観)/.test(message);
+  const runAction = async (message: string, currentHistory: ChatMessage[]): Promise<void> => {
+    const directTarget = findUnit(message, units);
+    const recentTarget = directTarget ? null : findRecentUnit(currentHistory, units);
+    const target = directTarget ?? recentTarget;
+
+    const isConsistency = /(?:設定|人物|世界観).*(?:照合|矛盾|整合)|(?:照合|矛盾|整合).*(?:設定|人物|世界観)/.test(
+      message,
+    );
     const isProofread = /校正|誤字|表記(?:を|の)?(?:確認|チェック)|文章(?:を|の)?(?:確認|チェック)/.test(message);
-    const isCurrentSettings = /(?:今|現在|登録済み).*(?:設定|人物|世界観)|(?:設定|人物|世界観).*(?:一覧|まとめ|確認)/.test(message);
+    const isCurrentSettings =
+      /(?:今|現在|登録済み).*(?:設定|人物|世界観)|(?:設定|人物|世界観).*(?:一覧|まとめ|確認)/.test(message);
     const isSettingOrganization =
       /設定|メモ|資料/.test(message) &&
       /まとめ|整理|振り分け|登録/.test(message) &&
@@ -242,7 +594,7 @@ export function WorkChat({
       addAssistant({ text: `${settingSummary}\n\n詳しい内容の相談や、設定資料を貼っての整理も続けてできます。` });
       return;
     }
-    if ((isProofread || isConsistency || isGenerate || isAssist) && !target) {
+    if ((isProofread || isConsistency || isAssist) && !target) {
       addAssistant({
         text: "対象の話を特定できませんでした。話の番号か登録済みのタイトルを含めて送ってください。",
       });
@@ -291,17 +643,21 @@ export function WorkChat({
       })) as { text?: string; changed?: boolean; error?: string };
       if (typeof data.text !== "string") throw new Error(data.error ?? "本文を整えられませんでした");
       addAssistant({
-        text: data.changed === false ? `「${target.title || "(無題)"}」は、指定どおりすでに整っています。` : `「${target.title || "(無題)"}」を整えました。内容を確認してから本文へ適用できます。`,
+        text:
+          data.changed === false
+            ? `「${target.title || "(無題)"}」は、指定どおりすでに整っています。`
+            : `「${target.title || "(無題)"}」を整えました。内容を確認してから本文へ適用できます。`,
         assist: { unit: target, text: data.text },
       });
       return;
     }
     if (target && isGenerate) {
-      const instruction = message
-        .replace(target.title, "")
-        .replace(/第?[0-9一二三四五六七八九十]+(?:話|章|シーン|エピソード)(?:目)?/, "")
-        .replace(/(?:の)?(?:続きを|続き(?:を|の)?|場面(?:を|の)?)(?:書いて|書く|生成して|生成)/, "")
-        .trim() || "直前の本文から自然につながる続きを書いて";
+      const instruction =
+        message
+          .replace(target.title, "")
+          .replace(/第?[0-9一二三四五六七八九十]+(?:話|章|シーン|エピソード)(?:目)?/, "")
+          .replace(/(?:の)?(?:続きを|続き(?:を|の)?|場面(?:を|の)?)(?:書いて|書く|生成して|生成)/, "")
+          .trim() || "直前の本文から自然につながる続きを書いて";
       const data = (await callAiEndpoint("/api/ai/generate", {
         unitId: target.id,
         instruction,
@@ -318,29 +674,31 @@ export function WorkChat({
       return;
     }
 
+    // 特定のユニット指定がない一般的な会話や相談は、会話履歴を添えてチャット API へ送る
+    const historyPayload = buildHistoryPayload(currentHistory.slice(0, -1));
     const data = (await callAiEndpoint("/api/ai/chat", {
       workId: work.id,
       message,
+      history: historyPayload,
       providerId: providerId || undefined,
     })) as { text?: string; error?: string };
     if (!data.text) throw new Error(data.error ?? "AIから回答を取得できませんでした");
     addAssistant({ text: data.text });
   };
 
-  const submit = async (event?: FormEvent): Promise<void> => {
-    event?.preventDefault();
-    const message = draft.trim();
-    if (!message || loading) return;
+  const handleSend = async (message: string): Promise<void> => {
+    if (loading) return;
     if (aiMode === "byok" && providers.length === 0) {
       setError("BYOK のAIプロバイダーが未設定です。AI設定で追加してください。");
       return;
     }
-    setMessages((current) => [...current, { id: messageId(), role: "user", text: message }]);
-    setDraft("");
+    const userMsg: ChatMessage = { id: messageId(), role: "user", text: message };
+    const nextHistory = [...messages, userMsg];
+    setMessages(nextHistory);
     setError(null);
     setLoading(true);
     try {
-      await runAction(message);
+      await runAction(message, nextHistory);
     } catch (reason) {
       setError((reason as Error).message);
       addAssistant({ text: "処理を完了できませんでした。AI設定や入力内容を確認して、もう一度送ってください。" });
@@ -349,34 +707,37 @@ export function WorkChat({
     }
   };
 
-  const applySettingPlan = async (message: ChatMessage): Promise<void> => {
-    const settingPlan = message.settingPlan;
-    if (!settingPlan || settingPlan.applied) return;
-    setApplyingId(message.id);
-    setError(null);
-    try {
-      const response = await fetch("/api/ai/distribute/apply", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ workId: work.id, documentId: settingPlan.documentId, plan: settingPlan.plan }),
-      });
-      const data = (await response.json()) as { counts?: DistributionCounts; error?: string };
-      if (!response.ok || !data.counts) throw new Error(data.error ?? "設定を保存できませんでした");
-      setMessages((current) =>
-        current.map((item) =>
-          item.id === message.id && item.settingPlan
-            ? { ...item, settingPlan: { ...item.settingPlan, applied: data.counts } }
-            : item,
-        ),
-      );
-    } catch (reason) {
-      setError((reason as Error).message);
-    } finally {
-      setApplyingId(null);
-    }
-  };
+  const applySettingPlan = useCallback(
+    async (message: ChatMessage): Promise<void> => {
+      const settingPlan = message.settingPlan;
+      if (!settingPlan || settingPlan.applied) return;
+      setApplyingId(message.id);
+      setError(null);
+      try {
+        const response = await fetch("/api/ai/distribute/apply", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ workId: work.id, documentId: settingPlan.documentId, plan: settingPlan.plan }),
+        });
+        const data = (await response.json()) as { counts?: DistributionCounts; error?: string };
+        if (!response.ok || !data.counts) throw new Error(data.error ?? "設定を保存できませんでした");
+        setMessages((current) =>
+          current.map((item) =>
+            item.id === message.id && item.settingPlan
+              ? { ...item, settingPlan: { ...item.settingPlan, applied: data.counts } }
+              : item,
+          ),
+        );
+      } catch (reason) {
+        setError((reason as Error).message);
+      } finally {
+        setApplyingId(null);
+      }
+    },
+    [work.id],
+  );
 
-  const applyAssist = async (message: ChatMessage): Promise<void> => {
+  const applyAssist = useCallback(async (message: ChatMessage): Promise<void> => {
     const assist = message.assist;
     if (!assist || assist.applied) return;
     setApplyingAssistId(message.id);
@@ -399,14 +760,7 @@ export function WorkChat({
     } finally {
       setApplyingAssistId(null);
     }
-  };
-
-  const onComposerKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
-    if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault();
-      void submit();
-    }
-  };
+  }, []);
 
   return (
     <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col pb-4">
@@ -416,186 +770,67 @@ export function WorkChat({
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-neutral-400">
           校正、続きを書く、設定メモの整理、登録済み設定の相談まで。やりたいことを普通の言葉で送ってください。
         </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {templates.map((template) => (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-2">
+            {templates.map((template) => (
+              <button
+                key={template.label}
+                type="button"
+                onClick={() => composerRef.current?.setDraft(template.text)}
+                className="border border-neutral-700 bg-neutral-950 px-3 py-1.5 text-xs text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300"
+              >
+                {template.label}
+              </button>
+            ))}
+          </div>
+          {messages.length > 1 && (
             <button
-              key={template.label}
               type="button"
-              onClick={() => setDraft(template.text)}
-              className="border border-neutral-700 bg-neutral-950 px-3 py-1.5 text-xs text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300"
+              onClick={handleClearHistory}
+              className="text-xs text-neutral-500 transition-colors hover:text-neutral-300 hover:underline"
+              title="これまでの会話履歴を消去して新しく始めます"
             >
-              {template.label}
+              会話をリセット
             </button>
-          ))}
+          )}
         </div>
       </div>
 
       <div className="min-h-[24rem] border border-neutral-800 bg-neutral-950/60 px-4 py-5 sm:px-7">
         <div className="space-y-5">
           {messages.map((message) => (
-            <article
+            <ChatMessageItem
               key={message.id}
-              className={message.role === "user" ? "ml-auto max-w-[88%]" : "max-w-[94%]"}
-            >
-              <p className={`mb-1 text-[10px] font-semibold ${message.role === "user" ? "text-right text-neutral-500" : "text-emerald-400"}`}>
-                {message.role === "user" ? "あなた" : "AIアシスタント"}
-              </p>
-              <div
-                className={`whitespace-pre-wrap border px-4 py-3 text-sm leading-7 ${
-                  message.role === "user"
-                    ? "border-emerald-800 bg-emerald-950/40 text-neutral-100"
-                    : "border-neutral-800 bg-neutral-900/70 text-neutral-200"
-                }`}
-              >
-                {message.text}
-              </div>
-
-              {message.findings && (
-                <div className="border-x border-b border-neutral-800 bg-neutral-950 px-4 py-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold">確認候補</span>
-                    <Link
-                      href={`/works/${work.id}?unit=${message.findings.unit.id}`}
-                      className="ml-auto text-[11px] text-emerald-400 hover:underline"
-                    >
-                      本文を開く →
-                    </Link>
-                  </div>
-                  {message.findings.items.length > 0 ? (
-                    <ul className="mt-2 space-y-2">
-                      {message.findings.items.slice(0, 8).map((finding) => (
-                        <li key={finding.id} className="border-l-2 border-emerald-700 pl-3 text-xs">
-                          <p className="text-neutral-200">
-                            <span className="text-emerald-400">{finding.kind}</span>　{finding.quoteText}
-                            {finding.suggestion ? <span className="text-neutral-500"> → {finding.suggestion}</span> : null}
-                          </p>
-                          <p className="mt-0.5 text-neutral-500">{finding.reason}</p>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </div>
-              )}
-
-              {message.generated && (
-                <div className="border-x border-b border-neutral-800 bg-neutral-950 px-4 py-3">
-                  <p className="whitespace-pre-wrap text-sm leading-7 text-neutral-200">{message.generated.text}</p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void navigator.clipboard.writeText(message.generated!.text)}
-                      className="border border-neutral-700 px-3 py-1.5 text-xs text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300"
-                    >
-                      コピー
-                    </button>
-                    <Link
-                      href={`/works/${work.id}?unit=${message.generated.unit.id}`}
-                      className="border border-emerald-800 px-3 py-1.5 text-xs text-emerald-300 transition-colors hover:bg-emerald-950/50"
-                    >
-                      本文を開く
-                    </Link>
-                  </div>
-                </div>
-              )}
-
-              {message.assist && (
-                <div className="border-x border-b border-neutral-800 bg-neutral-950 px-4 py-3">
-                  <p className="whitespace-pre-wrap text-sm leading-7 text-neutral-200">{message.assist.text}</p>
-                  {message.assist.applied ? (
-                    <p className="mt-3 text-xs text-emerald-300">本文へ適用しました。</p>
-                  ) : (
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => void applyAssist(message)}
-                        disabled={applyingAssistId === message.id}
-                        className="bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
-                      >
-                        {applyingAssistId === message.id ? "本文へ適用中…" : "この内容を本文へ適用"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void navigator.clipboard.writeText(message.assist!.text)}
-                        className="border border-neutral-700 px-3 py-1.5 text-xs text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300"
-                      >
-                        コピー
-                      </button>
-                      <Link href={`/works/${work.id}?unit=${message.assist.unit.id}`} className="text-xs text-emerald-400 hover:underline">
-                        本文を開く →
-                      </Link>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {message.settingPlan && (
-                <div className="border-x border-b border-neutral-800 bg-neutral-950 px-4 py-3">
-                  <div className="grid gap-2 text-xs sm:grid-cols-4">
-                    <p className="border border-neutral-800 bg-neutral-900 px-2.5 py-2">人物 <b className="text-emerald-300">{message.settingPlan.plan.characters.length}</b></p>
-                    <p className="border border-neutral-800 bg-neutral-900 px-2.5 py-2">世界観 <b className="text-emerald-300">{message.settingPlan.plan.worldTerms.length}</b></p>
-                    <p className="border border-neutral-800 bg-neutral-900 px-2.5 py-2">年表 <b className="text-emerald-300">{message.settingPlan.plan.timeline.length}</b></p>
-                    <p className="border border-neutral-800 bg-neutral-900 px-2.5 py-2">表現 <b className="text-emerald-300">{message.settingPlan.plan.expressions.length}</b></p>
-                  </div>
-                  {planCount(message.settingPlan.plan) > 0 && (
-                    <div className="mt-3 grid gap-3 text-xs sm:grid-cols-2">
-                      {message.settingPlan.plan.characters.length > 0 && <p><span className="text-neutral-500">人物:</span> {message.settingPlan.plan.characters.map((item) => item.name).join("、")}</p>}
-                      {message.settingPlan.plan.worldTerms.length > 0 && <p><span className="text-neutral-500">世界観:</span> {message.settingPlan.plan.worldTerms.map((item) => item.term).join("、")}</p>}
-                      {message.settingPlan.plan.timeline.length > 0 && <p><span className="text-neutral-500">年表:</span> {message.settingPlan.plan.timeline.map((item) => item.title).join("、")}</p>}
-                    </div>
-                  )}
-                  {message.settingPlan.applied ? (
-                    <div className="mt-3 border border-emerald-900 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-200">
-                      保存しました。人物 {message.settingPlan.applied.characters}件、世界観 {message.settingPlan.applied.worldTerms}件、年表 {message.settingPlan.applied.timeline}件、表現 {message.settingPlan.applied.expressions}件を追加しました。
-                    </div>
-                  ) : planCount(message.settingPlan.plan) > 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => void applySettingPlan(message)}
-                      disabled={applyingId === message.id}
-                      className="mt-3 bg-emerald-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
-                    >
-                      {applyingId === message.id ? "設定に保存中…" : "この候補を設定に保存"}
-                    </button>
-                  ) : null}
-                  <Link href={`/works/${work.id}/settings`} className="ml-3 text-xs text-emerald-400 hover:underline">
-                    設定資料を見る →
-                  </Link>
-                </div>
-              )}
-            </article>
+              message={message}
+              workId={work.id}
+              applyingId={applyingId}
+              applyingAssistId={applyingAssistId}
+              onApplySettingPlan={applySettingPlan}
+              onApplyAssist={applyAssist}
+            />
           ))}
           {loading && (
             <div className="max-w-[94%]">
               <p className="mb-1 text-[10px] font-semibold text-emerald-400">AIアシスタント</p>
-              <div className="border border-neutral-800 bg-neutral-900/70 px-4 py-3 text-sm text-neutral-500">考えています…</div>
+              <div className="border border-neutral-800 bg-neutral-900/70 px-4 py-3 text-sm text-neutral-500">
+                考えています…
+              </div>
             </div>
           )}
           <div ref={endRef} />
         </div>
       </div>
 
-      {error && <p className="border-x border-b border-red-900/50 bg-red-950/30 px-4 py-2 text-xs text-red-300">{error}</p>}
-      <form onSubmit={(event) => void submit(event)} className="border-x border-b border-neutral-800 bg-neutral-900/40 p-3">
-        <textarea
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={onComposerKeyDown}
-          rows={3}
-          disabled={loading}
-          placeholder={getChatPlaceholder(targetTitle)}
-          className="w-full resize-none border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-sm leading-6 text-neutral-100 outline-none placeholder:text-neutral-600 focus:border-emerald-600 disabled:opacity-60"
-        />
-        <div className="mt-2 flex items-center gap-3">
-          <p className="text-[11px] text-neutral-500">Enterで送信 ・ Shift + Enterで改行</p>
-          <button
-            type="submit"
-            disabled={loading || draft.trim() === ""}
-            className="ml-auto bg-emerald-600 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
-          >
-            {loading ? "処理中…" : "送信"}
-          </button>
-        </div>
-      </form>
+      {error && (
+        <p className="border-x border-b border-red-900/50 bg-red-950/30 px-4 py-2 text-xs text-red-300">{error}</p>
+      )}
+
+      <ChatComposer
+        ref={composerRef}
+        loading={loading}
+        placeholder={getChatPlaceholder(targetTitle)}
+        onSend={(text) => void handleSend(text)}
+      />
     </section>
   );
 }
