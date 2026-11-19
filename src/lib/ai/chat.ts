@@ -3,13 +3,25 @@ import { listSettingDocumentsForWork } from "@/lib/settings/store";
 import { getWork, listUnitsForWork } from "@/lib/works/store";
 import { listTermsForWork, listTimelineForWork } from "@/lib/world/store";
 import { getEffectivePlan } from "@/lib/billing/store";
-import { ClientCallRequiredError, callTextProvider, isLocalProvider, isSarashina } from "./client";
+import {
+  ClientCallRequiredError,
+  callTextProvider,
+  isLocalProvider,
+  isSarashina,
+  sanitizeConversationMessages,
+} from "./client";
 import { recordAiUsage } from "./quota";
 import { resolveTextProvider } from "./system-provider";
+
+export interface WorkChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
 
 export interface WorkChatInput {
   workId: string;
   message: string;
+  history?: WorkChatMessage[];
   providerId?: string;
   clientText?: string;
 }
@@ -22,12 +34,13 @@ export interface WorkChatResult {
 
 const CHAT_SYSTEM = `あなたは日本語小説の執筆を支える、簡潔で実務的なAIアシスタントです。
 
-ユーザーは作品の本文、人物、世界観、年表、設定資料を管理しています。渡された作品コンテキストだけを根拠に、設定の整理、執筆方針、内容の確認を日本語で手伝ってください。
+ユーザーは作品の本文、人物、世界観、年表、設定資料を管理しています。渡された作品コンテキストと会話履歴の流れを根拠に、設定の整理、執筆方針、内容の確認、アイデア出しを日本語で手伝ってください。
 
+- これまでの会話の文脈（提案した内容や検討中のアイデア）を踏まえて自然に応答する
 - 回答は見出しや箇条書きを必要なときだけ使い、すぐ次にできることが分かる形にする
 - コンテキストに無い事実を作品の設定として断定しない。不明なら確認する
 - 本文・人物・世界観の保存や書き換えは、この会話では実行できない。実行が必要なときは、ユーザーに「校正して」「設定にまとめて」など明示的な指示を促す
-- 小説本文の執筆を頼まれたら、前置きより本文案を優先する
+- 小説本文の執筆や場面の続きを頼まれたら、前置きより本文案を優先する
 - 口調は親しみやすく、簡潔にする`;
 
 function clip(text: string, max: number): string {
@@ -111,7 +124,19 @@ export async function runWorkChat(userId: string, input: WorkChatInput): Promise
   const provider = await resolveTextProvider(userId, plan, input.providerId);
   if (!provider) throw new Error("AI が利用できません。AI設定を確認してください。");
 
-  const user = `${context}\n\n# ユーザーのメッセージ\n${message}`;
+  const system = `${CHAT_SYSTEM}\n\n# 作品コンテキスト\n${context}`;
+
+  const validHistory = (input.history ?? []).filter((h) => h.content.trim().length > 0);
+  const conversation = sanitizeConversationMessages([
+    ...validHistory,
+    { role: "user", content: message },
+  ]);
+
+  const historySection = validHistory.length > 0
+    ? `# これまでの会話\n${validHistory.map((h) => `${h.role === "user" ? "ユーザー" : "アシスタント"}: ${h.content}`).join("\n\n")}\n\n`
+    : "";
+  const user = `${context}\n\n${historySection}# ユーザーのメッセージ\n${message}`;
+
   let text: string;
   if (input.clientText) {
     text = input.clientText;
@@ -123,15 +148,17 @@ export async function runWorkChat(userId: string, input: WorkChatInput): Promise
         apiKey: provider.apiKey,
         protocol: provider.protocol,
       },
-      system: CHAT_SYSTEM,
+      system,
       user,
+      messages: conversation,
       maxTokens: 4000,
     });
   } else {
     const result = await callTextProvider({
       provider,
-      system: CHAT_SYSTEM,
+      system,
       user,
+      messages: conversation,
       maxTokens: 4000,
       reasoningEffort: "low",
     });

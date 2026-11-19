@@ -5,6 +5,7 @@ export interface TextCallRequest {
   provider: ProviderWithKey;
   system: string;
   user: string;
+  messages?: Array<{ role: "user" | "assistant"; content: string }>;
   maxTokens?: number;
   /**
    * 推論モデルの思考量。校正・分類のような用途では "low" にして
@@ -33,6 +34,7 @@ export class ClientCallRequiredError extends Error {
     provider: { baseUrl: string; model: string; apiKey: string; protocol: string };
     system: string;
     user: string;
+    messages?: Array<{ role: "user" | "assistant"; content: string }>;
     maxTokens: number;
   };
   constructor(data: ClientCallRequiredError["data"]) {
@@ -40,6 +42,32 @@ export class ClientCallRequiredError extends Error {
     this.name = "ClientCallRequiredError";
     this.data = data;
   }
+}
+
+/**
+ * 会話履歴を LLM プロバイダーへ渡せる形に整える。
+ * - 先頭が assistant の場合は除外 (Anthropic など多くの API が user 開始を要求)
+ * - 同一ロールが連続する場合は結合
+ * - 空メッセージは除外
+ */
+export function sanitizeConversationMessages(
+  messages: Array<{ role: "user" | "assistant"; content: string }>,
+): Array<{ role: "user" | "assistant"; content: string }> {
+  const result: Array<{ role: "user" | "assistant"; content: string }> = [];
+  for (const msg of messages) {
+    const trimmed = msg.content.trim();
+    if (!trimmed) continue;
+    if (result.length === 0 && msg.role !== "user") {
+      continue;
+    }
+    const prev = result[result.length - 1];
+    if (prev && prev.role === msg.role) {
+      prev.content = `${prev.content}\n\n${trimmed}`;
+    } else {
+      result.push({ role: msg.role, content: trimmed });
+    }
+  }
+  return result;
 }
 export interface TextCallResult {
   usage?: {
@@ -123,6 +151,10 @@ export async function callTextProvider(
     let usage: TextCallResult["usage"];
 
     if (req.provider.protocol === "anthropic_messages") {
+      const messages =
+        req.messages && req.messages.length > 0
+          ? sanitizeConversationMessages(req.messages)
+          : [{ role: "user" as const, content: req.user }];
       res = await fetch(`${base}/messages`, {
         method: "POST",
         headers: {
@@ -133,7 +165,7 @@ export async function callTextProvider(
           model: req.provider.model,
           max_tokens: req.maxTokens ?? 4000,
           system: req.system,
-          messages: [{ role: "user", content: req.user }],
+          messages,
         }),
         signal: controller.signal,
       });
@@ -154,12 +186,19 @@ export async function callTextProvider(
         };
       }
     } else if (req.provider.protocol === "openai_responses") {
+      const promptInput =
+        req.messages && req.messages.length > 0
+          ? `${req.system}\n\n` +
+            req.messages
+              .map((m) => `${m.role === "user" ? "# ユーザー" : "# アシスタント"}\n${m.content}`)
+              .join("\n\n")
+          : `${req.system}\n\n${req.user}`;
       res = await fetch(`${base}/responses`, {
         method: "POST",
         headers: providerHeaders(base, req.provider.apiKey),
         body: JSON.stringify({
           model: req.provider.model,
-          input: `${req.system}\n\n${req.user}`,
+          input: promptInput,
           max_output_tokens: req.maxTokens ?? 4000,
         }),
         signal: controller.signal,
@@ -200,11 +239,15 @@ export async function callTextProvider(
       // 空応答 + finish_reason=length なら上限を増やして 1 回だけ再試行する
       let attemptTokens = req.maxTokens ?? 4000;
       for (let attempt = 0; attempt < 2; attempt++) {
+        const conversation =
+          req.messages && req.messages.length > 0
+            ? req.messages
+            : [{ role: "user" as const, content: req.user }];
         const body: Record<string, unknown> = {
           model: req.provider.model,
           messages: [
             { role: "system", content: req.system },
-            { role: "user", content: req.user },
+            ...conversation,
           ],
           temperature: 0.2,
           // 一部のゲートウェイは既定でストリーミングになるため明示する

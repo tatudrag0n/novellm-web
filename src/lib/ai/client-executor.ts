@@ -30,9 +30,18 @@ export async function testSarashinaClient(
 }
 export async function callSarashinaClient(
   provider: { baseUrl: string; model: string; apiKey: string },
-  request: { system: string; user: string; maxTokens: number },
+  request: {
+    system: string;
+    user: string;
+    messages?: Array<{ role: "user" | "assistant"; content: string }>;
+    maxTokens: number;
+  },
 ): Promise<string> {
   const base = provider.baseUrl.replace(/\/+$/, "");
+  const conversation =
+    request.messages && request.messages.length > 0
+      ? request.messages
+      : [{ role: "user" as const, content: request.user }];
   const res = await fetch(`${base}/chat/completions`, {
     method: "POST",
     headers: {
@@ -43,7 +52,7 @@ export async function callSarashinaClient(
       model: provider.model,
       messages: [
         { role: "system", content: request.system },
-        { role: "user", content: request.user },
+        ...conversation,
       ],
       max_tokens: request.maxTokens,
       temperature: 0.2,
@@ -61,7 +70,12 @@ export async function callSarashinaClient(
 interface AiEndpointResponse {
   clientCall?: boolean;
   provider?: { baseUrl: string; model: string; apiKey: string };
-  request?: { system: string; user: string; maxTokens: number };
+  request?: {
+    system: string;
+    user: string;
+    messages?: Array<{ role: "user" | "assistant"; content: string }>;
+    maxTokens: number;
+  };
   error?: string;
 }
 
