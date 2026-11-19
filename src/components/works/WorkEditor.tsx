@@ -82,17 +82,21 @@ export function WorkEditor({
   work,
   initialUnits,
   initialDoc,
+  initialUnitId,
   plan,
   initialDistributeDocId,
 }: {
   work: WorkRow;
   initialUnits: UnitRow[];
   initialDoc: DocState | null;
+  /** URL から指定された最初に開く話。無効なら先頭の話を使う */
+  initialUnitId?: string | null;
   plan: PlanId;
   /** 設定集から「本文として振り分け」で来たときの資料 ID。振り分けパネルを自動で開く */
   initialDistributeDocId?: string | null;
 }) {
-  const firstUnitId = initialUnits[0]?.id ?? null;
+  const firstUnitId =
+    initialUnits.find((unit) => unit.id === initialUnitId)?.id ?? initialUnits[0]?.id ?? null;
   const [units, setUnits] = useState<UnitRow[]>(initialUnits);
   const [activeId, setActiveId] = useState<string | null>(firstUnitId);
   const [docJson, setDocJson] = useState<string | null>(initialDoc?.docJson ?? null);
@@ -722,34 +726,16 @@ export function WorkEditor({
             ← 作品一覧
           </Link>
           <Link
+            href={`/works/${work.id}/chat`}
+            className="ml-auto bg-emerald-950/50 px-2 py-1 text-[11px] font-medium text-emerald-300 transition-colors hover:bg-emerald-950"
+          >
+            AIチャット
+          </Link>
+          <Link
             href={`/works/${work.id}/characters`}
-            className="ml-auto text-[11px] text-emerald-400 transition-colors hover:text-emerald-300"
+            className="text-[11px] text-neutral-400 transition-colors hover:text-emerald-300"
           >
-            人物設定
-          </Link>
-          <Link
-            href={`/works/${work.id}/world`}
-            className="text-[11px] text-emerald-400 transition-colors hover:text-emerald-300"
-          >
-            世界観
-          </Link>
-          <Link
-            href={`/works/${work.id}/expressions`}
-            className="text-[11px] text-emerald-400 transition-colors hover:text-emerald-300"
-          >
-            表現集
-          </Link>
-          <Link
-            href={`/works/${work.id}/settings`}
-            className="text-[11px] text-emerald-400 transition-colors hover:text-emerald-300"
-          >
-            設定集
-          </Link>
-          <Link
-            href={`/works/${work.id}/ruby`}
-            className="text-[11px] text-emerald-400 transition-colors hover:text-emerald-300"
-          >
-            ルビ・圏点
+            設定・素材を管理 →
           </Link>
         </div>
         <h1 className="mt-1 truncate text-sm font-semibold">{work.title}</h1>
@@ -870,17 +856,24 @@ export function WorkEditor({
         >
           振り分け
         </button>
+        <Link
+          href={`/works/${work.id}/chat`}
+          className="bg-emerald-700 px-2.5 py-1 text-[10px] text-white transition-colors hover:bg-emerald-600"
+        >
+          AIチャット
+        </Link>
         <button
           type="button"
           onClick={() => setAiOpen((v) => !v)}
           disabled={!activeId}
           className={`px-2.5 py-1 text-[10px] transition-colors disabled:text-neutral-500 ${
             aiOpen
-              ? "bg-emerald-700 text-white hover:bg-emerald-600"
+              ? "bg-neutral-700 text-white hover:bg-neutral-600"
               : "bg-neutral-800 text-neutral-300 hover:bg-neutral-700"
           }`}
+          title="本文を見ながら使う従来のクイック操作"
         >
-          AI
+          クイックAI
         </button>
         <button
           type="button"
