@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import type { Editor, JSONContent } from "@tiptap/react";
 import { findInDoc, replaceInDoc } from "@/lib/editor/search";
 import { applyLocalFormat, detectLocalFormat } from "@/lib/text/format";
@@ -40,7 +40,7 @@ const KIND_CLASSES: Record<string, string> = {
   関係: "bg-rose-950 text-rose-300 border-rose-800",
 };
 
-export function AiPanel({
+export const AiPanel = memo(function AiPanel({
   editor,
   unitId,
   onClose,
@@ -745,4 +745,4 @@ setGenResult(data.text);
       )}
     </aside>
   );
-}
+});

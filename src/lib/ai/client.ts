@@ -1,5 +1,6 @@
 import { providerHeaders } from "@/lib/byok/headers";
 import type { ProviderWithKey } from "@/lib/byok/types";
+import { messageContentToString } from "./content";
 
 export interface TextCallRequest {
   provider: ProviderWithKey;
@@ -226,7 +227,12 @@ export async function callTextProvider(
       type ChatResponse = {
         choices?: Array<{
           finish_reason?: string | null;
-          message?: { content?: string | null; reasoning_content?: string | null };
+          message?: {
+            // 文字列が一般的だが、配列 ([{type:"text",text:...}]) で返す
+            // ゲートウェイやローカル LLM もあるため unknown で受けて正規化する
+            content?: unknown;
+            reasoning_content?: string | null;
+          };
         }>;
         usage?: {
           prompt_tokens?: number;
@@ -307,7 +313,7 @@ export async function callTextProvider(
           throw new Error(`HTTP ${res.status}: ${data?.error?.message ?? rawBody.slice(0, 300)}`);
         }
         const choice = data?.choices?.[0];
-        text = choice?.message?.content ?? "";
+        text = messageContentToString(choice?.message?.content);
         if (data?.usage) {
           usage = {
             inputTokens: data.usage.prompt_tokens ?? 0,

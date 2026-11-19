@@ -1,5 +1,7 @@
 "use client";
 
+import { messageContentToString } from "./content";
+
 export async function testSarashinaClient(
   baseUrl: string,
   model: string,
@@ -61,8 +63,9 @@ export async function callSarashinaClient(
   });
   const text = await res.text();
   if (!res.ok) throw new Error(`Sarashina HTTP ${res.status}: ${text.slice(0, 300)}`);
-  const data = JSON.parse(text) as { choices?: Array<{ message?: { content?: string } }> };
-  const content = data.choices?.[0]?.message?.content ?? "";
+  const data = JSON.parse(text) as { choices?: Array<{ message?: { content?: unknown } }> };
+  // content は配列形式で返ることがあるため必ず文字列へ正規化する
+  const content = messageContentToString(data.choices?.[0]?.message?.content);
   if (!content.trim()) throw new Error("Sarashina からの応答が空でした");
   return content;
 }

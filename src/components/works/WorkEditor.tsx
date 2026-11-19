@@ -119,6 +119,8 @@ export function WorkEditor({
     }
   }, [work.id]);
   const [aiOpen, setAiOpen] = useState(false);
+  // memo 化した AiPanel を親の再レンダリングから守るため、参照を安定させる
+  const closeAiPanel = useCallback(() => setAiOpen(false), []);
 
   // ---- 画面ブロックの配置(端末ごとに localStorage へ保存) ----
   const [layout, setLayout] = useState<EditorLayout>(DEFAULT_EDITOR_LAYOUT);
@@ -218,15 +220,20 @@ export function WorkEditor({
   const onUpdate = useCallback(
     (editor: Editor): void => {
       editorRef.current = editor;
-      dirtyRef.current = true;
-      setSaveStatus("dirty");
-      // 文字数は 400ms に 1 回だけ数える(1 文字ごとの再描画を避ける)
+      // 既に dirty なら setSaveStatus を呼ばない
+      // (キーストロークごとの React 状態更新・再レンダリングを抑える)
+      if (!dirtyRef.current) {
+        dirtyRef.current = true;
+        setSaveStatus("dirty");
+      }
+      // 文字数は入力をある程度やめたタイミングで 1 回だけ数える
+      // (長編では本文全体の走査が重いため、頻度を抑える)
       if (!charTimerRef.current) {
         charTimerRef.current = setTimeout(() => {
           charTimerRef.current = null;
           const current = editorRef.current;
           if (current) setCharCount(countChars(current.getText()));
-        }, 400);
+        }, 800);
       }
       if (timerRef.current) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => {
@@ -954,7 +961,7 @@ export function WorkEditor({
 
   const aiBlock =
     aiOpen && activeId ? (
-      <AiPanel editor={editor} unitId={activeId} onClose={() => setAiOpen(false)} />
+      <AiPanel editor={editor} unitId={activeId} onClose={closeAiPanel} />
     ) : layoutEditMode ? (
       <div className="flex h-full min-h-0 items-center justify-center border border-dashed border-neutral-700 p-2 text-center text-[11px] text-neutral-500">
         AIパネル(ツールバーの AI ボタンで開きます)
