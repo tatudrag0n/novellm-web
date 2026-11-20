@@ -23,7 +23,9 @@ const Schema = z.object({
 
 /**
  * 作品コンテキストを渡して会話するための API。
- * 実際に本文や設定を変更する操作は、画面側で既存の専用 API へ振り分ける。
+ * 校正・生成・一括整理は画面側で既存の専用 API へ振り分ける。
+ * 人物・世界観・年表・設定資料の保存/更新は、AI が返した操作ブロックを
+ * runWorkChat が検証してサーバー側で反映する。
  */
 export async function POST(request: Request) {
   const auth = await getUserIdOr401();

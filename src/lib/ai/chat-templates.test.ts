@@ -26,7 +26,11 @@ describe("getChatTemplates", () => {
     ]);
 
     expect(result.targetTitle).toBeNull();
-    expect(result.templates.map((template) => template.label)).toEqual(["設定を確認", "設定メモを整理"]);
+    expect(result.templates.map((template) => template.label)).toEqual([
+      "設定を確認",
+      "設定に保存",
+      "設定メモを整理",
+    ]);
     expect(result.templates.every((template) => !/校正|照合|空行|続きを書/.test(template.text))).toBe(true);
     expect(getChatPlaceholder(result.targetTitle)).toContain("対象の話のタイトル");
   });

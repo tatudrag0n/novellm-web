@@ -30,6 +30,7 @@ export function getChatTemplates(units: readonly Pick<UnitRow, "kind" | "title" 
     templates: [
       ...unitTemplates,
       { label: "設定を確認", text: "現在の設定をまとめて" },
+      { label: "設定に保存", text: "次の内容を設定に保存して:\n" },
       { label: "設定メモを整理", text: "次のメモを設定にまとめて:\n" },
     ],
   };

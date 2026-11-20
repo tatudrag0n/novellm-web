@@ -1,3 +1,4 @@
+import type { ChatActionResult } from "@/lib/ai/chat-actions";
 import type { DistributionCounts, DistributionPlan } from "@/lib/ai/distribute";
 import type { AiFindingRow } from "@/lib/ai/store";
 import type { UnitRow } from "@/lib/works/types";
@@ -12,6 +13,8 @@ export type ChatMessage = {
   generated?: { unit: UnitRow; text: string };
   settingPlan?: { documentId: string; title: string; plan: DistributionPlan; applied?: DistributionCounts };
   assist?: { unit: UnitRow; text: string; applied?: boolean };
+  /** AI が実際に保存・更新した設定（人物・用語・年表・設定資料）の結果 */
+  settingsApplied?: ChatActionResult[];
 };
 
 export const CHAT_STORAGE_PREFIX = "novellm:chat:";
@@ -83,6 +86,12 @@ export function formatMessageForHistory(message: ChatMessage): string {
   }
   if (message.assist?.text) {
     content += `\n\n【整文案】\n${message.assist.text.slice(0, 500)}`;
+  }
+  if (message.settingsApplied && message.settingsApplied.length > 0) {
+    const lines = message.settingsApplied
+      .map((result) => `・${result.label}${result.ok ? "" : "（失敗）"}`)
+      .join("\n");
+    content += `\n\n【設定への反映】\n${lines}`;
   }
   if (message.settingPlan) {
     const { characters, worldTerms, timeline, expressions } = message.settingPlan.plan;

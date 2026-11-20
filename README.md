@@ -28,6 +28,7 @@ Novellm を Web サービスとして公開するプロジェクト。
 - 音声入力(Light プラン以上)
 - 表紙・キャラクター画像の AI 生成(Heavy プラン以上)
 - AIチャット(「第六話を校正して」などの自然な指示で校正・設定照合・本文生成・設定メモ整理)
+- AIチャットからの設定保存・書き換え(人物・世界観・年表・設定資料を会話で更新)
 - 作品内タブ(本文 / AIチャット / 設定・素材メニュー)とスケルトン表示
 - BYOK プロバイダー設定(OpenCode Go / Sarashina / OpenAI / Anthropic / OpenRouter / LM Studio / Ollama)
 - API キーの暗号化保存(AES-256-GCM)
