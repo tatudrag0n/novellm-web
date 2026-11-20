@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import React, {
   KeyboardEvent,
   forwardRef,
@@ -21,6 +22,7 @@ import {
   type ChatMessage,
 } from "@/lib/ai/chat-history";
 import { readStoredProviderId } from "@/lib/ai/provider-preference";
+import type { ChatActionResult } from "@/lib/ai/chat-actions";
 import type { DistributionCounts, DistributionPlan } from "@/lib/ai/distribute";
 import type { AiFindingRow } from "@/lib/ai/store";
 import type { ProviderRecord } from "@/lib/byok/types";
@@ -37,7 +39,7 @@ function welcomeMessage(workTitle: string): ChatMessage {
   return {
     id: "welcome",
     role: "assistant",
-    text: `「${workTitle}」について、何を進めますか？ 校正、続きを書く、設定メモの整理、登録済み設定の確認を、この画面でまとめてできます。`,
+    text: `「${workTitle}」について、何を進めますか？ 校正、続きを書く、設定の保存や更新、設定メモの整理まで、この画面でまとめてできます。`,
   };
 }
 
@@ -290,6 +292,32 @@ const ChatMessageItem = React.memo(function ChatMessageItem({
         {message.text}
       </div>
 
+      {message.settingsApplied && message.settingsApplied.length > 0 && (
+        <div className="border-x border-b border-neutral-800 bg-neutral-950 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold">
+              {message.settingsApplied.some((result) => result.ok) ? "設定に反映しました" : "設定を更新できませんでした"}
+            </span>
+            <Link href={`/works/${workId}/settings`} className="ml-auto text-[11px] text-emerald-400 hover:underline">
+              設定を開く →
+            </Link>
+          </div>
+          <ul className="mt-2 space-y-1.5">
+            {message.settingsApplied.map((result, index) => (
+              <li key={`${message.id}-${index}`} className="flex gap-2 text-xs">
+                <span className={result.ok ? "text-emerald-400" : "text-red-400"}>{result.ok ? "保存" : "失敗"}</span>
+                <span className="text-neutral-200">
+                  {result.label}
+                  {result.detail ? (
+                    <span className={result.ok ? "text-neutral-500" : "text-red-300"}>　{result.detail}</span>
+                  ) : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {message.findings && (
         <div className="border-x border-b border-neutral-800 bg-neutral-950 px-4 py-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -454,6 +482,7 @@ export function WorkChat({
   const [aiMode, setAiMode] = useState<"operator" | "byok">("operator");
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const [applyingAssistId, setApplyingAssistId] = useState<string | null>(null);
+  const router = useRouter();
   const composerRef = useRef<ChatComposerHandle | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
   const { templates, targetTitle } = useMemo(() => getChatTemplates(units), [units]);
@@ -596,8 +625,10 @@ export function WorkChat({
     const isProofread = /校正|誤字|表記(?:を|の)?(?:確認|チェック)|文章(?:を|の)?(?:確認|チェック)/.test(message);
     const isCurrentSettings =
       /(?:今|現在|登録済み).*(?:設定|人物|世界観)|(?:設定|人物|世界観).*(?:一覧|まとめ|確認)/.test(message);
+    // 「メモを整理」「資料に振り分け」のような一括整理だけを専用フローへ回す。
+    // 「設定に登録して」のような個別の保存依頼は、AIチャット側でそのまま実行する。
     const isSettingOrganization =
-      /設定|メモ|資料/.test(message) &&
+      /メモ|資料/.test(message) &&
       /まとめ|整理|振り分け|登録/.test(message) &&
       (!isCurrentSettings || /メモ|資料/.test(message));
     const isGenerate = /続きを|続き(?:を|の)?(?:書|生成)|場面(?:を|の)?(?:書|生成)|(?:書|生成)いて/.test(message);
@@ -698,9 +729,11 @@ export function WorkChat({
       message,
       history: historyPayload,
       providerId: providerId || undefined,
-    })) as { text?: string; error?: string };
+    })) as { text?: string; error?: string; actions?: ChatActionResult[] };
     if (!data.text) throw new Error(data.error ?? "AIから回答を取得できませんでした");
-    addAssistant({ text: data.text });
+    addAssistant({ text: data.text, settingsApplied: data.actions });
+    // 人物・用語・年表などが更新されたら、画面上の一覧と件数も読み直す
+    if (data.actions?.some((action) => action.ok)) router.refresh();
   };
 
   const handleSend = async (message: string): Promise<void> => {
@@ -785,7 +818,7 @@ export function WorkChat({
         <p className="text-[11px] font-semibold tracking-[0.16em] text-emerald-400">AI WORKSPACE</p>
         <h2 className="mt-1 text-xl font-bold tracking-tight">AIと一緒に、作品を進める</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-neutral-400">
-          校正、続きを書く、設定メモの整理、登録済み設定の相談まで。やりたいことを普通の言葉で送ってください。
+          校正、続きを書く、設定の保存・更新、設定メモの整理まで。やりたいことを普通の言葉で送ってください。
         </p>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-2">

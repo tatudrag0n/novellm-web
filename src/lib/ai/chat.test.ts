@@ -6,6 +6,10 @@ vi.mock("./client", async (importOriginal) => {
 });
 vi.mock("./system-provider", () => ({ resolveTextProvider: vi.fn() }));
 vi.mock("./quota", () => ({ recordAiUsage: vi.fn() }));
+vi.mock("./chat-actions", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./chat-actions")>();
+  return { ...actual, applyChatActions: vi.fn() };
+});
 vi.mock("@/lib/billing/store", () => ({ getEffectivePlan: vi.fn() }));
 vi.mock("@/lib/works/store", () => ({
   getWork: vi.fn(),
@@ -23,6 +27,7 @@ vi.mock("@/lib/settings/store", () => ({
 }));
 
 import { callTextProvider, ClientCallRequiredError } from "./client";
+import { applyChatActions } from "./chat-actions";
 import { recordAiUsage } from "./quota";
 import { resolveTextProvider } from "./system-provider";
 import { getEffectivePlan } from "@/lib/billing/store";
@@ -35,6 +40,7 @@ import { buildWorkChatContext, runWorkChat } from "./chat";
 const mockedCallText = vi.mocked(callTextProvider);
 const mockedResolveProvider = vi.mocked(resolveTextProvider);
 const mockedRecordUsage = vi.mocked(recordAiUsage);
+const mockedApplyActions = vi.mocked(applyChatActions);
 const mockedPlan = vi.mocked(getEffectivePlan);
 const mockedGetWork = vi.mocked(getWork);
 const mockedListUnits = vi.mocked(listUnitsForWork);
@@ -158,6 +164,59 @@ describe("chat", () => {
       textTokens: 70,
       costUsd: 0.001,
     });
+  });
+
+  it("AI が返した設定操作を保存し、本文からは操作ブロックを取り除く", async () => {
+    mockedCallText.mockResolvedValue({
+      text: [
+        "太郎の年齢を18歳に更新しました。",
+        "",
+        "```novellm",
+        '{"actions":[{"type":"character.update","name":"太郎","fields":{"age":"18歳"}}]}',
+        "```",
+      ].join("\n"),
+      usage: { inputTokens: 50, outputTokens: 20 },
+    });
+    mockedApplyActions.mockResolvedValue([
+      { type: "character.update", label: "人物「太郎」を更新", ok: true, detail: "年齢: 17歳 → 18歳" },
+    ]);
+
+    const result = await runWorkChat("user-1", {
+      workId: "work-1",
+      message: "太郎は18歳にして、設定も直して",
+    });
+
+    expect(mockedApplyActions).toHaveBeenCalledWith("user-1", "work-1", [
+      { type: "character.update", name: "太郎", fields: { age: "18歳" } },
+    ]);
+    expect(result.text).toBe("太郎の年齢を18歳に更新しました。");
+    expect(result.actions).toEqual([
+      { type: "character.update", label: "人物「太郎」を更新", ok: true, detail: "年齢: 17歳 → 18歳" },
+    ]);
+  });
+
+  it("操作が無いときは actions を返さない", async () => {
+    const result = await runWorkChat("user-1", { workId: "work-1", message: "ライバルを考えて" });
+    expect(mockedApplyActions).not.toHaveBeenCalled();
+    expect(result.actions).toBeUndefined();
+  });
+
+  it("クライアント側で生成した応答からも設定操作を反映する", async () => {
+    mockedApplyActions.mockResolvedValue([
+      { type: "term.create", label: "用語「王都」を追加", ok: true },
+    ]);
+    const result = await runWorkChat("user-1", {
+      workId: "work-1",
+      message: "王都を世界観に追加して",
+      clientText:
+        '王都を追加しました。\n\n```novellm\n{"actions":[{"type":"term.create","term":"王都","fields":{"description":"王国の中心"}}]}\n```',
+    });
+
+    expect(mockedApplyActions).toHaveBeenCalledWith("user-1", "work-1", [
+      { type: "term.create", term: "王都", fields: { description: "王国の中心" } },
+    ]);
+    expect(result.text).toBe("王都を追加しました。");
+    expect(result.actions).toHaveLength(1);
   });
 
   it("throws ClientCallRequiredError for Sarashina / local providers with messages", async () => {
