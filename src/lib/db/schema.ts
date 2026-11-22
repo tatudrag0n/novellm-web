@@ -429,3 +429,27 @@ export const siteSettings = sqliteTable("site_settings", {
   value: text("value").notNull(),
   updatedAt: updatedAt(),
 });
+
+/**
+ * AI チャットの操作前バックアップ。
+ * 破壊的な操作 (削除・本文の置き換え・作品削除など) の直前に、作品全体の
+ * スナップショットを作品バックアップ形式 (BackupFile JSON) で保存する。
+ * payload はその JSON 文字列、imagesJson は退避した画像のメタデータ配列。
+ * workId は作品削除時のバックアップでも辿れるよう、作品への FK は張らない。
+ */
+export const aiActionBackups = sqliteTable(
+  "ai_action_backups",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    workId: text("work_id"),
+    label: text("label").notNull().default(""),
+    reason: text("reason").notNull().default("auto"),
+    payload: text("payload").notNull(),
+    imagesJson: text("images_json").notNull().default("[]"),
+    createdAt: createdAt(),
+  },
+  (table) => [index("idx_ai_backups_user_work").on(table.userId, table.workId, table.createdAt)],
+);

@@ -14,6 +14,23 @@ vi.mock("@/lib/billing/store", () => ({ getEffectivePlan: vi.fn() }));
 vi.mock("@/lib/works/store", () => ({
   getWork: vi.fn(),
   listUnitsForWork: vi.fn(),
+  getDocForOwnedUnit: vi.fn(),
+  listWorks: vi.fn(),
+}));
+vi.mock("@/lib/expressions/store", () => ({
+  listExpressionsForWork: vi.fn(),
+}));
+vi.mock("@/lib/images/store", () => ({
+  listImagesForWork: vi.fn(),
+}));
+vi.mock("@/lib/layout/repository", () => ({
+  getWorkLayout: vi.fn(),
+}));
+vi.mock("@/lib/ruby/store", () => ({
+  listRubyPresets: vi.fn(),
+}));
+vi.mock("./action-backup", () => ({
+  listAiBackups: vi.fn(),
 }));
 vi.mock("@/lib/characters/store", () => ({
   listCharactersForWork: vi.fn(),
@@ -31,7 +48,12 @@ import { applyChatActions } from "./chat-actions";
 import { recordAiUsage } from "./quota";
 import { resolveTextProvider } from "./system-provider";
 import { getEffectivePlan } from "@/lib/billing/store";
-import { getWork, listUnitsForWork } from "@/lib/works/store";
+import { getDocForOwnedUnit, getWork, listUnitsForWork, listWorks } from "@/lib/works/store";
+import { listExpressionsForWork } from "@/lib/expressions/store";
+import { listImagesForWork } from "@/lib/images/store";
+import { getWorkLayout } from "@/lib/layout/repository";
+import { listRubyPresets } from "@/lib/ruby/store";
+import { listAiBackups } from "./action-backup";
 import { listCharactersForWork } from "@/lib/characters/store";
 import { listTermsForWork, listTimelineForWork } from "@/lib/world/store";
 import { listSettingDocumentsForWork } from "@/lib/settings/store";
@@ -48,6 +70,13 @@ const mockedListCharacters = vi.mocked(listCharactersForWork);
 const mockedListTerms = vi.mocked(listTermsForWork);
 const mockedListTimeline = vi.mocked(listTimelineForWork);
 const mockedListDocuments = vi.mocked(listSettingDocumentsForWork);
+const mockedGetDocForOwnedUnit = vi.mocked(getDocForOwnedUnit);
+const mockedListWorks = vi.mocked(listWorks);
+const mockedListExpressions = vi.mocked(listExpressionsForWork);
+const mockedListImages = vi.mocked(listImagesForWork);
+const mockedGetLayout = vi.mocked(getWorkLayout);
+const mockedListPresets = vi.mocked(listRubyPresets);
+const mockedListBackups = vi.mocked(listAiBackups);
 
 function makeProvider(overrides: Record<string, unknown> = {}) {
   return {
@@ -122,6 +151,13 @@ beforeEach(() => {
   ]);
   mockedListTimeline.mockResolvedValue([]);
   mockedListDocuments.mockResolvedValue([]);
+  mockedGetDocForOwnedUnit.mockResolvedValue(null);
+  mockedListWorks.mockResolvedValue([]);
+  mockedListExpressions.mockResolvedValue([]);
+  mockedListImages.mockResolvedValue([]);
+  mockedGetLayout.mockRejectedValue(new Error("no layout"));
+  mockedListPresets.mockResolvedValue([]);
+  mockedListBackups.mockResolvedValue([]);
   mockedCallText.mockResolvedValue({
     text: "AIからの返答です。",
     usage: { inputTokens: 50, outputTokens: 20, costUsd: 0.001 },

@@ -85,6 +85,24 @@ export async function getWork(userId: string, workId: string): Promise<WorkRow |
   return row ? toWork(row) : null;
 }
 
+export async function updateWork(
+  userId: string,
+  workId: string,
+  input: { title?: string; author?: string },
+): Promise<WorkRow> {
+  const db = await getDb();
+  await assertWorkOwned(db, userId, workId);
+  const patch: { title?: string; author?: string; updatedAt: Date } = { updatedAt: new Date() };
+  if (input.title !== undefined) {
+    const title = input.title.trim();
+    if (title === "") throw new Error("タイトルは必須です");
+    patch.title = title;
+  }
+  if (input.author !== undefined) patch.author = input.author.trim();
+  const [row] = await db.update(works).set(patch).where(eq(works.id, workId)).returning();
+  return toWork(row);
+}
+
 export async function deleteWork(userId: string, workId: string): Promise<boolean> {
   const db = await getDb();
   await assertWorkOwned(db, userId, workId);
@@ -180,6 +198,38 @@ export async function updateUnitTitle(
   const db = await getDb();
   const { workId } = await assertUnitOwned(db, userId, unitId);
   await db.update(units).set({ title: title.trim(), updatedAt: new Date() }).where(eq(units.id, unitId));
+  await db.update(works).set({ updatedAt: new Date() }).where(eq(works.id, workId));
+}
+
+/** 話を別の親の下へ移動する(親を外す場合は parentId に null)。末尾に付け直す */
+export async function moveUnit(
+  userId: string,
+  unitId: string,
+  parentId: string | null,
+): Promise<void> {
+  const db = await getDb();
+  const { workId } = await assertUnitOwned(db, userId, unitId);
+  if (parentId !== null) {
+    if (parentId === unitId) throw new Error("自分自身の下には移動できません");
+    const parent = (
+      await db.select({ workId: units.workId }).from(units).where(eq(units.id, parentId)).limit(1)
+    )[0];
+    if (!parent || parent.workId !== workId) throw new Error("移動先の親が見つかりません");
+    // 循環防止: 移動先が自分の子孫なら不可
+    let cursor: string | null = parentId;
+    while (cursor !== null) {
+      if (cursor === unitId) throw new Error("下位の話の下には移動できません");
+      const row: { parentId: string | null } | undefined = (
+        await db.select({ parentId: units.parentId }).from(units).where(eq(units.id, cursor)).limit(1)
+      )[0];
+      cursor = row?.parentId ?? null;
+    }
+  }
+  const sortKey = await nextSortKey(db, workId, parentId);
+  await db
+    .update(units)
+    .set({ parentId, sortKey, updatedAt: new Date() })
+    .where(eq(units.id, unitId));
   await db.update(works).set({ updatedAt: new Date() }).where(eq(works.id, workId));
 }
 

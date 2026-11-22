@@ -1,7 +1,12 @@
 import { listCharactersForWork } from "@/lib/characters/store";
+import { listExpressionsForWork } from "@/lib/expressions/store";
+import { listImagesForWork } from "@/lib/images/store";
+import { getWorkLayout } from "@/lib/layout/repository";
+import { listRubyPresets } from "@/lib/ruby/store";
 import { listSettingDocumentsForWork } from "@/lib/settings/store";
-import { getWork, listUnitsForWork } from "@/lib/works/store";
+import { getDocForOwnedUnit, getWork, listUnitsForWork, listWorks } from "@/lib/works/store";
 import { listTermsForWork, listTimelineForWork } from "@/lib/world/store";
+import { listAiBackups } from "./action-backup";
 import { getEffectivePlan } from "@/lib/billing/store";
 import {
   ClientCallRequiredError,
@@ -45,31 +50,54 @@ export const CHAT_SYSTEM = `あなたは日本語小説の執筆を支える、�
 - 小説本文の執筆や場面の続きを頼まれたら、前置きより本文案を優先する
 - 口調は親しみやすく、簡潔にする
 
-# 設定の保存・書き換え
-ユーザーが人物・世界観（用語）・年表・設定資料の保存や修正を依頼したときは、返答の最後に操作ブロックを付けます。アプリがこのブロックを読み取り、実際に保存します。
+# アプリ内の操作 (保存・変更・削除・復元)
+ユーザーがアプリ内のデータの保存・変更・削除・復元を依頼したときは、返答の最後に操作ブロックを付けます。アプリがこのブロックを読み取り、実際に実行します。作品情報・話(巻/章/話/場面)・本文・人物・用語・年表・設定資料・表現集・ルビプリセット・レイアウト・画像・別作品の作成まで、画面でできる操作はすべてここから実行できます。
 
 \`\`\`novellm
 {"actions":[{"type":"character.update","name":"太郎","fields":{"age":"18歳"}}]}
 \`\`\`
 
-使える操作（type と対象名は必須）:
-- character.create … name、fields{kana, role, age, appearance, personality, background, aliases[], notes}
-- character.update … name（登録済みの名前）、newName（名前を変えるとき）、fields{変更する項目だけ}
-- term.create … term、fields{reading, category, description, notes}
-- term.update … term（登録済みの用語）、newTerm、fields{変更する項目だけ}
-- timeline.create … title、fields{dateLabel, description}
-- timeline.update … title（登録済みの見出し）、newTitle、fields{変更する項目だけ}
+使える操作 (対象は名前・タイトル・本文テキストで指定する):
+- work.update … fields{title, author} (この作品のタイトル・著者)
+- work.create … title、author (新しい作品を作る)
+- work.delete … 引数なし (この作品を丸ごと削除)
+- unit.create … kind(volume|chapter|episode|scene)、title、parentTitle (親の話タイトル、任意)
+- unit.update … title (現在の話タイトル)、newTitle、parentTitle (移動先の親。null でルートへ)
+- unit.delete … title
+- doc.set … unitTitle、text (平文。1行=1段落)、mode: replace (全文置き換え) | append (末尾へ追記)
+- doc.restore_revision … unitTitle、revisionId (任意。省略時は最新の履歴)
+- character.create … name、fields{kana, color, role, age, appearance, personality, background, aliases[], notes}
+- character.update … name、newName、fields{変更分だけ}、clear[空にしたい項目名]
+- character.delete … name
+- term.create / term.update / term.delete … term、新規は fields{reading, category, description, notes}、update は newTerm / clear も可
+- timeline.create / timeline.update / timeline.delete … title、fields{dateLabel, description}、update は newTitle / clear も可
 - setting_document.create … title、body
-- setting_document.update … title（登録済みの資料）、newTitle、body（全文を置き換えるときだけ）
+- setting_document.update … title、newTitle、body (全文置き換えのときだけ)
+- setting_document.delete … title
+- expression.create … text、fields{type(metaphor|emotion|scene|action|other), intensity(1-5), emotionTags[], sceneTags[], usageConditions, avoidConditions, sourceMemo, isFixed}
+- expression.update … text (現在の表現)、newText、fields{変更分だけ}
+- expression.delete … text
+- ruby_preset.create … name、fields{rubyStyle(kanji|katakana|latin|all), emphStyle(dot|circle|open|none), dictionary[{surface, ruby}], emphWords[], maxRubyLength, scope(work|global)}
+- ruby_preset.update … name、newName、fields{変更分だけ}
+- ruby_preset.delete … name (プリセットだけはバックアップ復元の対象外)
+- layout.update … fields{direction(horizontal|vertical), fontFamily(serif|sans), fontSize, lineHeight, letterSpacing, padding, columns(1|2), charsPerLine, linesPerPage, pageView}
+- image.delete … kind(cover|character、任意)、characterName (任意)、index (新しい順の何番目か。省略時 0)
+- backup.create … label (任意。今の状態を手動で保存)
+- backup.list … 引数なし
+- backup.restore … backupId (任意。省略時はこの作品の最新)
+- undo … 引数なし (直近の自動バックアップへ戻す)
 
 守ること:
-- 操作ブロックは、ユーザーが保存・変更を依頼したときだけ付ける。提案・相談・雑談のときは付けない
-- 対象は作品コンテキストにある名前・用語・見出し・資料タイトルから選ぶ。見つからない項目を update にしない
-- 新規は create、既存の修正は update。削除はできないので、削除を頼まれたら手動での操作を案内する
-- 値は空にできない（空文字は「変更なし」として無視される）。項目を消したいときも手動操作を案内する
+- 操作ブロックは、ユーザーが保存・変更・削除・復元を依頼したときだけ付ける。提案・相談・雑談のときは付けない
+- 対象は作品コンテキストにある名前・タイトルから選ぶ。見つからない項目を update / delete にしない。同名が複数ある話は対象にできないので、その旨を伝える
+- 新規は create、既存の修正は update、削除は delete。項目を空にしたいときは update の clear に項目名を入れる (空文字は「変更なし」として扱われる)
+- 削除・全文置き換え・復元など元に戻しにくい操作は、実行前に作品全体の自動バックアップが自動で作られる。ユーザーが明確に頼んだら実行してよく、実行後は「自動バックアップから戻せる」ことを短く伝える。頼まれていない削除を勝手に実行しない
+- doc.set の replace はルビ・圏点などの装飾が平文では保持できない。本文の履歴 (リビジョン) と自動バックアップの両方に残ることも伝える
 - fields には変更する項目だけを入れる。既存の文章を丸ごと書き換えるのは、ユーザーが明確に望んだときだけ
-- 操作は 1 つのブロックにまとめて最大 10 件。ブロックの中は JSON だけにする
-- 本文では、何を保存・更新したかを短く日本語で伝える（ブロックの内容をそのまま繰り返さない）`;
+- 操作は 1 つのブロックにまとめて最大 20 件。ブロックの中は JSON だけにする
+- 本文では、何をしたかを短く日本語で伝える (ブロックの内容をそのまま繰り返さない)
+- 課金・プラン変更、パスワード、パスキー、API キー (BYOK)、アカウント削除はチャットでは扱えない。頼まれたら設定画面を案内する
+`;
 
 function clip(text: string, max: number): string {
   const normalized = text.replace(/\s+/g, " ").trim();
@@ -88,6 +116,33 @@ export async function buildWorkChatContext(userId: string, workId: string): Prom
     listTermsForWork(workId),
     listTimelineForWork(workId),
     listSettingDocumentsForWork(workId),
+  ]);
+
+  // 追加コンテキストは失敗しても会話自体を止めない (古い環境ではテーブル等が無い場合がある)
+  const safe = async <T,>(fn: () => Promise<T>): Promise<T | null> => {
+    try {
+      return await fn();
+    } catch {
+      return null;
+    }
+  };
+  const [expressions, presets, layout, images, backups, otherWorks, docExcerpts] = await Promise.all([
+    safe(() => listExpressionsForWork(workId)),
+    safe(() => listRubyPresets(userId, workId)),
+    safe(() => getWorkLayout(userId, workId)),
+    safe(() => listImagesForWork(userId, workId)),
+    safe(() => listAiBackups(userId, workId)),
+    safe(() => listWorks(userId)),
+    safe(async () => {
+      const excerpts: { title: string; text: string }[] = [];
+      for (const unit of units.filter((u) => u.docExists).slice(0, 15)) {
+        const doc = await getDocForOwnedUnit(unit.id);
+        if (doc && doc.plainText.trim() !== "") {
+          excerpts.push({ title: unit.title || "(無題)", text: clip(doc.plainText, 240) });
+        }
+      }
+      return excerpts;
+    }),
   ]);
 
   const blocks: string[] = [`# 作品\n${work.title}${work.author ? ` / ${work.author}` : ""}`];
@@ -137,8 +192,60 @@ export async function buildWorkChatContext(userId: string, workId: string): Prom
     );
   }
 
+  if (docExcerpts && docExcerpts.length > 0) {
+    blocks.push(
+      `# 本文の冒頭 (抜粋)\n${docExcerpts.map((d) => `- ${d.title}: ${d.text}`).join("\n")}`,
+    );
+  }
+  if (expressions && expressions.length > 0) {
+    blocks.push(
+      `# 表現集\n${expressions
+        .slice(0, 30)
+        .map((e) => `- ${clip(e.text, 80)} (${e.type} / 強さ${e.intensity})`)
+        .join("\n")}`,
+    );
+  }
+  if (presets && presets.length > 0) {
+    blocks.push(
+      `# ルビプリセット\n${presets
+        .slice(0, 20)
+        .map((preset) => `- ${preset.name} (${preset.workId ? "この作品専用" : "全作品共通"} / ${preset.rubyStyle} / ${preset.emphStyle} / 辞書${preset.rules.dictionary.length}件)`)
+        .join("\n")}`,
+    );
+  }
+  if (layout) {
+    blocks.push(
+      `# レイアウト\n${layout.direction === "vertical" ? "縦書き" : "横書き"} / ${layout.fontFamily} / ${layout.fontSize}px / 行間${layout.lineHeight} / ${layout.charsPerLine}字×${layout.linesPerPage}行 / ${layout.columns}段`,
+    );
+  }
+  if (images && images.length > 0) {
+    blocks.push(
+      `# 画像 (新しい順)\n${images
+        .slice(0, 20)
+        .map((image, index) => `- ${index}. ${image.kind === "cover" ? "表紙" : "人物"} ${image.createdAt.slice(0, 10)} ${clip(image.prompt, 60)}`)
+        .join("\n")}`,
+    );
+  }
+  if (backups && backups.length > 0) {
+    blocks.push(
+      `# バックアップ (復元は backupId で指定)\n${backups
+        .slice(0, 5)
+        .map((backup) => `- ${backup.id} ${backup.createdAt.slice(0, 16).replace("T", " ")} ${backup.label}`)
+        .join("\n")}`,
+    );
+  }
+  if (otherWorks && otherWorks.length > 1) {
+    blocks.push(
+      `# あなたの他の作品\n${otherWorks
+        .filter((w) => w.id !== workId)
+        .slice(0, 20)
+        .map((w) => `- ${w.title}`)
+        .join("\n")}`,
+    );
+  }
+
   // プロンプトを必要以上に大きくしない。作品の基本情報は先頭に残す。
-  return blocks.join("\n\n").slice(0, 18_000);
+  return blocks.join("\n\n").slice(0, 24_000);
 }
 
 export async function runWorkChat(userId: string, input: WorkChatInput): Promise<WorkChatResult> {

@@ -245,12 +245,12 @@ describe("extractChatActions", () => {
   });
 
   it("上限を超える操作は切り捨てる", () => {
-    const actions = Array.from({ length: 15 }, (_, index) => ({
+    const actions = Array.from({ length: 25 }, (_, index) => ({
       type: "term.create",
       term: `用語${index}`,
     }));
     const parsed = extractChatActions(`説明\n\`\`\`novellm\n${JSON.stringify({ actions })}\n\`\`\``);
-    expect(parsed.actions).toHaveLength(10);
+    expect(parsed.actions).toHaveLength(20);
   });
 });
 
