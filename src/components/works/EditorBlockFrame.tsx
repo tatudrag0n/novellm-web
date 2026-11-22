@@ -35,6 +35,8 @@ export interface EditorBlockFrameProps {
   onDragOver: (event: DragEvent<HTMLDivElement>) => void;
   onDrop: (event: DragEvent<HTMLDivElement>) => void;
   onMove: (direction: MoveDirection) => void;
+  /** 編集モードのヘッダーに置く追加ボタン(隠す / 表示する) */
+  headerAction?: { label: string; onClick: () => void };
   /** 伸ばさないときの最小の高さ */
   minHeight?: string;
   /** 明示的な高さ(px)。未指定なら従来の伸縮ルール */
@@ -72,6 +74,7 @@ export function EditorBlockFrame({
   onDragOver,
   onDrop,
   onMove,
+  headerAction,
   minHeight,
   explicitHeight,
   contentSized,
@@ -108,6 +111,15 @@ export function EditorBlockFrame({
           <span className="font-semibold">{label}</span>
           <span className="bg-emerald-900/60 px-1 text-[9px] text-emerald-200">{LANE_LABELS[lane]}</span>
           <div className="ml-auto flex items-center gap-0.5">
+            {headerAction && (
+              <button
+                type="button"
+                onClick={headerAction.onClick}
+                className="mr-1 border border-emerald-700 px-1.5 py-0.5 text-[10px] text-emerald-200 transition-colors hover:bg-emerald-900/60 max-sm:px-2.5 max-sm:py-1.5"
+              >
+                {headerAction.label}
+              </button>
+            )}
             {MOVE_BUTTONS.map(({ direction, arrow, text }) => (
               <button
                 key={direction}
@@ -116,7 +128,7 @@ export function EditorBlockFrame({
                 title={`${label}を${text}`}
                 disabled={!canMove[direction]}
                 onClick={() => onMove(direction)}
-                className="border border-neutral-700 px-1 text-[10px] text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300 disabled:opacity-30"
+                className="border border-neutral-700 px-1 text-[10px] text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300 disabled:opacity-30 max-sm:px-2 max-sm:py-1"
               >
                 {arrow}
               </button>

@@ -21,12 +21,16 @@ import {
   LANE_LABELS,
   clampBlockHeight,
   clampLaneWidth,
+  EDITOR_LAYOUT_PRESETS,
+  isBlockHidden,
+  isHideableBlock,
   laneOfBlock,
   moveBlock,
   parseEditorLayout,
   resetEditorLayout,
   serializeEditorLayout,
   withBlockHeight,
+  withBlockHidden,
   withLaneWidth,
   type EditorBlockId,
   type EditorLayout,
@@ -122,17 +126,6 @@ export function WorkEditor({
     }
   }, [work.id]);
   const [aiOpen, setAiOpen] = useState(false);
-  // 話一覧(アウトライン)の表示状態。スマホでは本文の幅を確保するため隠せるようにする
-  const [outlineHidden, setOutlineHidden] = useState(false);
-
-  const toggleOutline = useCallback((hidden: boolean): void => {
-    setOutlineHidden(hidden);
-    try {
-      window.localStorage.setItem(OUTLINE_HIDDEN_STORAGE_KEY, hidden ? "1" : "0");
-    } catch {
-      // 保存できなくても表示の切り替え自体は続けられる
-    }
-  }, []);
   // memo 化した AiPanel を親の再レンダリングから守るため、参照を安定させる
   const closeAiPanel = useCallback(() => setAiOpen(false), []);
 
@@ -172,15 +165,22 @@ export function WorkEditor({
       } catch {
         stored = null;
       }
-      const parsed = parseEditorLayout(stored);
-      setLayout(parsed);
+      let parsed = parseEditorLayout(stored);
+      // 旧「話一覧の表示状態」キー(PR #18 で一時的に使った保存形式)があれば配置へ取り込む
       try {
         const outlineStored = window.localStorage.getItem(OUTLINE_HIDDEN_STORAGE_KEY);
-        if (outlineStored !== null) setOutlineHidden(outlineStored === "1");
-        else if (window.innerWidth < 768) setOutlineHidden(true);
+        if (outlineStored !== null) {
+          parsed = withBlockHidden(parsed, "outline", outlineStored === "1");
+          migrated = true;
+          window.localStorage.removeItem(OUTLINE_HIDDEN_STORAGE_KEY);
+        } else if (stored === null && window.innerWidth < 768) {
+          // 未設定のスマホ幅では、話一覧を隠した状態から始める(保存は利用者の操作時に行う)
+          parsed = withBlockHidden(parsed, "outline", true);
+        }
       } catch {
         // 読めなければ表示したままにする
       }
+      setLayout(parsed);
       if (migrated) {
         try {
           window.localStorage.setItem(EDITOR_LAYOUT_STORAGE_KEY, serializeEditorLayout(parsed));
@@ -461,10 +461,13 @@ export function WorkEditor({
   const activeUnit = units.find((u) => u.id === activeId) ?? null;
 
   // ---- 画面ブロックの配置(並べ替え・端末ごとの保存) ----
+  const outlineHidden = isBlockHidden(layout, "outline");
+
   const blockVisible = (id: EditorBlockId): boolean => {
+    // 配置で非表示にしたブロックは、編集モードでのみ(プレースホルダとして)見える
+    if (isBlockHidden(layout, id)) return layoutEditMode;
     if (id === "ai") return layoutEditMode || (aiOpen && activeId !== null);
     if (id === "revisions") return layoutEditMode || revisions !== null;
-    if (id === "outline") return layoutEditMode || !outlineHidden;
     return true;
   };
 
@@ -525,6 +528,21 @@ export function WorkEditor({
     } catch {
       // localStorage が使えない環境でも並べ替え自体は続けられる
     }
+  };
+
+  /** 話一覧の表示切り替え(ツールバーのボタンと一覧内の「隠す」から使う) */
+  const toggleOutline = (hidden: boolean): void => {
+    persistLayout(withBlockHidden(layout, "outline", hidden));
+  };
+
+  /** プリセット配置を適用する */
+  const applyLayoutPreset = (presetId: string): void => {
+    const preset = EDITOR_LAYOUT_PRESETS.find((item) => item.id === presetId);
+    if (!preset) return;
+    persistLayout(preset.build());
+    if (layoutNoticeTimer.current) clearTimeout(layoutNoticeTimer.current);
+    setLayoutNotice(`配置プリセット「${preset.label}」を適用しました`);
+    layoutNoticeTimer.current = setTimeout(() => setLayoutNotice(null), 4000);
   };
 
   const restoreDefaultLayout = (): void => {
@@ -700,6 +718,21 @@ export function WorkEditor({
   const frameFor = (id: EditorBlockId, children: ReactNode): ReactNode => {
     const spot = spotOf(id);
     if (!spot) return null;
+    const hiddenInEdit = layoutEditMode && isBlockHidden(layout, id);
+    const frameChildren = hiddenInEdit ? (
+      <div className="flex flex-1 items-center justify-center p-3 text-center text-[11px] text-neutral-500">
+        非表示中です。「表示する」で戻せます
+      </div>
+    ) : (
+      children
+    );
+    const headerAction = !layoutEditMode
+      ? undefined
+      : hiddenInEdit
+        ? { label: "表示する", onClick: () => persistLayout(withBlockHidden(layout, id, false)) }
+        : isHideableBlock(id)
+          ? { label: "隠す", onClick: () => persistLayout(withBlockHidden(layout, id, true)) }
+          : undefined;
     const laneList = layout.lanes[spot.lane];
     const position = laneList.indexOf(id);
     const laneIndex = LANES.indexOf(spot.lane);
@@ -725,6 +758,7 @@ export function WorkEditor({
         onDragOver={(event) => handleDragOverBlock(event, spot.lane, spot.index)}
         onDrop={(event) => handleDrop(event, spot.lane, spot.index)}
         onMove={(direction) => moveBlockByButton(id, direction)}
+        headerAction={headerAction}
         minHeight={id === "body" ? "16rem" : id === "toolbar" ? "2.5rem" : "8rem"}
         contentSized={id === "toolbar"}
         explicitHeight={id === "toolbar" ? undefined : (activeSizes.heights[id] ?? undefined)}
@@ -741,7 +775,7 @@ export function WorkEditor({
             : undefined
         }
       >
-        {children}
+        {frameChildren}
       </EditorBlockFrame>
     );
   };
@@ -1079,6 +1113,18 @@ export function WorkEditor({
           </span>
           <span className="text-emerald-400/90">
             ブロックをドラッグ、または ↑↓←→ で移動できます(編集中は中身を操作できません)。Esc で終了
+          </span>
+          <span className="flex flex-wrap items-center gap-1">
+            {EDITOR_LAYOUT_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => applyLayoutPreset(preset.id)}
+                className="border border-emerald-800 bg-emerald-900/40 px-2 py-0.5 text-[11px] text-emerald-100 transition-colors hover:bg-emerald-900/80 max-sm:py-1.5"
+              >
+                {preset.label}
+              </button>
+            ))}
           </span>
           <div className="ml-auto flex items-center gap-1.5">
             <button

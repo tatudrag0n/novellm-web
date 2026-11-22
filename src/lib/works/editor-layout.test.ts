@@ -12,6 +12,10 @@ import {
   clampBlockHeight,
   clampLaneWidth,
   defaultLaneOf,
+  EDITOR_LAYOUT_PRESETS,
+  isBlockHidden,
+  isEditorBlockId,
+  withBlockHidden,
   laneOfBlock,
   moveBlock,
   parseEditorLayout,
@@ -97,6 +101,7 @@ describe("parseEditorLayout", () => {
       version: 2,
       lanes: { left: ["ai"], main: ["body", "toolbar"], right: ["revisions", "outline"] },
       sizes: DEFAULT_EDITOR_SIZES,
+      hidden: [],
     });
   });
 });
@@ -111,6 +116,7 @@ describe("serializeEditorLayout", () => {
     const parsed = JSON.parse(serializeEditorLayout(DEFAULT_EDITOR_LAYOUT));
     expect(parsed).toEqual({
       version: 2,
+      hidden: [],
       lanes: { left: ["outline"], main: ["toolbar", "body"], right: ["revisions", "ai"] },
       sizes: { lanes: { left: 256, right: 320 }, heights: {} },
     });
@@ -314,5 +320,51 @@ describe("サイズ(レーン幅・ブロック高さ)", () => {
     reset.sizes.heights.body = 200;
     expect(DEFAULT_EDITOR_SIZES.lanes.left).toBe(256);
     expect(DEFAULT_EDITOR_SIZES.heights.body).toBeUndefined();
+  });
+});
+describe("ブロックの非表示とプリセット", () => {
+  it("本文以外は隠せて、戻せる", () => {
+    const base = resetEditorLayout();
+    const hidden = withBlockHidden(base, "outline", true);
+    expect(isBlockHidden(hidden, "outline")).toBe(true);
+    expect(base.hidden).toEqual([]);
+    expect(isBlockHidden(withBlockHidden(hidden, "outline", false), "outline")).toBe(false);
+  });
+
+  it("本文は隠せない", () => {
+    const layout = withBlockHidden(resetEditorLayout(), "body", true);
+    expect(isBlockHidden(layout, "body")).toBe(false);
+    expect(layout.hidden).toEqual([]);
+  });
+
+  it("hidden は保存・復元で往復し、不正値は捨てられる", () => {
+    const layout = withBlockHidden(resetEditorLayout(), "ai", true);
+    expect(parseEditorLayout(serializeEditorLayout(layout)).hidden).toEqual(["ai"]);
+    const parsed = parseEditorLayout(
+      JSON.stringify({
+        version: 2,
+        lanes: { left: ["outline"], main: ["toolbar", "body"], right: ["revisions", "ai"] },
+        hidden: ["body", "outline", "outline", "unknown"],
+      }),
+    );
+    expect(parsed.hidden).toEqual(["outline"]);
+  });
+
+  it("プリセットはすべて妥当なレイアウトを返す", () => {
+    for (const preset of EDITOR_LAYOUT_PRESETS) {
+      const layout = preset.build();
+      expect(parseEditorLayout(serializeEditorLayout(layout))).toEqual(layout);
+      for (const lane of LANES) {
+        for (const id of layout.lanes[lane]) expect(isEditorBlockId(id)).toBe(true);
+      }
+    }
+    const focus = EDITOR_LAYOUT_PRESETS.find((p) => p.id === "focus")!.build();
+    expect(focus.hidden).toEqual(expect.arrayContaining(["outline", "revisions", "ai"]));
+  });
+
+  it("レーン幅の範囲が広がっている(120〜720/960)", () => {
+    expect(clampLaneWidth("left", 100)).toBe(120);
+    expect(clampLaneWidth("left", 9999)).toBe(720);
+    expect(clampLaneWidth("right", 9999)).toBe(960);
   });
 });
