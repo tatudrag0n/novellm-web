@@ -54,6 +54,9 @@ type ResizeDrag =
       preview: EditorLayoutSizes;
     };
 
+/** 話一覧の非表示設定の保存キー(端末ごと) */
+const OUTLINE_HIDDEN_STORAGE_KEY = "novellm:works-editor-outline-hidden";
+
 const KIND_LABEL: Record<UnitRow["kind"], string> = {
   volume: "巻",
   chapter: "章",
@@ -119,6 +122,17 @@ export function WorkEditor({
     }
   }, [work.id]);
   const [aiOpen, setAiOpen] = useState(false);
+  // 話一覧(アウトライン)の表示状態。スマホでは本文の幅を確保するため隠せるようにする
+  const [outlineHidden, setOutlineHidden] = useState(false);
+
+  const toggleOutline = useCallback((hidden: boolean): void => {
+    setOutlineHidden(hidden);
+    try {
+      window.localStorage.setItem(OUTLINE_HIDDEN_STORAGE_KEY, hidden ? "1" : "0");
+    } catch {
+      // 保存できなくても表示の切り替え自体は続けられる
+    }
+  }, []);
   // memo 化した AiPanel を親の再レンダリングから守るため、参照を安定させる
   const closeAiPanel = useCallback(() => setAiOpen(false), []);
 
@@ -160,6 +174,13 @@ export function WorkEditor({
       }
       const parsed = parseEditorLayout(stored);
       setLayout(parsed);
+      try {
+        const outlineStored = window.localStorage.getItem(OUTLINE_HIDDEN_STORAGE_KEY);
+        if (outlineStored !== null) setOutlineHidden(outlineStored === "1");
+        else if (window.innerWidth < 768) setOutlineHidden(true);
+      } catch {
+        // 読めなければ表示したままにする
+      }
       if (migrated) {
         try {
           window.localStorage.setItem(EDITOR_LAYOUT_STORAGE_KEY, serializeEditorLayout(parsed));
@@ -314,6 +335,8 @@ export function WorkEditor({
     if (id === activeId) return;
     if (dirtyRef.current) await save("auto");
     setActiveId(id);
+    // スマホ幅では、話を選んだら一覧を閉じて本文に集中できるようにする
+    if (typeof window !== "undefined" && window.innerWidth < 768) toggleOutline(true);
   };
 
   const addUnit = async (): Promise<void> => {
@@ -441,6 +464,7 @@ export function WorkEditor({
   const blockVisible = (id: EditorBlockId): boolean => {
     if (id === "ai") return layoutEditMode || (aiOpen && activeId !== null);
     if (id === "revisions") return layoutEditMode || revisions !== null;
+    if (id === "outline") return layoutEditMode || !outlineHidden;
     return true;
   };
 
@@ -744,6 +768,14 @@ export function WorkEditor({
           >
             設定・素材を管理 →
           </Link>
+          <button
+            type="button"
+            onClick={() => toggleOutline(true)}
+            title="話一覧を隠して本文を広く使う"
+            className="px-2 py-1 text-[11px] text-neutral-500 transition-colors hover:bg-neutral-800 hover:text-neutral-200 max-sm:py-2"
+          >
+            隠す
+          </button>
         </div>
         <h1 className="mt-1 truncate text-sm font-semibold">{work.title}</h1>
         <p className="truncate text-[11px] text-neutral-500">{work.author || "作者未設定"}</p>
@@ -820,7 +852,7 @@ export function WorkEditor({
   );
 
   const toolbarBlock = (
-    <div className="flex items-center gap-2 border-b border-neutral-800 px-4 py-2">
+    <div className="flex flex-wrap items-center gap-2 border-b border-neutral-800 px-4 py-2">
       <span className="truncate text-xs text-neutral-300">
         {activeUnit ? activeUnit.title || "(無題)" : "話を選択してください"}
       </span>
@@ -838,7 +870,20 @@ export function WorkEditor({
       <span className="shrink-0 text-[10px] text-neutral-500">
         {charCount.toLocaleString()} 字
       </span>
-      <div className="ml-auto flex shrink-0 items-center gap-1">
+      <div className="ml-auto flex flex-wrap shrink-0 items-center gap-1">
+        <button
+          type="button"
+          onClick={() => toggleOutline(!outlineHidden)}
+          aria-pressed={!outlineHidden}
+          title={outlineHidden ? "話一覧を表示する" : "話一覧を隠す"}
+          className={`border px-2 py-0.5 text-[11px] transition-colors max-sm:py-1.5 ${
+            outlineHidden
+              ? "border-neutral-700 text-neutral-400 hover:border-emerald-600 hover:text-emerald-300"
+              : "border-emerald-700 text-emerald-300 hover:bg-emerald-950/50"
+          }`}
+        >
+          話一覧
+        </button>
         <button
           type="button"
           onClick={() => {
