@@ -34,6 +34,8 @@ import {
   DEFAULT_LAYOUT,
   LAYOUT_FONT_STACKS,
   LAYOUT_LIMITS,
+  LAYOUT_PRESETS,
+  LAYOUT_THEME_COLORS,
   normalizeLayout,
   type LayoutNumericKey,
   type WorkLayout,
@@ -229,10 +231,17 @@ export function LayoutPanel({ workId, onLayoutChange }: LayoutPanelProps) {
       writingMode: vertical ? "vertical-rl" : "horizontal-tb",
       height: vertical ? `${Math.min(layout.charsPerLine, 12)}em` : "auto",
       columnCount: layout.columns,
-      columnGap: layout.columns === 2 ? "2.5em" : "normal",
+      columnGap: layout.columns === 2 ? `${layout.columnGap}em` : "normal",
+      background: LAYOUT_THEME_COLORS[layout.theme].bg,
+      color: LAYOUT_THEME_COLORS[layout.theme].fg,
       overflow: "hidden",
     };
   }, [layout]);
+
+  const previewParagraphStyle = useMemo<CSSProperties>(
+    () => ({ marginBlockEnd: `${layout.paragraphSpacing}em`, textIndent: `${layout.indent}em` }),
+    [layout.paragraphSpacing, layout.indent],
+  );
 
   const statusLabel = !loaded
     ? "読み込み中…"
@@ -251,7 +260,7 @@ export function LayoutPanel({ workId, onLayoutChange }: LayoutPanelProps) {
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
         title="レイアウト(縦書き・字詰め・余白・段組)"
-        className={`px-2 py-1 text-xs transition-colors ${
+        className={`px-2 py-1 text-xs transition-colors max-sm:px-3 max-sm:py-2 ${
           open ? "bg-neutral-800 text-white" : "text-neutral-300 hover:bg-neutral-800"
         }`}
       >
@@ -263,14 +272,40 @@ export function LayoutPanel({ workId, onLayoutChange }: LayoutPanelProps) {
           id={panelId}
           role="dialog"
           aria-label="レイアウト設定"
-          className="absolute left-0 top-full z-30 mt-1 max-h-[70vh] w-[320px] overflow-y-auto border border-neutral-700 bg-neutral-900 p-3 shadow-2xl"
+          className="absolute left-0 top-full z-30 mt-1 max-h-[70vh] w-[320px] overflow-y-auto border border-neutral-700 bg-neutral-900 p-3 shadow-2xl max-sm:fixed max-sm:inset-x-3 max-sm:top-12 max-sm:z-50 max-sm:max-h-[85vh] max-sm:w-auto"
         >
           <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
             <span className="text-xs text-neutral-200">レイアウト</span>
-            <span className="text-[10px] text-neutral-500">{statusLabel}</span>
+            <span className="flex items-center gap-2">
+              <span className="text-[10px] text-neutral-500">{statusLabel}</span>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="レイアウト設定を閉じる"
+                className="hidden px-2 py-1 text-xs text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200 max-sm:block"
+              >
+                閉じる
+              </button>
+            </span>
           </div>
 
-          <div className="mt-2 grid grid-cols-2 gap-2">
+          <div className="mt-2">
+            <span className="text-[11px] text-neutral-400">プリセット</span>
+            <div className="mt-1 flex flex-wrap gap-1">
+              {LAYOUT_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => update(preset.patch)}
+                  className="border border-neutral-700 bg-neutral-800 px-2 py-1 text-[11px] text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300 max-sm:py-1.5"
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-2">
             <Segmented
               label="組み方向"
               value={layout.direction}
@@ -281,11 +316,26 @@ export function LayoutPanel({ workId, onLayoutChange }: LayoutPanelProps) {
               onChange={(direction) => update({ direction })}
             />
             <Segmented
+              label="配色"
+              value={layout.theme}
+              options={[
+                { value: "default", label: "標準" },
+                { value: "paper", label: "紙" },
+                { value: "sepia", label: "セピア" },
+                { value: "night", label: "夜" },
+              ]}
+              onChange={(theme) => update({ theme })}
+            />
+          </div>
+          <div className="mt-2">
+            <Segmented
               label="フォント"
               value={layout.fontFamily}
               options={[
                 { value: "serif", label: "明朝" },
                 { value: "sans", label: "ゴシック" },
+                { value: "round", label: "丸ゴシック" },
+                { value: "mono", label: "等幅" },
               ]}
               onChange={(fontFamily) => update({ fontFamily })}
             />
@@ -336,6 +386,29 @@ export function LayoutPanel({ workId, onLayoutChange }: LayoutPanelProps) {
                 onChange={(linesPerPage) => update({ linesPerPage })}
               />
             </div>
+            <div className="grid grid-cols-2 gap-2">
+              <RangeField
+                label="段落の間隔"
+                limitKey="paragraphSpacing"
+                value={layout.paragraphSpacing}
+                format={(value) => `${value.toFixed(2)}em`}
+                onChange={(paragraphSpacing) => update({ paragraphSpacing })}
+              />
+              <RangeField
+                label="字下げ"
+                limitKey="indent"
+                value={layout.indent}
+                format={(value) => (value === 0 ? "なし" : `${value.toFixed(2)}em`)}
+                onChange={(indent) => update({ indent })}
+              />
+            </div>
+            <RangeField
+              label="ルビの大きさ"
+              limitKey="rubyScale"
+              value={layout.rubyScale}
+              format={(value) => `${value.toFixed(2)}倍`}
+              onChange={(rubyScale) => update({ rubyScale })}
+            />
             <Segmented
               label="段組"
               value={layout.columns}
@@ -345,6 +418,15 @@ export function LayoutPanel({ workId, onLayoutChange }: LayoutPanelProps) {
               ]}
               onChange={(columns) => update({ columns })}
             />
+            {layout.columns === 2 && (
+              <RangeField
+                label="段組の間隔"
+                limitKey="columnGap"
+                value={layout.columnGap}
+                format={(value) => `${value.toFixed(2)}em`}
+                onChange={(columnGap) => update({ columnGap })}
+              />
+            )}
           </div>
 
           <div className="mt-3 flex items-center justify-between border-t border-neutral-800 pt-2">
@@ -372,7 +454,7 @@ export function LayoutPanel({ workId, onLayoutChange }: LayoutPanelProps) {
             </p>
             <div className="overflow-hidden">
               <div className="novel-editor" style={previewStyle}>
-                <p>
+                <p style={previewParagraphStyle}>
                   彼は
                   <ruby>
                     静寂<rt>しじつ</rt>
@@ -381,7 +463,7 @@ export function LayoutPanel({ workId, onLayoutChange }: LayoutPanelProps) {
                   <span data-emph="dot">呟</span>
                   いた。
                 </p>
-                <p>字詰めと余白の見本です。</p>
+                <p style={previewParagraphStyle}>字詰めと余白の見本です。</p>
               </div>
             </div>
           </div>

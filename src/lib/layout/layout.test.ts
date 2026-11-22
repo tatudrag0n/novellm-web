@@ -8,6 +8,7 @@ import {
 import {
   DEFAULT_LAYOUT,
   LAYOUT_LIMITS,
+  LAYOUT_PRESETS,
   LAYOUT_PAGE_SHADOW,
   LAYOUT_VERSION,
   layoutToCssVars,
@@ -64,28 +65,50 @@ describe("normalizeLayout", () => {
   });
 
   it("行間を範囲内へクランプし小数2桁に丸める", () => {
-    expect(normalizeLayout({ lineHeight: 0.5 }).lineHeight).toBe(1.2);
-    expect(normalizeLayout({ lineHeight: 9 }).lineHeight).toBe(3);
+    expect(normalizeLayout({ lineHeight: 0.5 }).lineHeight).toBe(1);
+    expect(normalizeLayout({ lineHeight: 9 }).lineHeight).toBe(3.5);
     expect(normalizeLayout({ lineHeight: 2.345 }).lineHeight).toBe(2.35);
   });
 
   it("字間を範囲内へクランプし小数3桁に丸める", () => {
-    expect(normalizeLayout({ letterSpacing: 1 }).letterSpacing).toBe(0.3);
+    expect(normalizeLayout({ letterSpacing: 1 }).letterSpacing).toBe(0.5);
     expect(normalizeLayout({ letterSpacing: -0.2 }).letterSpacing).toBe(0);
     expect(normalizeLayout({ letterSpacing: 0.0123 }).letterSpacing).toBe(0.012);
   });
 
   it("余白を範囲内へクランプし整数に丸める", () => {
     expect(normalizeLayout({ padding: -10 }).padding).toBe(0);
-    expect(normalizeLayout({ padding: 1000 }).padding).toBe(120);
+    expect(normalizeLayout({ padding: 1000 }).padding).toBe(160);
     expect(normalizeLayout({ padding: 32.4 }).padding).toBe(32);
   });
 
   it("1行の文字数・1ページの行数を範囲内へクランプする", () => {
-    expect(normalizeLayout({ charsPerLine: 5 }).charsPerLine).toBe(20);
-    expect(normalizeLayout({ charsPerLine: 200 }).charsPerLine).toBe(80);
-    expect(normalizeLayout({ linesPerPage: 1 }).linesPerPage).toBe(10);
-    expect(normalizeLayout({ linesPerPage: 100 }).linesPerPage).toBe(60);
+    expect(normalizeLayout({ charsPerLine: 5 }).charsPerLine).toBe(10);
+    expect(normalizeLayout({ charsPerLine: 200 }).charsPerLine).toBe(100);
+    expect(normalizeLayout({ linesPerPage: 1 }).linesPerPage).toBe(5);
+    expect(normalizeLayout({ linesPerPage: 100 }).linesPerPage).toBe(80);
+  });
+
+  it("新しい項目(段落間隔・字下げ・段組間隔・ルビ)も範囲内へクランプする", () => {
+    expect(normalizeLayout({ paragraphSpacing: 9 }).paragraphSpacing).toBe(2);
+    expect(normalizeLayout({ paragraphSpacing: -1 }).paragraphSpacing).toBe(0);
+    expect(normalizeLayout({ indent: 9 }).indent).toBe(2);
+    expect(normalizeLayout({ columnGap: 0 }).columnGap).toBe(1);
+    expect(normalizeLayout({ columnGap: 99 }).columnGap).toBe(6);
+    expect(normalizeLayout({ rubyScale: 0.1 }).rubyScale).toBe(0.3);
+    expect(normalizeLayout({ rubyScale: 2 }).rubyScale).toBe(0.8);
+  });
+
+  it("fontFamily は round / mono も許可し、それ以外は既定値へ落とす", () => {
+    expect(normalizeLayout({ fontFamily: "round" }).fontFamily).toBe("round");
+    expect(normalizeLayout({ fontFamily: "mono" }).fontFamily).toBe("mono");
+    expect(normalizeLayout({ fontFamily: "unknown" }).fontFamily).toBe(DEFAULT_LAYOUT.fontFamily);
+  });
+
+  it("theme は default / paper / sepia / night のみ許可する", () => {
+    expect(normalizeLayout({ theme: "sepia" }).theme).toBe("sepia");
+    expect(normalizeLayout({ theme: "night" }).theme).toBe("night");
+    expect(normalizeLayout({ theme: "rainbow" }).theme).toBe("default");
   });
 
   it("数値文字列は数値として受け付ける", () => {
@@ -176,7 +199,7 @@ describe("layoutToCssVars", () => {
 
   it("壊れた値でも正規化してから変換する", () => {
     const vars = layoutToCssVars({ ...DEFAULT_LAYOUT, fontSize: 999 });
-    expect(vars["--novel-font-size"]).toBe("32px");
+    expect(vars["--novel-font-size"]).toBe("40px");
   });
 });
 
@@ -204,6 +227,7 @@ describe("layoutDataAttributes", () => {
       "data-direction": "horizontal",
       "data-font": "serif",
       "data-columns": "1",
+      "data-layout-theme": "default",
       "data-page-view": "false",
     });
   });
@@ -241,7 +265,7 @@ describe("serializeLayout / parseLayoutJson", () => {
   });
 
   it("保存値も正規化してから書き出す", () => {
-    expect(JSON.parse(serializeLayout({ ...DEFAULT_LAYOUT, fontSize: 999 })).fontSize).toBe(32);
+    expect(JSON.parse(serializeLayout({ ...DEFAULT_LAYOUT, fontSize: 999 })).fontSize).toBe(40);
   });
 
   it("空・null・壊れた JSON は既定値になる", () => {
@@ -254,7 +278,40 @@ describe("serializeLayout / parseLayoutJson", () => {
 
   it("部分的に壊れた保存値は範囲クランプして読む", () => {
     expect(parseLayoutJson(JSON.stringify({ direction: "vertical", fontSize: 999 }))).toMatchObject(
-      { direction: "vertical", fontSize: 32 },
+      { direction: "vertical", fontSize: 40 },
+    );
+  });
+});
+
+describe("追加した組版項目とプリセット", () => {
+  it("段落間隔・字下げ・ルビ・テーマ色が CSS 変数になる", () => {
+    const vars = layoutToCssVars({
+      ...DEFAULT_LAYOUT,
+      paragraphSpacing: 0.8,
+      indent: 1,
+      rubyScale: 0.5,
+      theme: "sepia",
+      columns: 2,
+      columnGap: 3,
+    });
+    expect(vars["--novel-paragraph-spacing"]).toBe("0.8em");
+    expect(vars["--novel-indent"]).toBe("1em");
+    expect(vars["--novel-ruby-scale"]).toBe("0.5");
+    expect(vars["--novel-bg"]).toBe("#f1e6cb");
+    expect(vars["--novel-fg"]).toBe("#433422");
+    expect(vars["--novel-column-gap"]).toBe("3em");
+  });
+
+  it("プリセットはすべて正規化しても値が変わらない(範囲内)", () => {
+    for (const preset of LAYOUT_PRESETS) {
+      const applied = normalizeLayout({ ...DEFAULT_LAYOUT, ...preset.patch });
+      expect(normalizeLayout(applied)).toEqual(applied);
+    }
+  });
+
+  it("テーマ属性が data-layout-theme に出る", () => {
+    expect(layoutDataAttributes({ ...DEFAULT_LAYOUT, theme: "night" })["data-layout-theme"]).toBe(
+      "night",
     );
   });
 });

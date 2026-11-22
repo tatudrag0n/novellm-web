@@ -41,6 +41,7 @@ export function layoutDataAttributes(layout: WorkLayout): Record<string, string>
     "data-direction": normalized.direction,
     "data-font": normalized.fontFamily,
     "data-columns": String(normalized.columns),
+    "data-layout-theme": normalized.theme,
     "data-page-view": normalized.pageView ? "true" : "false",
   };
 }

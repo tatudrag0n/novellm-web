@@ -183,6 +183,11 @@ input[type="radio"] {
   --novel-writing-mode: horizontal-tb;
   --novel-ruby-position: over;
   --novel-page-shadow: none;
+  --novel-paragraph-spacing: 0.35em;
+  --novel-indent: 0em;
+  --novel-ruby-scale: 0.55;
+  --novel-bg: transparent;
+  --novel-fg: var(--editor-text);
 }
 
 /*
@@ -201,6 +206,19 @@ input[type="radio"] {
   min-block-size: calc(var(--novel-lines-per-page) * var(--novel-line-height) * 1em);
   padding: var(--novel-padding) var(--novel-padding) 240px;
   column-gap: var(--novel-column-gap);
+  background: var(--novel-bg);
+  color: var(--novel-fg);
+}
+
+/* 段落間隔と字下げ(レイアウト適用中のみ。未適用時は従来の 0.35em) */
+.novel-editor-container[data-layout] .novel-editor p {
+  margin-block-end: var(--novel-paragraph-spacing);
+  text-indent: var(--novel-indent);
+}
+
+/* ルビの大きさ(レイアウト適用中のみ) */
+.novel-editor-container[data-layout] .novel-editor ruby rt {
+  font-size: calc(1em * var(--novel-ruby-scale));
 }
 
 /* 縦書き。行が上から下へ流れ、段は右から左へ進む */
@@ -250,8 +268,13 @@ input[type="radio"] {
 /* 段組 */
 .novel-editor-container[data-layout][data-columns="2"] .novel-editor {
   column-count: 2;
-  column-gap: 2.5em;
+  column-gap: var(--novel-column-gap, 2.5em);
   column-rule: 1px solid rgba(127, 127, 127, 0.25);
+}
+
+/* テーマ指定時はページビューの紙面もテーマ色にする */
+.novel-editor-container[data-layout][data-page-view="true"]:not([data-layout-theme="default"]) .novel-editor {
+  background: var(--novel-bg);
 }
 
 /* ページビュー。紙面風に max-inline-size で版面を切り、影で浮かせる */
