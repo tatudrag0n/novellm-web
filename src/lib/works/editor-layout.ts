@@ -42,10 +42,10 @@ export const EDITOR_BLOCK_LABELS: Record<EditorBlockId, string> = {
   revisions: "保存履歴",
 };
 
-/** レーン幅の下限(12rem) */
-export const LANE_MIN_PX = 192;
-/** レーン幅の上限(左 40rem / 右 48rem) */
-export const LANE_MAX_PX: Record<"left" | "right", number> = { left: 640, right: 768 };
+/** レーン幅の下限(7.5rem) */
+export const LANE_MIN_PX = 120;
+/** レーン幅の上限(左 45rem / 右 60rem) */
+export const LANE_MAX_PX: Record<"left" | "right", number> = { left: 720, right: 960 };
 /** ブロック高さの下限(6rem) */
 export const BLOCK_HEIGHT_MIN_PX = 96;
 /** ブロック高さの上限(60rem) */
@@ -67,6 +67,20 @@ export interface EditorLayout {
   version: 2;
   lanes: Record<Lane, EditorBlockId[]>;
   sizes: EditorLayoutSizes;
+  /** 非表示にするブロック。本文(body)は常に表示するので含めない */
+  hidden: EditorBlockId[];
+}
+
+/** 非表示にできるブロック(本文以外) */
+export const HIDEABLE_BLOCK_IDS: readonly EditorBlockId[] = [
+  "toolbar",
+  "outline",
+  "ai",
+  "revisions",
+] as const;
+
+export function isHideableBlock(id: EditorBlockId): boolean {
+  return (HIDEABLE_BLOCK_IDS as readonly string[]).includes(id);
 }
 
 /** 既定配置: 左=話一覧 / メイン=ツールバー→本文 / 右=保存履歴→AIパネル */
@@ -78,6 +92,7 @@ export const DEFAULT_EDITOR_LAYOUT: EditorLayout = {
     right: ["revisions", "ai"],
   },
   sizes: DEFAULT_EDITOR_SIZES,
+  hidden: [],
 };
 
 function emptyLanes(): Record<Lane, EditorBlockId[]> {
@@ -86,6 +101,10 @@ function emptyLanes(): Record<Lane, EditorBlockId[]> {
 
 function cloneLanes(lanes: Record<Lane, EditorBlockId[]>): Record<Lane, EditorBlockId[]> {
   return { left: [...lanes.left], main: [...lanes.main], right: [...lanes.right] };
+}
+
+function cloneHidden(hidden: EditorBlockId[]): EditorBlockId[] {
+  return hidden.filter((id, index) => isHideableBlock(id) && hidden.indexOf(id) === index);
 }
 
 function cloneSizes(sizes: EditorLayoutSizes): EditorLayoutSizes {
@@ -133,7 +152,77 @@ export function resetEditorLayout(): EditorLayout {
     version: 2,
     lanes: cloneLanes(DEFAULT_EDITOR_LAYOUT.lanes),
     sizes: cloneSizes(DEFAULT_EDITOR_SIZES),
+    hidden: [],
   };
+}
+
+/** 配置プリセット。編集モードの操作バーから 1 押しで適用する */
+export const EDITOR_LAYOUT_PRESETS: readonly {
+  id: string;
+  label: string;
+  build: () => EditorLayout;
+}[] = [
+  { id: "standard", label: "標準配置", build: () => resetEditorLayout() },
+  {
+    id: "focus",
+    label: "本文に集中",
+    build: () => ({
+      ...resetEditorLayout(),
+      hidden: ["outline", "revisions", "ai"],
+    }),
+  },
+  {
+    id: "wide",
+    label: "本文ワイド",
+    build: () => ({
+      ...resetEditorLayout(),
+      sizes: { lanes: { left: 160, right: 160 }, heights: {} },
+    }),
+  },
+  {
+    id: "ai-side",
+    label: "AIと並べて書く",
+    build: () => ({
+      version: 2,
+      lanes: { left: ["outline"], main: ["toolbar", "body"], right: ["ai", "revisions"] },
+      sizes: { lanes: { left: 224, right: 480 }, heights: {} },
+      hidden: [],
+    }),
+  },
+  {
+    id: "ai-left",
+    label: "左にAI",
+    build: () => ({
+      version: 2,
+      lanes: { left: ["ai"], main: ["toolbar", "body"], right: ["outline", "revisions"] },
+      sizes: { lanes: { left: 400, right: 288 }, heights: {} },
+      hidden: [],
+    }),
+  },
+];
+
+/** ブロックの表示/非表示を切り替えた新しいレイアウトを返す(本文は隠せない) */
+export function withBlockHidden(
+  layout: EditorLayout,
+  id: EditorBlockId,
+  hidden: boolean,
+): EditorLayout {
+  const next = cloneHidden(layout.hidden);
+  if (hidden && isHideableBlock(id) && !next.includes(id)) next.push(id);
+  if (!hidden) {
+    const index = next.indexOf(id);
+    if (index >= 0) next.splice(index, 1);
+  }
+  return {
+    version: 2,
+    lanes: cloneLanes(layout.lanes),
+    sizes: cloneSizes(layout.sizes),
+    hidden: next,
+  };
+}
+
+export function isBlockHidden(layout: EditorLayout, id: EditorBlockId): boolean {
+  return layout.hidden.includes(id);
 }
 
 /** sizes を検証する。壊れていても既定値 + 範囲内の値だけで返す */
@@ -178,7 +267,7 @@ export function parseEditorLayout(raw: string | null): EditorLayout {
   }
   if (data === null || typeof data !== "object" || Array.isArray(data)) return resetEditorLayout();
 
-  const candidate = data as { version?: unknown; lanes?: unknown; sizes?: unknown };
+  const candidate = data as { version?: unknown; lanes?: unknown; sizes?: unknown; hidden?: unknown };
   if (candidate.version !== 1 && candidate.version !== 2) return resetEditorLayout();
   if (candidate.lanes === null || typeof candidate.lanes !== "object") return resetEditorLayout();
 
@@ -214,7 +303,16 @@ export function parseEditorLayout(raw: string | null): EditorLayout {
     }
   }
 
-  return { version: 2, lanes, sizes: parseSizes(candidate.sizes) };
+  const hidden: EditorBlockId[] = [];
+  if (Array.isArray(candidate.hidden)) {
+    for (const item of candidate.hidden) {
+      if (isEditorBlockId(item) && isHideableBlock(item) && !hidden.includes(item)) {
+        hidden.push(item);
+      }
+    }
+  }
+
+  return { version: 2, lanes, sizes: parseSizes(candidate.sizes), hidden };
 }
 
 /** レイアウトを保存用 JSON にする(キー順は固定) */
@@ -226,6 +324,7 @@ export function serializeEditorLayout(layout: EditorLayout): string {
   }
   return JSON.stringify({
     version: 2,
+    hidden: cloneHidden(layout.hidden),
     lanes: {
       left: [...layout.lanes.left],
       main: [...layout.lanes.main],
@@ -254,7 +353,7 @@ export function moveBlock(
   const lanes = cloneLanes(layout.lanes);
   const sizes = cloneSizes(layout.sizes);
   const fromLane = LANES.find((lane) => lanes[lane].includes(id));
-  if (!fromLane) return { version: 2, lanes, sizes };
+  if (!fromLane) return { version: 2, lanes, sizes, hidden: cloneHidden(layout.hidden) };
 
   lanes[fromLane] = lanes[fromLane].filter((item) => item !== id);
   const target = lanes[toLane];
@@ -262,7 +361,7 @@ export function moveBlock(
   const index = Math.max(0, Math.min(rawIndex, target.length));
   target.splice(index, 0, id);
 
-  return { version: 2, lanes, sizes };
+  return { version: 2, lanes, sizes, hidden: cloneHidden(layout.hidden) };
 }
 
 /** レーン幅を変更した新しいレイアウトを返す(範囲内へ丸める) */
@@ -273,7 +372,7 @@ export function withLaneWidth(
 ): EditorLayout {
   const sizes = cloneSizes(layout.sizes);
   sizes.lanes[side] = clampLaneWidth(side, value);
-  return { version: 2, lanes: cloneLanes(layout.lanes), sizes };
+  return { version: 2, lanes: cloneLanes(layout.lanes), sizes, hidden: cloneHidden(layout.hidden) };
 }
 
 /** ブロック高さを変更した新しいレイアウトを返す。null で「自動」に戻す */
@@ -285,5 +384,5 @@ export function withBlockHeight(
   const sizes = cloneSizes(layout.sizes);
   if (value === null) delete sizes.heights[id];
   else sizes.heights[id] = clampBlockHeight(value);
-  return { version: 2, lanes: cloneLanes(layout.lanes), sizes };
+  return { version: 2, lanes: cloneLanes(layout.lanes), sizes, hidden: cloneHidden(layout.hidden) };
 }
