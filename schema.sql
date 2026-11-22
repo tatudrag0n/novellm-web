@@ -285,3 +285,16 @@ CREATE TABLE IF NOT EXISTS site_settings (
     updated_at integer NOT NULL DEFAULT (unixepoch())
   );
 
+
+CREATE TABLE IF NOT EXISTS ai_action_backups (
+    id text PRIMARY KEY,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    work_id text,
+    label text NOT NULL DEFAULT '',
+    reason text NOT NULL DEFAULT 'auto',
+    payload text NOT NULL,
+    images_json text NOT NULL DEFAULT '[]',
+    created_at integer NOT NULL DEFAULT (unixepoch())
+  );
+
+CREATE INDEX IF NOT EXISTS idx_ai_backups_user_work ON ai_action_backups (user_id, work_id, created_at);

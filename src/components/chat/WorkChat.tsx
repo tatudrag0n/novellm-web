@@ -256,6 +256,43 @@ const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(function 
   );
 });
 
+/** 自動バックアップへの「取り消す」ボタン。復元前の状態も自動保存される */
+function UndoBackupButton({ workId, backupId }: { workId: string; backupId: string }) {
+  const router = useRouter();
+  const [state, setState] = useState<"idle" | "working" | "done" | "error">("idle");
+  const onUndo = async (): Promise<void> => {
+    if (state === "working" || state === "done") return;
+    setState("working");
+    try {
+      const res = await fetch(`/api/works/${workId}/ai-backups/${backupId}/restore`, {
+        method: "POST",
+      });
+      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) throw new Error(data?.error ?? "復元できませんでした");
+      setState("done");
+      router.refresh();
+    } catch {
+      setState("error");
+    }
+  };
+  return (
+    <button
+      type="button"
+      onClick={() => void onUndo()}
+      disabled={state === "working" || state === "done"}
+      className="border border-neutral-700 px-2.5 py-1 text-[11px] text-neutral-200 transition-colors hover:border-emerald-600 hover:text-emerald-300 disabled:opacity-50"
+    >
+      {state === "done"
+        ? "元に戻しました"
+        : state === "working"
+          ? "復元中…"
+          : state === "error"
+            ? "復元に失敗しました (再試行)"
+            : "この操作を取り消す (バックアップから復元)"}
+    </button>
+  );
+}
+
 interface ChatMessageItemProps {
   message: ChatMessage;
   workId: string;
@@ -315,6 +352,14 @@ const ChatMessageItem = React.memo(function ChatMessageItem({
               </li>
             ))}
           </ul>
+          {(() => {
+            const backupId = message.settingsApplied.find((result) => result.backupId)?.backupId;
+            return backupId ? (
+              <div className="mt-3">
+                <UndoBackupButton workId={workId} backupId={backupId} />
+              </div>
+            ) : null;
+          })()}
         </div>
       )}
 
