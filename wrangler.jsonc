@@ -31,5 +31,10 @@
     }
   ],
   "workers_dev": true,
-  "preview_urls": false
+  "preview_urls": false,
+  "vars": {
+    "LEGAL_OPERATOR_NAME": "島田龍也",
+    "LEGAL_REPRESENTATIVE": "島田龍也",
+    "LEGAL_EMAIL": "info@mct-official.com"
+  }
 }
