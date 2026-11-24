@@ -245,7 +245,7 @@ export default function SignInPage() {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
+            placeholder="例: you@example.com"
             className={inputClass}
             autoComplete="username webauthn"
           />
@@ -257,6 +257,10 @@ export default function SignInPage() {
         )}
         {mode === "register" && (
           <>
+            <p className="mt-1 text-[10px] leading-relaxed text-neutral-600">
+              登録すると、この端末にパスキー(指紋・顔認証・PIN)を作成します。
+              メールが送信されることはありません。
+            </p>
             <label className="mt-3 block text-[11px] text-neutral-500">
               表示名(任意)
               <input

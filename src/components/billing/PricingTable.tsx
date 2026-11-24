@@ -91,6 +91,11 @@ export function PricingTable() {
         </Link>
         をご確認ください。
       </p>
+      <p className="mx-auto mt-2 max-w-2xl text-center text-[10px] leading-relaxed text-neutral-600">
+        「運営 AI」は、API キーを登録しなくても使える Novellm 内蔵の AI
+        です。利用量はトークン(AI が読み書きする文章量の単位)で数え、プランごとに
+        月の上限があります。BYOK(ご自身のキー)で使う分は、この上限を消費しません。
+      </p>
     </div>
   );
 }
