@@ -16,6 +16,7 @@ import { looksLikeNotation } from "@/lib/notation/detect";
 import { segmentsToPmJson } from "@/lib/notation/serialize";
 import type { NotationSegment, NotationStyle } from "@/lib/notation/types";
 import { mapAnnotatedRanges, type SelectionTextNode } from "@/lib/editor/annotation";
+import { recordPasteText } from "@/lib/editor/provenance-hints";
 import { containsLatin, englishToKatakana } from "@/lib/text/katakana";
 import { requestEnglishTranslation } from "@/lib/ai/translate-client";
 import { readStoredProviderId } from "@/lib/ai/provider-preference";
@@ -60,6 +61,8 @@ const NotationPaste = Extension.create({
             if (!clipboard) return false;
             const text = clipboard.getData("text/plain");
             const html = clipboard.getData("text/html");
+            // 来歴（AI 生成度）の判定用に、貼り付けたテキストを記録する
+            if (text) recordPasteText(text);
             // HTML 付きの貼付は既存の transformPastedHTML に任せる
             if (!text || html) return false;
             if (!looksLikeNotation(text)) return false;
@@ -429,6 +432,8 @@ export const FormatToolbar = memo(function FormatToolbar({
       notify("記法のテキストを貼り付けるか、本文を選択してください");
       return;
     }
+    // 選択範囲の変換は既存本文の組み替えなので記録しない。外部テキストの取り込みは貼り付け扱い
+    if (!hasSelection) recordPasteText(source);
     const content = segmentsToPmJson(parseNotation(source, notationStyle))
       .content as unknown as JSONContent[];
     if (hasSelection) {

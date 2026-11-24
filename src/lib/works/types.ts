@@ -5,6 +5,11 @@ export interface WorkRow {
   id: string;
   title: string;
   author: string;
+  description: string;
+  visibility: "private" | "public";
+  publicSlug: string | null;
+  publishedAt: string | null;
+  showProvenance: boolean;
   createdAt: string;
   updatedAt: string;
 }

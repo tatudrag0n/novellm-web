@@ -10,6 +10,16 @@ import { countChars } from "@/lib/docText";
 import { hasFeature, type PlanId } from "@/lib/billing/plans";
 import { docJsonToKakuyomu, docJsonToMarkdown, docJsonToNarou, docJsonToPlain } from "@/lib/works/export";
 import { DistributePanel } from "@/components/works/DistributePanel";
+import { ProvenanceMeter } from "@/components/works/ProvenanceMeter";
+import { PublishPanel } from "@/components/works/PublishPanel";
+import {
+  clearHints,
+  createHintBag,
+  registerHintText,
+  setPasteRecorder,
+  snapshotHints,
+  type ProvenanceHintBag,
+} from "@/lib/editor/provenance-hints";
 import { EditorBlockFrame, type MoveDirection } from "@/components/works/EditorBlockFrame";
 import {
   BLOCK_HEIGHT_MIN_PX,
@@ -129,6 +139,28 @@ export function WorkEditor({
   // memo 化した AiPanel を親の再レンダリングから守るため、参照を安定させる
   const closeAiPanel = useCallback(() => setAiOpen(false), []);
 
+  // ---- 公開設定・来歴（AI 生成度） ----
+  const [publishOpen, setPublishOpen] = useState(false);
+  const [publishInfo, setPublishInfo] = useState({
+    visibility: work.visibility,
+    publicSlug: work.publicSlug,
+    description: work.description,
+    showProvenance: work.showProvenance,
+  });
+  const [provenanceNonce, setProvenanceNonce] = useState(0);
+  const hintBagRef = useRef<ProvenanceHintBag>(createHintBag());
+  const registerAiText = useCallback((text: string): void => {
+    registerHintText(hintBagRef.current, "ai", text);
+  }, []);
+  useEffect(() => {
+    setPasteRecorder((text) => registerHintText(hintBagRef.current, "paste", text));
+    return () => setPasteRecorder(null);
+  }, []);
+  // 話を切り替えたらヒントは持ち越さない（別話の段落と混ざらないように）
+  useEffect(() => {
+    hintBagRef.current = createHintBag();
+  }, [activeId]);
+
   // ---- 画面ブロックの配置(端末ごとに localStorage へ保存) ----
   const [layout, setLayout] = useState<EditorLayout>(DEFAULT_EDITOR_LAYOUT);
   const [layoutEditMode, setLayoutEditMode] = useState(false);
@@ -215,15 +247,18 @@ export function WorkEditor({
       return;
     }
     setSaveStatus("saving");
+    const sentHints = snapshotHints(hintBagRef.current);
     try {
       const res = await fetch(`/api/units/${unitId}/doc`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ docJson: json, reason }),
+        body: JSON.stringify({ docJson: json, reason, hints: sentHints }),
         keepalive,
       });
       const data = (await res.json()) as { doc?: DocState; error?: string };
       if (!res.ok || !data.doc) throw new Error(data.error ?? "保存に失敗しました");
+      clearHints(hintBagRef.current, sentHints);
+      setProvenanceNonce((n) => n + 1);
       lastSavedRef.current = json;
       setSaveStatus(dirtyRef.current ? "dirty" : "saved");
       setUnits((us) =>
@@ -882,6 +917,7 @@ export function WorkEditor({
           </li>
         )}
       </ul>
+      <ProvenanceMeter workId={work.id} activeUnitId={activeId} nonce={provenanceNonce} />
     </aside>
   );
 
@@ -941,6 +977,18 @@ export function WorkEditor({
           className="border border-neutral-700 px-2 py-0.5 text-[11px] text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300"
         >
           振り分け
+        </button>
+        <button
+          type="button"
+          onClick={() => setPublishOpen(true)}
+          className={`border px-2 py-0.5 text-[11px] transition-colors ${
+            publishInfo.visibility === "public"
+              ? "border-emerald-600 bg-emerald-950/60 text-emerald-200 hover:bg-emerald-900/60"
+              : "border-neutral-700 text-neutral-300 hover:border-emerald-600 hover:text-emerald-300"
+          }`}
+          title="作品の公開設定（公開ページと AI 生成度の証明）"
+        >
+          {publishInfo.visibility === "public" ? "公開中" : "公開設定"}
         </button>
         <Link
           href={`/works/${work.id}/chat`}
@@ -1040,7 +1088,7 @@ export function WorkEditor({
 
   const aiBlock =
     aiOpen && activeId ? (
-      <AiPanel editor={editor} unitId={activeId} onClose={closeAiPanel} />
+      <AiPanel editor={editor} unitId={activeId} onClose={closeAiPanel} onAiInsert={registerAiText} />
     ) : layoutEditMode ? (
       <div className="flex h-full min-h-0 items-center justify-center border border-dashed border-neutral-700 p-2 text-center text-[11px] text-neutral-500">
         AIパネル(ツールバーの AI ボタンで開きます)
@@ -1186,6 +1234,21 @@ export function WorkEditor({
               void reloadUnits();
             }}
             initialDocumentId={initialDistributeDocId ?? undefined}
+          />
+        )}
+
+        {publishOpen && (
+          <PublishPanel
+            work={{ ...work, ...publishInfo }}
+            onClose={() => setPublishOpen(false)}
+            onSaved={(saved) =>
+              setPublishInfo({
+                visibility: saved.visibility,
+                publicSlug: saved.publicSlug,
+                description: saved.description,
+                showProvenance: saved.showProvenance,
+              })
+            }
           />
         )}
 

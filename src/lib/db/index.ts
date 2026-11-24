@@ -48,10 +48,16 @@ export const SCHEMA_STATEMENTS = [
     user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     title text NOT NULL,
     author text NOT NULL DEFAULT '',
+    description text NOT NULL DEFAULT '',
+    visibility text NOT NULL DEFAULT 'private',
+    public_slug text,
+    published_at integer,
+    show_provenance integer NOT NULL DEFAULT 1,
     created_at integer NOT NULL DEFAULT (unixepoch()),
     updated_at integer NOT NULL DEFAULT (unixepoch())
   )`,
   `CREATE INDEX IF NOT EXISTS idx_works_user ON works (user_id, updated_at)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_works_public_slug ON works (public_slug)`,
   `CREATE TABLE IF NOT EXISTS units (
     id text PRIMARY KEY,
     work_id text NOT NULL REFERENCES works(id) ON DELETE CASCADE,
@@ -272,11 +278,37 @@ export const SCHEMA_STATEMENTS = [
     created_at integer NOT NULL DEFAULT (unixepoch())
   )`,
   `CREATE INDEX IF NOT EXISTS idx_ai_backups_user_work ON ai_action_backups (user_id, work_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS doc_provenance (
+    unit_id text PRIMARY KEY REFERENCES units(id) ON DELETE CASCADE,
+    segments text NOT NULL DEFAULT '[]',
+    updated_at integer NOT NULL DEFAULT (unixepoch())
+  )`,
+  `CREATE TABLE IF NOT EXISTS published_snapshots (
+    work_id text PRIMARY KEY REFERENCES works(id) ON DELETE CASCADE,
+    content_hash text NOT NULL,
+    breakdown text NOT NULL DEFAULT '{}',
+    policy_version text NOT NULL DEFAULT 'prov-1',
+    published_at integer NOT NULL DEFAULT (unixepoch())
+  )`,
 ];
 
 async function ensureSchema(db: AppDb): Promise<void> {
   for (const statement of SCHEMA_STATEMENTS) {
     await db.run(sql.raw(statement));
+  }
+  // 既存のローカル DB には CREATE TABLE IF NOT EXISTS で列が増えないため、
+  // works の追加列だけ PRAGMA で確認して補う（本番 D1 は migration で適用）
+  const columns = await db.all<{ name: string }>(sql.raw("PRAGMA table_info(works)"));
+  const names = new Set(columns.map((c) => c.name));
+  const additions: [string, string][] = [
+    ["description", "ALTER TABLE works ADD COLUMN description text NOT NULL DEFAULT ''"],
+    ["visibility", "ALTER TABLE works ADD COLUMN visibility text NOT NULL DEFAULT 'private'"],
+    ["public_slug", "ALTER TABLE works ADD COLUMN public_slug text"],
+    ["published_at", "ALTER TABLE works ADD COLUMN published_at integer"],
+    ["show_provenance", "ALTER TABLE works ADD COLUMN show_provenance integer NOT NULL DEFAULT 1"],
+  ];
+  for (const [name, ddl] of additions) {
+    if (!names.has(name)) await db.run(sql.raw(ddl));
   }
 }
 

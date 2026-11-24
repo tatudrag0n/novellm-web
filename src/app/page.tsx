@@ -67,6 +67,12 @@ export default function Home() {
         </Link>
         <nav className="ml-auto flex flex-wrap items-center gap-1 text-xs">
           <Link
+            href="/explore"
+            className="px-2.5 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+          >
+            公開作品
+          </Link>
+          <Link
             href="/pricing"
             className="px-2.5 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
           >
