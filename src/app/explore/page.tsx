@@ -27,9 +27,19 @@ export default async function ExplorePage() {
       </p>
 
       {works.length === 0 ? (
-        <p className="mt-10 border border-dashed border-neutral-700 px-6 py-10 text-center text-xs text-neutral-500">
-          まだ公開作品がありません。
-        </p>
+        <div className="mt-10 border border-dashed border-neutral-700 px-6 py-10 text-center">
+          <p className="text-xs text-neutral-400">まだ公開作品がありません。</p>
+          <p className="mx-auto mt-2 max-w-md text-[11px] leading-relaxed text-neutral-500">
+            Novellm で執筆した作品は、作者が公開設定にするとここに並びます。
+            公開した作品には、制作記録に基づく AI生成度の内訳と証明が付きます。
+          </p>
+          <Link
+            href="/signin"
+            className="mt-4 inline-block bg-emerald-600 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
+          >
+            最初の作品を公開する
+          </Link>
+        </div>
       ) : (
         <ul className="mt-6 grid gap-3 sm:grid-cols-2">
           {works.map((work) => (
@@ -67,6 +77,30 @@ export default async function ExplorePage() {
           ))}
         </ul>
       )}
+
+      <footer className="mt-12 flex flex-wrap gap-4 border-t border-neutral-800 pt-4 text-[10px] text-neutral-600">
+        <Link href="/" className="hover:text-neutral-300">
+          トップ
+        </Link>
+        <Link href="/pricing" className="hover:text-neutral-300">
+          料金
+        </Link>
+        <Link href="/help" className="hover:text-neutral-300">
+          ヘルプ
+        </Link>
+        <Link href="/terms" className="hover:text-neutral-300">
+          利用規約
+        </Link>
+        <Link href="/privacy" className="hover:text-neutral-300">
+          プライバシーポリシー
+        </Link>
+        <Link href="/legal" className="hover:text-neutral-300">
+          特定商取引法に基づく表記
+        </Link>
+        <Link href="/contact" className="hover:text-neutral-300">
+          お問い合わせ
+        </Link>
+      </footer>
     </main>
   );
 }

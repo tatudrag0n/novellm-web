@@ -28,11 +28,19 @@ const FEATURES = [
     title: "エクスポート",
     body: "Markdown・平文・なろう記法で出力。書いたものを閉じ込めません。",
   },
+  {
+    title: "作品の公開",
+    body: "書いた作品はそのまま公開して、組版やルビを保った読書ページで読んでもらえます。読むだけの利用も歓迎です。",
+  },
+  {
+    title: "AI生成度の可視化と公開証明",
+    body: "Novellm 内の制作記録から、人力・AI生成・貼り付けの割合を表示。公開時点の内訳と本文ハッシュを固定した証明ページで、誰でも検証できます。",
+  },
 ];
 
 export const metadata = {
   description:
-    "ルビ・圏点の本文エディタ、人物設定、世界観、表現集、設定資料の AI 自動振り分けをひとつに。AI は BYOK で、使うモデルと費用を選べます。",
+    "ルビ・圏点の本文エディタ、人物設定、世界観、表現集、設定資料の AI 自動振り分けをひとつに。AI は BYOK で、使うモデルと費用を選べます。作品の公開と AI生成度の証明にも対応。",
   alternates: { canonical: "/" },
 };
 
@@ -102,6 +110,7 @@ export default function Home() {
           ルビと圏点の本文エディタ、人物設定、世界観、表現集。
           設定資料は AI が自動で振り分けます。AI は BYOK
           なので、使うモデルと費用はあなたが選べます。
+          書いた作品はそのまま公開でき、AI生成度の内訳も証明つきで示せます。
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <Link
@@ -119,6 +128,12 @@ export default function Home() {
         </div>
         <p className="mt-3 text-[10px] text-neutral-600">
           パスキーでログイン。クレジットカード不要で無料プランから。
+        </p>
+        <p className="mt-2 text-xs text-neutral-400">
+          読むだけなら{" "}
+          <Link href="/explore" className="text-emerald-400 hover:underline">
+            公開作品を見る →
+          </Link>
         </p>
       </section>
 
