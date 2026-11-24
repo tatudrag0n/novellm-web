@@ -47,8 +47,8 @@ export function ThemeToggle() {
   ] as const;
 
   return (
-    <div className="flex items-center gap-1 border border-neutral-700 bg-neutral-900/90 p-1 text-xs">
-      <span className="px-1 text-neutral-400">テーマ</span>
+    <div className="flex shrink-0 items-center gap-1 border border-neutral-700 bg-neutral-900/90 p-1 text-xs">
+      <span className="whitespace-nowrap px-1 text-neutral-400">テーマ</span>
       {options.map((opt) => {
         const selected = activeTheme === opt.value;
         return (
@@ -58,7 +58,7 @@ export function ThemeToggle() {
             aria-label={`${opt.label}テーマに切り替え`}
             aria-pressed={selected}
             onClick={() => applyTheme(opt.value)}
-            className={`px-2.5 py-1.5 leading-none transition-colors ${
+            className={`whitespace-nowrap px-2.5 py-1.5 leading-none transition-colors ${
               selected
                 ? "bg-emerald-600 text-white"
                 : "text-neutral-300 hover:bg-neutral-800 hover:text-neutral-100"

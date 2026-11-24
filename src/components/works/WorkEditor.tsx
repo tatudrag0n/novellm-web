@@ -940,7 +940,7 @@ export function WorkEditor({
       <span className="shrink-0 text-[10px] text-neutral-500">
         {charCount.toLocaleString()} 字
       </span>
-      <div className="ml-auto flex flex-wrap shrink-0 items-center gap-1">
+      <div className="ml-auto flex min-w-0 flex-wrap items-center gap-1 [&>*]:whitespace-nowrap">
         <button
           type="button"
           onClick={() => toggleOutline(!outlineHidden)}
