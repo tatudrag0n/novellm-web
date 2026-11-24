@@ -127,9 +127,13 @@ export default function HelpPage() {
         <h2 className="text-sm font-semibold">お問い合わせ</h2>
         <p className="mt-1 text-[11px] text-neutral-400">
           メール:{" "}
-          <a href={`mailto:${LEGAL_CONFIG.email}`} className="text-emerald-400 hover:underline">
-            {LEGAL_CONFIG.email}
-          </a>
+          {LEGAL_CONFIG.email.trim() !== "" ? (
+            <a href={`mailto:${LEGAL_CONFIG.email}`} className="text-emerald-400 hover:underline">
+              {LEGAL_CONFIG.email}
+            </a>
+          ) : (
+            <span>準備中です</span>
+          )}
         </p>
       </section>
 

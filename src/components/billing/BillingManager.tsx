@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import {
   PLANS,
@@ -169,8 +170,14 @@ export function BillingManager({
       </div>
 
       <p className="text-[10px] leading-relaxed text-neutral-600">
-        料金は税込です。年払いは 2 か月分お得です。解約は「契約を管理」からいつでも行えます
-        (期間終了までは利用できます)。AI の利用料は各プロバイダーとの契約になります。
+        料金は税込です。年払いは 2 か月分お得です。有料プランは解約しない限り、選択した周期で
+        自動更新され、更新時に自動で決済されます。解約は「契約を管理」からいつでも行えます
+        (期間終了までは利用でき、日割り精算・返金はありません)。決済完了後の返金は原則として
+        行いません。AI の利用料は各プロバイダーとの契約になります。詳細は
+        <Link href="/legal" className="underline decoration-dotted underline-offset-2 hover:text-neutral-300">
+          特定商取引法に基づく表記
+        </Link>
+        をご確認ください。
       </p>
     </div>
   );
