@@ -4,6 +4,7 @@ import { runBatch } from "@/lib/db/batch";
 import { getEffectivePlan, planLimits } from "@/lib/billing/store";
 import { docRevisions, unitDocs, units, works } from "@/lib/db/schema";
 import { countChars, docToPlainText, type PMNode } from "@/lib/docText";
+import { buildProvenanceUpsert, type ProvenanceHints } from "./provenance";
 import type {
   DocState,
   RevisionReason,
@@ -22,6 +23,11 @@ function toWork(row: typeof works.$inferSelect): WorkRow {
     id: row.id,
     title: row.title,
     author: row.author,
+    description: row.description ?? "",
+    visibility: row.visibility === "public" ? "public" : "private",
+    publicSlug: row.publicSlug ?? null,
+    publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
+    showProvenance: (row.showProvenance ?? 1) !== 0,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -324,6 +330,7 @@ export async function saveDoc(
   unitId: string,
   docJson: string,
   reason: RevisionReason = "auto",
+  hints?: ProvenanceHints,
 ): Promise<DocState> {
   const db = await getDb();
   const { workId, lastRevisionAt, lastRevisionCharCount } = await loadUnitForSave(
@@ -339,6 +346,14 @@ export async function saveDoc(
     lastRevisionAt === null || nowSec - lastRevisionAt >= REVISION_INTERVAL_MS / 1000;
   const contentChanged = lastRevisionCharCount === null || lastRevisionCharCount !== charCount;
 
+  // 来歴（AI 生成度）は保存のたびに段落単位で更新する。失敗しても保存自体は止めない
+  let provenanceQuery: unknown = null;
+  try {
+    provenanceQuery = await buildProvenanceUpsert(db, unitId, plainText, reason, hints);
+  } catch {
+    provenanceQuery = null;
+  }
+
   const queries: unknown[] = [
     db
       .insert(unitDocs)
@@ -349,6 +364,7 @@ export async function saveDoc(
       }),
     db.update(works).set({ updatedAt: now }).where(eq(works.id, workId)),
   ];
+  if (provenanceQuery) queries.push(provenanceQuery);
   if (reason !== "auto" || (intervalOk && contentChanged)) {
     queries.push(
       db.insert(docRevisions).values({

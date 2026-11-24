@@ -102,6 +102,11 @@ beforeEach(() => {
     id: "work-1",
     title: "テスト小説",
     author: "著者名",
+    description: "",
+    visibility: "private",
+    publicSlug: null,
+    publishedAt: null,
+    showProvenance: true,
     createdAt: "",
     updatedAt: "",
   });

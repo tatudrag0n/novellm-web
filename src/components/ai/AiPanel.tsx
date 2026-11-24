@@ -44,10 +44,13 @@ export const AiPanel = memo(function AiPanel({
   editor,
   unitId,
   onClose,
+  onAiInsert,
 }: {
   editor: Editor | null;
   unitId: string | null;
   onClose: () => void;
+  /** AI が生成したテキストを本文へ入れたときに来歴判定用へ通知する */
+  onAiInsert?: (text: string) => void;
 }) {
   const [providers, setProviders] = useState<ProviderRecord[]>([]);
   const [providerId, setProviderId] = useState<string>("");
@@ -280,6 +283,7 @@ setGenResult(data.text);
   const insertGenerated = (): void => {
     if (!editor || !genResult) return;
     editor.chain().focus().insertContent(genResult).run();
+    onAiInsert?.(genResult);
     setGenResult(null);
   };
 
@@ -368,6 +372,8 @@ setGenResult(data.text);
     } else {
       editor.commands.setContent({ type: "doc", content });
     }
+    // ローカル整形は自分の文章の組み替えなので AI 扱いにしない
+    if (!assistResult.local) onAiInsert?.(assistResult.text);
     setAssistResult(null);
     setAssistInstruction("");
   };

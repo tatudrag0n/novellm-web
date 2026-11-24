@@ -37,11 +37,17 @@ CREATE TABLE IF NOT EXISTS works (
     user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     title text NOT NULL,
     author text NOT NULL DEFAULT '',
+    description text NOT NULL DEFAULT '',
+    visibility text NOT NULL DEFAULT 'private',
+    public_slug text,
+    published_at integer,
+    show_provenance integer NOT NULL DEFAULT 1,
     created_at integer NOT NULL DEFAULT (unixepoch()),
     updated_at integer NOT NULL DEFAULT (unixepoch())
   );
 
 CREATE INDEX IF NOT EXISTS idx_works_user ON works (user_id, updated_at);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_works_public_slug ON works (public_slug);
 
 CREATE TABLE IF NOT EXISTS units (
     id text PRIMARY KEY,
@@ -298,3 +304,17 @@ CREATE TABLE IF NOT EXISTS ai_action_backups (
   );
 
 CREATE INDEX IF NOT EXISTS idx_ai_backups_user_work ON ai_action_backups (user_id, work_id, created_at);
+
+CREATE TABLE IF NOT EXISTS doc_provenance (
+    unit_id text PRIMARY KEY REFERENCES units(id) ON DELETE CASCADE,
+    segments text NOT NULL DEFAULT '[]',
+    updated_at integer NOT NULL DEFAULT (unixepoch())
+  );
+
+CREATE TABLE IF NOT EXISTS published_snapshots (
+    work_id text PRIMARY KEY REFERENCES works(id) ON DELETE CASCADE,
+    content_hash text NOT NULL,
+    breakdown text NOT NULL DEFAULT '{}',
+    policy_version text NOT NULL DEFAULT 'prov-1',
+    published_at integer NOT NULL DEFAULT (unixepoch())
+  );

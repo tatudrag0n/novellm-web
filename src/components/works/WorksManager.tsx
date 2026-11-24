@@ -141,7 +141,14 @@ export function WorksManager({ initialWorks }: { initialWorks: WorkRow[] }) {
                 className="block border border-neutral-800 bg-neutral-900 px-5 py-4 pr-24 transition-colors hover:border-emerald-700 hover:bg-neutral-800/70"
               >
                 <div className="flex items-center justify-between gap-3">
-                  <span className="truncate font-semibold">{work.title}</span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="truncate font-semibold">{work.title}</span>
+                    {work.visibility === "public" && (
+                      <span className="shrink-0 border border-emerald-700 bg-emerald-950/50 px-1.5 py-0.5 text-[10px] text-emerald-300">
+                        公開中
+                      </span>
+                    )}
+                  </span>
                   <span className="shrink-0 text-xs text-neutral-500">
                     {formatDate(work.updatedAt)}
                   </span>

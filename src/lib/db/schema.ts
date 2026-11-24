@@ -77,6 +77,11 @@ export const works = sqliteTable(
       .references(() => users.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
     author: text("author").notNull().default(""),
+    description: text("description").notNull().default(""),
+    visibility: text("visibility").notNull().default("private"),
+    publicSlug: text("public_slug").unique(),
+    publishedAt: integer("published_at", { mode: "timestamp" }),
+    showProvenance: integer("show_provenance").notNull().default(1),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -453,3 +458,32 @@ export const aiActionBackups = sqliteTable(
   },
   (table) => [index("idx_ai_backups_user_work").on(table.userId, table.workId, table.createdAt)],
 );
+
+/**
+ * 本文の来歴（AI 生成度）。話ごとに段落単位の来歴セグメント列を JSON で保持する。
+ * セグメントの形は lib/works/provenance-core の ParaSegment。
+ */
+export const docProvenance = sqliteTable("doc_provenance", {
+  unitId: text("unit_id")
+    .primaryKey()
+    .references(() => units.id, { onDelete: "cascade" }),
+  segments: text("segments").notNull().default("[]"),
+  updatedAt: updatedAt(),
+});
+
+/**
+ * 公開時点の証明スナップショット。公開ページの AI 度表示はこの記録に基づく。
+ * 本文ハッシュと来歴の内訳を固定し、公開後の編集では上書きされない
+ * （作者が公開設定を保存し直すと更新される）。
+ */
+export const publishedSnapshots = sqliteTable("published_snapshots", {
+  workId: text("work_id")
+    .primaryKey()
+    .references(() => works.id, { onDelete: "cascade" }),
+  contentHash: text("content_hash").notNull(),
+  breakdown: text("breakdown").notNull().default("{}"),
+  policyVersion: text("policy_version").notNull().default("prov-1"),
+  publishedAt: integer("published_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+});
