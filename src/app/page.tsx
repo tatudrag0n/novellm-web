@@ -137,6 +137,23 @@ export default function Home() {
         </p>
       </section>
 
+      <section className="pb-14">
+        <figure className="border border-neutral-800 bg-neutral-900/60 p-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/editor.webp"
+            alt="Novellm の執筆画面。ルビ付きの本文エディタと、左下に AI生成度メーターが表示されている"
+            width={2880}
+            height={1800}
+            className="h-auto w-full"
+          />
+          <figcaption className="px-2 py-2 text-center text-[11px] text-neutral-500">
+            執筆画面：ルビ・圏点対応の本文エディタ。左下には制作記録から算出する
+            AI生成度メーターを常時表示します。
+          </figcaption>
+        </figure>
+      </section>
+
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {FEATURES.map((f) => (
           <div
@@ -147,6 +164,37 @@ export default function Home() {
             <p className="mt-1 text-[11px] leading-relaxed text-neutral-400">{f.body}</p>
           </div>
         ))}
+      </section>
+
+      <section className="mt-12 grid gap-3 sm:grid-cols-2">
+        <figure className="border border-neutral-800 bg-neutral-900/60 p-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/work.webp"
+            alt="公開作品ページ。AI生成度の内訳バーと証明へのリンクが表示されている"
+            width={2880}
+            height={1800}
+            loading="lazy"
+            className="h-auto w-full"
+          />
+          <figcaption className="px-2 py-2 text-center text-[11px] text-neutral-500">
+            公開作品ページ：AI生成度の内訳を読者にそのまま示せます。
+          </figcaption>
+        </figure>
+        <figure className="border border-neutral-800 bg-neutral-900/60 p-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/verify.webp"
+            alt="公開証明ページ。AI生成度の内訳、本文ハッシュ、公開日時が表示されている"
+            width={2880}
+            height={1800}
+            loading="lazy"
+            className="h-auto w-full"
+          />
+          <figcaption className="px-2 py-2 text-center text-[11px] text-neutral-500">
+            公開証明ページ：公開時点の内訳と本文ハッシュを、誰でも検証できます。
+          </figcaption>
+        </figure>
       </section>
 
       <section className="mt-12 border border-neutral-800 bg-neutral-900/40 p-6 text-center">
