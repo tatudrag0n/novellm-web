@@ -1,5 +1,5 @@
 import { LegalLayout, LegalSection } from "@/components/legal/LegalLayout";
-import { LEGAL_CONFIG } from "@/lib/legal/config";
+import { LEGAL_CONFIG, legalValue } from "@/lib/legal/config";
 
 export const metadata = {
   title: "プライバシーポリシー",
@@ -37,41 +37,50 @@ export default function PrivacyPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="4. API キーの管理">
+      <LegalSection title="4. 公開した作品について">
+        <p>
+          利用者が公開設定にした作品は、タイトル・作者名・紹介文・本文が誰でも閲覧できる
+          状態で表示されます。AI生成度を表示する設定の場合は、公開時点の制作記録の内訳
+          (AI 生成・手入力・貼り付け等の割合)もあわせて表示されます。公開を取りやめると、
+          以後の閲覧はできなくなります。
+        </p>
+      </LegalSection>
+
+      <LegalSection title="5. API キーの管理">
         <p>
           API キーは AES-GCM で暗号化して保存し、画面にはマスク表示のみ行います。
           平文のキーをログやレスポンスに含めません。
         </p>
       </LegalSection>
 
-      <LegalSection title="5. Cookie 等">
+      <LegalSection title="6. Cookie 等">
         <p>
           ログイン状態の維持およびパスキーのチャレンジ検証のために Cookie を使用します。
         </p>
       </LegalSection>
 
-      <LegalSection title="6. 保存期間・削除">
+      <LegalSection title="7. 保存期間・削除">
         <p>
           アカウントおよびデータは、利用者の削除操作または退会により削除されます。
           法令上保存が必要な決済情報は、Stripe および法令の定めに従い保存されます。
         </p>
       </LegalSection>
 
-      <LegalSection title="7. 開示・訂正・削除">
+      <LegalSection title="8. 開示・訂正・削除">
         <p>
           利用者は自己の情報の開示・訂正・削除を請求できます。下記の連絡先までご連絡ください。
         </p>
       </LegalSection>
 
-      <LegalSection title="8. 改定">
+      <LegalSection title="9. 改定">
         <p>本ポリシーは必要に応じて改定し、本ページに掲載します。</p>
       </LegalSection>
 
-      <LegalSection title="9. お問い合わせ">
+      <LegalSection title="10. お問い合わせ">
         <p>
-          {LEGAL_CONFIG.operatorName}
+          {legalValue(LEGAL_CONFIG.operatorName)}
           <br />
-          メール: {LEGAL_CONFIG.email}
+          メール: {legalValue(LEGAL_CONFIG.email)}
         </p>
       </LegalSection>
     </LegalLayout>

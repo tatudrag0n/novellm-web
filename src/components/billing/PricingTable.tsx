@@ -84,7 +84,12 @@ export function PricingTable() {
       <p className="mt-4 text-center text-[10px] leading-relaxed text-neutral-600">
         AI は BYOK(ご自身の API キー)です。料金に AI
         利用料は含まれません。購入にはログインが必要です。年払いは 2
-        か月分お得で、解約は契約管理画面からいつでも行えます。
+        か月分お得です。有料プランは解約しない限り選択した周期で自動更新され、
+        解約は契約管理画面からいつでも行えます。詳細は
+        <Link href="/legal" className="underline decoration-dotted underline-offset-2 hover:text-neutral-300">
+          特定商取引法に基づく表記
+        </Link>
+        をご確認ください。
       </p>
     </div>
   );

@@ -54,12 +54,18 @@ export default function ContactPage() {
 
       <section className="mt-8 border border-neutral-800 bg-neutral-900/60 p-5 text-center">
         <h2 className="text-[11px] text-neutral-500">メールアドレス</h2>
-        <a
-          href={`mailto:${LEGAL_CONFIG.email}`}
-          className="mt-1 inline-block text-lg font-semibold text-emerald-400 hover:underline"
-        >
-          {LEGAL_CONFIG.email}
-        </a>
+        {LEGAL_CONFIG.email.trim() !== "" ? (
+          <a
+            href={`mailto:${LEGAL_CONFIG.email}`}
+            className="mt-1 inline-block text-lg font-semibold text-emerald-400 hover:underline"
+          >
+            {LEGAL_CONFIG.email}
+          </a>
+        ) : (
+          <p className="mt-1 text-sm text-neutral-400">
+            現在、メールアドレスを準備中です。公開まで今しばらくお待ちください。
+          </p>
+        )}
       </section>
 
       <section className="mt-8 grid gap-3 sm:grid-cols-2">
