@@ -2,7 +2,7 @@
  * AI プロバイダーの「選択中」を端末に記憶するヘルパー(クライアント専用)。
  *
  * - 保存先は `localStorage`(キー: `novellm:ai:provider`)。値は BYOK プロバイダーの id。
- * - AI パネル(AiPanel)で選んだ値と、本文エディタの英訳(NovelEditor)が同じ値を見る。
+ * - AI チャットで選んだ値と、本文エディタの英訳(NovelEditor)が同じ値を見る。
  * - SSR では `window` が無いので常に undefined。localStorage が使えない環境
  *   (プライベートモード等)でも例外を投げず、従来どおり既定プロバイダーで動く。
  * - 壊れた値(プロバイダー id は `crypto.randomUUID()` なので UUID 形式)は無視する。

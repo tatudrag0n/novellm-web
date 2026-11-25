@@ -23,14 +23,13 @@ export const LANE_LABELS: Record<Lane, string> = {
   right: "右カラム",
 };
 
-export type EditorBlockId = "toolbar" | "outline" | "body" | "ai" | "revisions";
+export type EditorBlockId = "toolbar" | "outline" | "body" | "revisions";
 
 /** ブロックの表示順の基準(この順で React に並べ、位置は CSS で決める) */
 export const EDITOR_BLOCK_IDS: readonly EditorBlockId[] = [
   "toolbar",
   "outline",
   "body",
-  "ai",
   "revisions",
 ] as const;
 
@@ -38,7 +37,6 @@ export const EDITOR_BLOCK_LABELS: Record<EditorBlockId, string> = {
   toolbar: "ツールバー",
   outline: "話一覧",
   body: "本文",
-  ai: "AIパネル",
   revisions: "保存履歴",
 };
 
@@ -75,7 +73,6 @@ export interface EditorLayout {
 export const HIDEABLE_BLOCK_IDS: readonly EditorBlockId[] = [
   "toolbar",
   "outline",
-  "ai",
   "revisions",
 ] as const;
 
@@ -83,13 +80,13 @@ export function isHideableBlock(id: EditorBlockId): boolean {
   return (HIDEABLE_BLOCK_IDS as readonly string[]).includes(id);
 }
 
-/** 既定配置: 左=話一覧 / メイン=ツールバー→本文 / 右=保存履歴→AIパネル */
+/** 既定配置: 左=話一覧 / メイン=ツールバー→本文 / 右=保存履歴 */
 export const DEFAULT_EDITOR_LAYOUT: EditorLayout = {
   version: 2,
   lanes: {
     left: ["outline"],
     main: ["toolbar", "body"],
-    right: ["revisions", "ai"],
+    right: ["revisions"],
   },
   sizes: DEFAULT_EDITOR_SIZES,
   hidden: [],
@@ -168,7 +165,7 @@ export const EDITOR_LAYOUT_PRESETS: readonly {
     label: "本文に集中",
     build: () => ({
       ...resetEditorLayout(),
-      hidden: ["outline", "revisions", "ai"],
+      hidden: ["outline", "revisions"],
     }),
   },
   {
@@ -177,26 +174,6 @@ export const EDITOR_LAYOUT_PRESETS: readonly {
     build: () => ({
       ...resetEditorLayout(),
       sizes: { lanes: { left: 160, right: 160 }, heights: {} },
-    }),
-  },
-  {
-    id: "ai-side",
-    label: "AIと並べて書く",
-    build: () => ({
-      version: 2,
-      lanes: { left: ["outline"], main: ["toolbar", "body"], right: ["ai", "revisions"] },
-      sizes: { lanes: { left: 224, right: 480 }, heights: {} },
-      hidden: [],
-    }),
-  },
-  {
-    id: "ai-left",
-    label: "左にAI",
-    build: () => ({
-      version: 2,
-      lanes: { left: ["ai"], main: ["toolbar", "body"], right: ["outline", "revisions"] },
-      sizes: { lanes: { left: 400, right: 288 }, heights: {} },
-      hidden: [],
     }),
   },
 ];
