@@ -270,27 +270,35 @@ export const chatActionSchema = z.discriminatedUnion("type", [
     kind: z.enum(["volume", "chapter", "episode", "scene"]),
     title: z.string().trim().max(200).optional(),
     parentTitle: z.string().trim().min(1).max(200).optional(),
+    /** 親の内部 ID(parentTitle より優先) */
+    parentId: z.string().trim().min(1).max(64).optional(),
   }),
   z.object({
     type: z.literal("unit.update"),
     title: z.string().trim().min(1).max(200),
+    unitId: z.string().trim().min(1).max(64).optional(),
     newTitle: z.string().trim().min(1).max(200).optional(),
     /** null は「親を外してルートにする」。未指定は移動しない */
     parentTitle: z.string().trim().min(1).max(200).nullable().optional(),
+    /** 移動先の親の内部 ID(parentTitle より優先)。null でルートへ */
+    parentId: z.string().trim().min(1).max(64).nullable().optional(),
   }),
   z.object({
     type: z.literal("unit.delete"),
     title: z.string().trim().min(1).max(200),
+    unitId: z.string().trim().min(1).max(64).optional(),
   }),
   z.object({
     type: z.literal("doc.set"),
     unitTitle: z.string().trim().min(1).max(200),
+    unitId: z.string().trim().min(1).max(64).optional(),
     text: z.string().max(200_000),
     mode: z.enum(["replace", "append"]).optional(),
   }),
   z.object({
     type: z.literal("doc.restore_revision"),
     unitTitle: z.string().trim().min(1).max(200),
+    unitId: z.string().trim().min(1).max(64).optional(),
     revisionId: z.string().trim().min(1).max(100).optional(),
   }),
   z.object({
@@ -301,12 +309,14 @@ export const chatActionSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("expression.update"),
     text: z.string().trim().min(1).max(500),
+    expressionId: z.string().trim().min(1).max(64).optional(),
     newText: z.string().trim().min(1).max(500).optional(),
     fields: expressionFieldsSchema.optional(),
   }),
   z.object({
     type: z.literal("expression.delete"),
     text: z.string().trim().min(1).max(500),
+    expressionId: z.string().trim().min(1).max(64).optional(),
   }),
   z.object({
     type: z.literal("ruby_preset.create"),
@@ -316,12 +326,14 @@ export const chatActionSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("ruby_preset.update"),
     name: z.string().trim().min(1).max(100),
+    presetId: z.string().trim().min(1).max(64).optional(),
     newName: z.string().trim().min(1).max(100).optional(),
     fields: rubyPresetFieldsSchema.optional(),
   }),
   z.object({
     type: z.literal("ruby_preset.delete"),
     name: z.string().trim().min(1).max(100),
+    presetId: z.string().trim().min(1).max(64).optional(),
   }),
   z.object({
     type: z.literal("layout.update"),
@@ -331,6 +343,7 @@ export const chatActionSchema = z.discriminatedUnion("type", [
     type: z.literal("image.delete"),
     kind: z.enum(["cover", "character"]).optional(),
     characterName: z.string().trim().min(1).max(100).optional(),
+    characterId: z.string().trim().min(1).max(64).optional(),
     index: z.number().int().min(0).max(100).optional(),
   }),
   z.object({
@@ -984,9 +997,20 @@ async function loadImages(cache: StoreCache, userId: string, workId: string): Pr
   return cache.images;
 }
 
-/** タイトルで話を 1 件に特定する(同名が複数ある場合はエラー) */
-async function resolveUnit(cache: StoreCache, userId: string, workId: string, title: string): Promise<UnitRow> {
+/** 話を 1 件に特定する。内部 ID があれば ID で引き、同名の話も区別できる。無ければタイトル照合(同名が複数ある場合はエラー) */
+async function resolveUnit(
+  cache: StoreCache,
+  userId: string,
+  workId: string,
+  title: string,
+  id?: string,
+): Promise<UnitRow> {
   const units = await loadUnits(cache, userId, workId);
+  if (id) {
+    const byId = units.find((row) => row.id === id);
+    if (!byId) throw new Error(`指定された ID の話が見つかりません`);
+    return byId;
+  }
   const key = normalizeKey(title);
   const matches = units.filter((row) => normalizeKey(row.title) === key);
   if (matches.length === 0) throw new Error(`話「${title}」が見つかりません`);
@@ -1003,7 +1027,9 @@ async function resolveImageTarget(
 ): Promise<WorkImageRow> {
   let images = await loadImages(cache, userId, workId);
   if (action.kind) images = images.filter((row) => row.kind === action.kind);
-  if (action.characterName) {
+  if (action.characterId) {
+    images = images.filter((row) => row.characterId === action.characterId);
+  } else if (action.characterName) {
     const characters = await loadCharacters(cache, userId, workId);
     const key = normalizeKey(action.characterName);
     const character = characters.find((row) => matchesCharacter(row, key));
@@ -1343,8 +1369,8 @@ async function runAction(
     }
     case "unit.create": {
       let parentId: string | null = null;
-      if (action.parentTitle) {
-        const parent = await resolveUnit(cache, userId, workId, action.parentTitle);
+      if (action.parentId || action.parentTitle) {
+        const parent = await resolveUnit(cache, userId, workId, action.parentTitle ?? "", action.parentId);
         parentId = parent.id;
       }
       const created = await createUnit(userId, workId, {
@@ -1356,15 +1382,21 @@ async function runAction(
       return `${action.kind}${action.parentTitle ? ` / 親: ${action.parentTitle}` : ""}`;
     }
     case "unit.update": {
-      const current = await resolveUnit(cache, userId, workId, action.title);
+      const current = await resolveUnit(cache, userId, workId, action.title, action.unitId);
       const parts: string[] = [];
       if (action.newTitle && action.newTitle !== current.title) {
         await updateUnitTitle(userId, current.id, action.newTitle);
         parts.push(`タイトル: ${current.title} → ${action.newTitle}`);
       }
-      if (action.parentTitle !== undefined) {
+      if (action.parentId !== undefined || action.parentTitle !== undefined) {
         const parent =
-          action.parentTitle === null ? null : await resolveUnit(cache, userId, workId, action.parentTitle);
+          action.parentId !== undefined
+            ? action.parentId === null
+              ? null
+              : await resolveUnit(cache, userId, workId, "", action.parentId)
+            : action.parentTitle === null
+              ? null
+              : await resolveUnit(cache, userId, workId, action.parentTitle!);
         await moveUnit(userId, current.id, parent?.id ?? null);
         parts.push(parent ? `親を「${parent.title}」へ移動` : "親を外してルートへ移動");
       }
@@ -1373,13 +1405,13 @@ async function runAction(
       return parts.join(" / ");
     }
     case "unit.delete": {
-      const current = await resolveUnit(cache, userId, workId, action.title);
+      const current = await resolveUnit(cache, userId, workId, action.title, action.unitId);
       await deleteUnit(userId, current.id);
       cache.units = (cache.units ?? []).filter((row) => row.id !== current.id);
       return "自動バックアップから復元できます";
     }
     case "doc.set": {
-      const unit = await resolveUnit(cache, userId, workId, action.unitTitle);
+      const unit = await resolveUnit(cache, userId, workId, action.unitTitle, action.unitId);
       const mode = action.mode ?? "replace";
       let docJson: string;
       if (mode === "append") {
@@ -1392,7 +1424,7 @@ async function runAction(
       return `${saved.charCount.toLocaleString()}文字${mode === "append" ? " (追記)" : " (置き換え・履歴にも保存)"}`;
     }
     case "doc.restore_revision": {
-      const unit = await resolveUnit(cache, userId, workId, action.unitTitle);
+      const unit = await resolveUnit(cache, userId, workId, action.unitTitle, action.unitId);
       const revisions = await listRevisions(userId, unit.id);
       const target = action.revisionId
         ? revisions.find((row) => row.id === action.revisionId)
@@ -1426,11 +1458,16 @@ async function runAction(
     }
     case "expression.update": {
       const expressions = await loadExpressions(cache, userId, workId);
-      const key = normalizeKey(action.text);
-      const matches = expressions.filter((row) => normalizeKey(row.text) === key);
-      if (matches.length === 0) throw new Error("表現が見つかりません");
-      if (matches.length > 1) throw new Error("一致する表現が複数あります");
-      const current = matches[0]!;
+      const current = resolveTarget(
+        expressions,
+        action.expressionId,
+        (row) => normalizeKey(row.text) === normalizeKey(action.text),
+        {
+          byIdNotFound: `指定された ID の表現が見つかりません`,
+          byNameNotFound: `表現が見つかりません`,
+          ambiguous: `一致する表現が複数あります`,
+        },
+      );
       const changed = compactFields(action.fields ?? {});
       if (Object.keys(changed).length === 0 && action.newText === undefined) {
         throw new Error("表現の変更内容がありません");
@@ -1453,12 +1490,18 @@ async function runAction(
     }
     case "expression.delete": {
       const expressions = await loadExpressions(cache, userId, workId);
-      const key = normalizeKey(action.text);
-      const matches = expressions.filter((row) => normalizeKey(row.text) === key);
-      if (matches.length === 0) throw new Error("表現が見つかりません");
-      if (matches.length > 1) throw new Error("一致する表現が複数あります");
-      await deleteExpression(userId, matches[0]!.id);
-      cache.expressions = (cache.expressions ?? []).filter((row) => row.id !== matches[0]!.id);
+      const current = resolveTarget(
+        expressions,
+        action.expressionId,
+        (row) => normalizeKey(row.text) === normalizeKey(action.text),
+        {
+          byIdNotFound: `指定された ID の表現が見つかりません`,
+          byNameNotFound: `表現が見つかりません`,
+          ambiguous: `一致する表現が複数あります`,
+        },
+      );
+      await deleteExpression(userId, current.id);
+      cache.expressions = (cache.expressions ?? []).filter((row) => row.id !== current.id);
       return "自動バックアップから復元できます";
     }
     case "ruby_preset.create": {
@@ -1484,11 +1527,16 @@ async function runAction(
     }
     case "ruby_preset.update": {
       const presets = await loadPresets(cache, userId, workId);
-      const key = normalizeKey(action.name);
-      const matches = presets.filter((row) => normalizeKey(row.name) === key);
-      if (matches.length === 0) throw new Error(`プリセット「${action.name}」が見つかりません`);
-      if (matches.length > 1) throw new Error(`プリセット「${action.name}」が複数あります`);
-      const current = matches[0]!;
+      const current = resolveTarget(
+        presets,
+        action.presetId,
+        (row) => normalizeKey(row.name) === normalizeKey(action.name),
+        {
+          byIdNotFound: `指定された ID のプリセットが見つかりません`,
+          byNameNotFound: `プリセット「${action.name}」が見つかりません`,
+          ambiguous: `プリセット「${action.name}」が複数あります`,
+        },
+      );
       const changed = compactFields(action.fields ?? {});
       const rules: Partial<RubyPreset["rules"]> = {};
       if (changed.dictionary) rules.dictionary = changed.dictionary as RubyPreset["rules"]["dictionary"];
@@ -1511,12 +1559,18 @@ async function runAction(
     }
     case "ruby_preset.delete": {
       const presets = await loadPresets(cache, userId, workId);
-      const key = normalizeKey(action.name);
-      const matches = presets.filter((row) => normalizeKey(row.name) === key);
-      if (matches.length === 0) throw new Error(`プリセット「${action.name}」が見つかりません`);
-      if (matches.length > 1) throw new Error(`プリセット「${action.name}」が複数あります`);
-      await deleteRubyPreset(userId, matches[0]!.id);
-      cache.presets = (cache.presets ?? []).filter((row) => row.id !== matches[0]!.id);
+      const current = resolveTarget(
+        presets,
+        action.presetId,
+        (row) => normalizeKey(row.name) === normalizeKey(action.name),
+        {
+          byIdNotFound: `指定された ID のプリセットが見つかりません`,
+          byNameNotFound: `プリセット「${action.name}」が見つかりません`,
+          ambiguous: `プリセット「${action.name}」が複数あります`,
+        },
+      );
+      await deleteRubyPreset(userId, current.id);
+      cache.presets = (cache.presets ?? []).filter((row) => row.id !== current.id);
       return "プリセットは作品バックアップの対象外のため、自動バックアップには含まれません";
     }
     case "layout.update": {

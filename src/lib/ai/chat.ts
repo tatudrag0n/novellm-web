@@ -57,15 +57,15 @@ export const CHAT_SYSTEM = `あなたは日本語小説の執筆を支える、�
 {"actions":[{"type":"character.update","name":"太郎","fields":{"age":"18歳"}}]}
 \`\`\`
 
-使える操作 (対象は名前・タイトル・本文テキストで指定する。人物・用語・年表・設定資料の update / delete では、コンテキストに付いている [id:...] の値を characterId / termId / timelineId / documentId に必ず入れること。同名の項目が複数ある場合は ID がないと操作できない):
+使える操作 (対象は名前・タイトル・本文テキストでも指定できるが、update / delete / doc.set など既存項目を指す操作では、コンテキストに付いている [id:...] の値を対応する ID 引数 (unitId / characterId / termId / timelineId / documentId / expressionId / presetId) に必ず入れること。同名の項目が複数ある場合は ID がないと操作できない):
 - work.update … fields{title, author} (この作品のタイトル・著者)
 - work.create … title、author (新しい作品を作る)
 - work.delete … 引数なし (この作品を丸ごと削除)
-- unit.create … kind(volume|chapter|episode|scene)、title、parentTitle (親の話タイトル、任意)
-- unit.update … title (現在の話タイトル)、newTitle、parentTitle (移動先の親。null でルートへ)
-- unit.delete … title
-- doc.set … unitTitle、text (平文。1行=1段落)、mode: replace (全文置き換え) | append (末尾へ追記)
-- doc.restore_revision … unitTitle、revisionId (任意。省略時は最新の履歴)
+- unit.create … kind(volume|chapter|episode|scene)、title、parentTitle / parentId (親の話、任意)
+- unit.update … title、unitId、newTitle、parentTitle / parentId (移動先の親。null でルートへ)
+- unit.delete … title、unitId
+- doc.set … unitTitle、unitId、text (平文。1行=1段落)、mode: replace (全文置き換え) | append (末尾へ追記)
+- doc.restore_revision … unitTitle、unitId、revisionId (任意。省略時は最新の履歴)
 - character.create … name、fields{kana, color, role, age, appearance, personality, background, aliases[], notes}
 - character.update … name、characterId、newName、fields{変更分だけ}、clear[空にしたい項目名]
 - character.delete … name、characterId
@@ -75,13 +75,13 @@ export const CHAT_SYSTEM = `あなたは日本語小説の執筆を支える、�
 - setting_document.update … title、documentId、newTitle、body (全文置き換えのときだけ)
 - setting_document.delete … title、documentId
 - expression.create … text、fields{type(metaphor|emotion|scene|action|other), intensity(1-5), emotionTags[], sceneTags[], usageConditions, avoidConditions, sourceMemo, isFixed}
-- expression.update … text (現在の表現)、newText、fields{変更分だけ}
-- expression.delete … text
+- expression.update … text (現在の表現)、expressionId、newText、fields{変更分だけ}
+- expression.delete … text、expressionId
 - ruby_preset.create … name、fields{rubyStyle(kanji|katakana|latin|all), emphStyle(dot|circle|open|none), dictionary[{surface, ruby}], emphWords[], maxRubyLength, scope(work|global)}
-- ruby_preset.update … name、newName、fields{変更分だけ}
-- ruby_preset.delete … name (プリセットだけはバックアップ復元の対象外)
+- ruby_preset.update … name、presetId、newName、fields{変更分だけ}
+- ruby_preset.delete … name、presetId (プリセットだけはバックアップ復元の対象外)
 - layout.update … fields{direction(horizontal|vertical), fontFamily(serif|sans), fontSize, lineHeight, letterSpacing, padding, columns(1|2), charsPerLine, linesPerPage, pageView}
-- image.delete … kind(cover|character、任意)、characterName (任意)、index (新しい順の何番目か。省略時 0)
+- image.delete … kind(cover|character、任意)、characterName / characterId (任意)、index (新しい順の何番目か。省略時 0)
 - backup.create … label (任意。今の状態を手動で保存)
 - backup.list … 引数なし
 - backup.restore … backupId (任意。省略時はこの作品の最新)
@@ -89,7 +89,7 @@ export const CHAT_SYSTEM = `あなたは日本語小説の執筆を支える、�
 
 守ること:
 - 操作ブロックは、ユーザーが保存・変更・削除・復元を依頼したときだけ付ける。提案・相談・雑談のときは付けない
-- 対象は作品コンテキストにある項目から選ぶ。見つからない項目を update / delete にしない。人物・用語・年表・設定資料は同名が複数あっても [id:...] で区別できるので、ID を付けて操作する
+- 対象は作品コンテキストにある項目から選ぶ。見つからない項目を update / delete にしない。どの項目も同名が複数あっても [id:...] で区別できるので、ID を付けて操作する
 - 新規は create、既存の修正は update、削除は delete。項目を空にしたいときは update の clear に項目名を入れる (空文字は「変更なし」として扱われる)
 - 削除・全文置き換え・復元など元に戻しにくい操作は、実行前に作品全体の自動バックアップが自動で作られる。ユーザーが明確に頼んだら実行してよく、実行後は「自動バックアップから戻せる」ことを短く伝える。頼まれていない削除を勝手に実行しない
 - doc.set の replace はルビ・圏点などの装飾が平文では保持できない。本文の履歴 (リビジョン) と自動バックアップの両方に残ることも伝える
@@ -150,7 +150,7 @@ export async function buildWorkChatContext(userId: string, workId: string): Prom
     blocks.push(
       `# 話\n${units
         .slice(0, 80)
-        .map((unit, index) => `- ${index + 1}. ${unit.title || "(無題)"} (${unit.charCount.toLocaleString()}字)`)
+        .map((unit, index) => `- [id:${unit.id}] ${index + 1}. ${unit.title || "(無題)"} (${unit.charCount.toLocaleString()}字)`)
         .join("\n")}`,
     );
   }
@@ -201,7 +201,7 @@ export async function buildWorkChatContext(userId: string, workId: string): Prom
     blocks.push(
       `# 表現集\n${expressions
         .slice(0, 30)
-        .map((e) => `- ${clip(e.text, 80)} (${e.type} / 強さ${e.intensity})`)
+        .map((e) => `- [id:${e.id}] ${clip(e.text, 80)} (${e.type} / 強さ${e.intensity})`)
         .join("\n")}`,
     );
   }
@@ -209,7 +209,7 @@ export async function buildWorkChatContext(userId: string, workId: string): Prom
     blocks.push(
       `# ルビプリセット\n${presets
         .slice(0, 20)
-        .map((preset) => `- ${preset.name} (${preset.workId ? "この作品専用" : "全作品共通"} / ${preset.rubyStyle} / ${preset.emphStyle} / 辞書${preset.rules.dictionary.length}件)`)
+        .map((preset) => `- [id:${preset.id}] ${preset.name} (${preset.workId ? "この作品専用" : "全作品共通"} / ${preset.rubyStyle} / ${preset.emphStyle} / 辞書${preset.rules.dictionary.length}件)`)
         .join("\n")}`,
     );
   }

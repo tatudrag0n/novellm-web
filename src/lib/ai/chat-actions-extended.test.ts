@@ -69,7 +69,8 @@ vi.mock("./action-backup", () => ({
 }));
 
 import { deleteCharacter, listCharacters, updateCharacter } from "@/lib/characters/store";
-import { createExpression, listExpressions } from "@/lib/expressions/store";
+import { createExpression, deleteExpression, listExpressions } from "@/lib/expressions/store";
+import { deleteRubyPreset, listRubyPresets } from "@/lib/ruby/store";
 import { createUnit, deleteUnit, getDoc, listUnits, saveDoc } from "@/lib/works/store";
 import { createAiBackup, listAiBackups, restoreAiBackup } from "./action-backup";
 import { applyChatActions, extractChatActions, isDestructiveAction } from "./chat-actions";
@@ -84,6 +85,9 @@ const mockedGetDoc = vi.mocked(getDoc);
 const mockedSaveDoc = vi.mocked(saveDoc);
 const mockedListExpressions = vi.mocked(listExpressions);
 const mockedCreateExpression = vi.mocked(createExpression);
+const mockedDeleteExpression = vi.mocked(deleteExpression);
+const mockedListRubyPresets = vi.mocked(listRubyPresets);
+const mockedDeleteRubyPreset = vi.mocked(deleteRubyPreset);
 const mockedCreateBackup = vi.mocked(createAiBackup);
 const mockedListBackups = vi.mocked(listAiBackups);
 const mockedRestoreBackup = vi.mocked(restoreAiBackup);
@@ -211,6 +215,73 @@ describe("applyChatActions (extended)", () => {
     ]);
     expect(results.at(-1)).toMatchObject({ type: "character.update", ok: true });
     expect(mockedUpdateCharacter).toHaveBeenCalledWith("user-1", "c-2", expect.objectContaining({ age: "18歳" }));
+  });
+
+  it("同名の話が複数あっても unitId で狙った方だけ削除・本文保存できる", async () => {
+    mockedListUnits.mockResolvedValue([{ ...unit1 }, { ...unit1, id: "u-2" }]);
+    const byTitle = await applyChatActions("user-1", "work-1", [
+      { type: "unit.delete", title: "第1話" },
+    ]);
+    expect(byTitle.at(-1)).toMatchObject({ type: "unit.delete", ok: false });
+    expect(mockedDeleteUnit).not.toHaveBeenCalled();
+
+    const byId = await applyChatActions("user-1", "work-1", [
+      { type: "unit.delete", title: "第1話", unitId: "u-2" },
+    ]);
+    expect(mockedDeleteUnit).toHaveBeenCalledWith("user-1", "u-2");
+    expect(byId.at(-1)).toMatchObject({ type: "unit.delete", ok: true });
+
+    const docResult = await applyChatActions("user-1", "work-1", [
+      { type: "doc.set", unitTitle: "第1話", unitId: "u-2", text: "本文" },
+    ]);
+    expect(docResult.at(-1)).toMatchObject({ type: "doc.set", ok: true });
+    expect(mockedSaveDoc.mock.calls.at(-1)![1]).toBe("u-2");
+  });
+
+  it("同じ表現が複数あっても expressionId で狙った方だけ削除できる", async () => {
+    const expression = {
+      id: "e-1",
+      workId: "work-1",
+      text: "心臓が跳ねた",
+      type: "emotion" as const,
+      intensity: 3,
+      emotionTags: [],
+      sceneTags: [],
+      usageConditions: "",
+      avoidConditions: "",
+      sourceMemo: "",
+      isFixed: false,
+      targetCharIds: [],
+      usageCount: 0,
+      createdAt: "",
+      updatedAt: "",
+    };
+    mockedListExpressions.mockResolvedValue([expression, { ...expression, id: "e-2" }]);
+    const results = await applyChatActions("user-1", "work-1", [
+      { type: "expression.delete", text: "心臓が跳ねた", expressionId: "e-2" },
+    ]);
+    expect(mockedDeleteExpression).toHaveBeenCalledWith("user-1", "e-2");
+    expect(results.at(-1)).toMatchObject({ type: "expression.delete", ok: true });
+  });
+
+  it("同名プリセットが複数あっても presetId で狙った方だけ削除できる", async () => {
+    const preset = {
+      id: "p-1",
+      userId: "user-1",
+      workId: "work-1",
+      name: "標準",
+      rubyStyle: "kanji" as const,
+      emphStyle: "dot" as const,
+      rules: { dictionary: [], emphWords: [], maxRubyLength: 0 },
+      createdAt: "",
+      updatedAt: "",
+    };
+    mockedListRubyPresets.mockResolvedValue([preset, { ...preset, id: "p-2" }]);
+    const results = await applyChatActions("user-1", "work-1", [
+      { type: "ruby_preset.delete", name: "標準", presetId: "p-2" },
+    ]);
+    expect(mockedDeleteRubyPreset).toHaveBeenCalledWith("user-1", "p-2");
+    expect(results.at(-1)).toMatchObject({ type: "ruby_preset.delete", ok: true });
   });
 
   it("バックアップに失敗したら削除を実行しない", async () => {
