@@ -68,7 +68,7 @@ vi.mock("./action-backup", () => ({
   restoreAiBackup: vi.fn(),
 }));
 
-import { deleteCharacter, listCharacters } from "@/lib/characters/store";
+import { deleteCharacter, listCharacters, updateCharacter } from "@/lib/characters/store";
 import { createExpression, listExpressions } from "@/lib/expressions/store";
 import { createUnit, deleteUnit, getDoc, listUnits, saveDoc } from "@/lib/works/store";
 import { createAiBackup, listAiBackups, restoreAiBackup } from "./action-backup";
@@ -76,6 +76,7 @@ import { applyChatActions, extractChatActions, isDestructiveAction } from "./cha
 
 const mockedListCharacters = vi.mocked(listCharacters);
 const mockedDeleteCharacter = vi.mocked(deleteCharacter);
+const mockedUpdateCharacter = vi.mocked(updateCharacter);
 const mockedListUnits = vi.mocked(listUnits);
 const mockedCreateUnit = vi.mocked(createUnit);
 const mockedDeleteUnit = vi.mocked(deleteUnit);
@@ -176,6 +177,40 @@ describe("applyChatActions (extended)", () => {
     expect(mockedDeleteCharacter).toHaveBeenCalledWith("user-1", "c-1");
     expect(results[0]).toMatchObject({ type: "backup.create", ok: true, backupId: "backup-1" });
     expect(results[1]).toMatchObject({ type: "character.delete", ok: true, backupId: "backup-1" });
+  });
+
+  it("同名の人物が複数いても characterId で狙った方だけ削除できる", async () => {
+    mockedListCharacters.mockResolvedValue([{ ...taro }, { ...taro, id: "c-2" }]);
+    const byName = await applyChatActions("user-1", "work-1", [
+      { type: "character.delete", name: "太郎" },
+    ]);
+    expect(byName.at(-1)).toMatchObject({ type: "character.delete", ok: false });
+    expect(mockedDeleteCharacter).not.toHaveBeenCalled();
+
+    const byId = await applyChatActions("user-1", "work-1", [
+      { type: "character.delete", name: "太郎", characterId: "c-2" },
+    ]);
+    expect(mockedDeleteCharacter).toHaveBeenCalledWith("user-1", "c-2");
+    expect(byId.at(-1)).toMatchObject({ type: "character.delete", ok: true });
+  });
+
+  it("存在しない characterId は失敗し、削除しない", async () => {
+    const results = await applyChatActions("user-1", "work-1", [
+      { type: "character.delete", name: "太郎", characterId: "nope" },
+    ]);
+    expect(results.at(-1)).toMatchObject({ type: "character.delete", ok: false });
+    expect(results.at(-1)!.detail).toContain("ID");
+    expect(mockedDeleteCharacter).not.toHaveBeenCalled();
+  });
+
+  it("characterId で更新すると同名の別人には触れない", async () => {
+    mockedListCharacters.mockResolvedValue([{ ...taro }, { ...taro, id: "c-2" }]);
+    mockedUpdateCharacter.mockImplementation(async (_userId, id, input) => ({ ...taro, id, ...input }) as never);
+    const results = await applyChatActions("user-1", "work-1", [
+      { type: "character.update", name: "太郎", characterId: "c-2", fields: { age: "18歳" } },
+    ]);
+    expect(results.at(-1)).toMatchObject({ type: "character.update", ok: true });
+    expect(mockedUpdateCharacter).toHaveBeenCalledWith("user-1", "c-2", expect.objectContaining({ age: "18歳" }));
   });
 
   it("バックアップに失敗したら削除を実行しない", async () => {

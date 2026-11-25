@@ -29,8 +29,8 @@ import {
 /** どのブロックも 1 回だけ現れることを確認する */
 function expectAllBlocksOnce(layout: EditorLayout): void {
   const all = LANES.flatMap((lane) => layout.lanes[lane]);
-  expect(all).toHaveLength(5);
-  expect(new Set(all).size).toBe(5);
+  expect(all).toHaveLength(4);
+  expect(new Set(all).size).toBe(4);
 }
 
 describe("parseEditorLayout", () => {
@@ -40,7 +40,7 @@ describe("parseEditorLayout", () => {
     expect(DEFAULT_EDITOR_LAYOUT.lanes).toEqual({
       left: ["outline"],
       main: ["toolbar", "body"],
-      right: ["revisions", "ai"],
+      right: ["revisions"],
     });
   });
 
@@ -63,7 +63,7 @@ describe("parseEditorLayout", () => {
     const layout = parseEditorLayout(raw);
     expect(layout.lanes.left).toEqual(["outline"]);
     expect(layout.lanes.main).toEqual(["toolbar", "body"]);
-    expect(layout.lanes.right).toEqual(["revisions", "ai"]);
+    expect(layout.lanes.right).toEqual(["revisions"]);
     expectAllBlocksOnce(layout);
   });
 
@@ -73,12 +73,12 @@ describe("parseEditorLayout", () => {
       lanes: {
         left: ["outline", "outline"],
         main: ["toolbar", "body"],
-        right: ["ai", "revisions", "body"],
+        right: ["revisions", "outline", "body"],
       },
     });
     const layout = parseEditorLayout(raw);
     expect(layout.lanes.left).toEqual(["outline"]);
-    expect(layout.lanes.right).toEqual(["ai", "revisions"]);
+    expect(layout.lanes.right).toEqual(["revisions"]);
     expectAllBlocksOnce(layout);
   });
 
@@ -87,19 +87,19 @@ describe("parseEditorLayout", () => {
     const layout = parseEditorLayout(raw);
     expect(layout.lanes.left).toEqual(["outline"]);
     expect(layout.lanes.main).toEqual(["toolbar", "body"]);
-    expect(layout.lanes.right).toEqual(["revisions", "ai"]);
+    expect(layout.lanes.right).toEqual(["revisions"]);
     expectAllBlocksOnce(layout);
   });
 
   it("利用者が並べ替えた順序を保つ", () => {
     const raw = JSON.stringify({
       version: 2,
-      lanes: { left: ["ai"], main: ["body", "toolbar"], right: ["revisions", "outline"] },
+      lanes: { left: ["revisions"], main: ["body", "toolbar"], right: ["outline"] },
     });
     const layout = parseEditorLayout(raw);
     expect(layout).toEqual({
       version: 2,
-      lanes: { left: ["ai"], main: ["body", "toolbar"], right: ["revisions", "outline"] },
+      lanes: { left: ["revisions"], main: ["body", "toolbar"], right: ["outline"] },
       sizes: DEFAULT_EDITOR_SIZES,
       hidden: [],
     });
@@ -117,7 +117,7 @@ describe("serializeEditorLayout", () => {
     expect(parsed).toEqual({
       version: 2,
       hidden: [],
-      lanes: { left: ["outline"], main: ["toolbar", "body"], right: ["revisions", "ai"] },
+      lanes: { left: ["outline"], main: ["toolbar", "body"], right: ["revisions"] },
       sizes: { lanes: { left: 256, right: 320 }, heights: {} },
     });
     expect(EDITOR_LAYOUT_STORAGE_KEY).toBe("novellm:works-editor-layout:v2");
@@ -140,34 +140,31 @@ describe("moveBlock", () => {
   });
 
   it("レーンの途中へ挿入できる", () => {
-    const layout = moveBlock(DEFAULT_EDITOR_LAYOUT, "ai", "left", 1);
-    expect(layout.lanes.left).toEqual(["outline", "ai"]);
-    expect(layout.lanes.right).toEqual(["revisions"]);
+    const layout = moveBlock(DEFAULT_EDITOR_LAYOUT, "revisions", "left", 1);
+    expect(layout.lanes.left).toEqual(["outline", "revisions"]);
+    expect(layout.lanes.right).toEqual([]);
   });
 
   it("空になったレーンへ移動できる", () => {
     const emptied = moveBlock(DEFAULT_EDITOR_LAYOUT, "outline", "main", 0);
     expect(emptied.lanes.left).toEqual([]);
-    const layout = moveBlock(emptied, "ai", "left", 0);
-    expect(layout.lanes.left).toEqual(["ai"]);
+    const layout = moveBlock(emptied, "revisions", "left", 0);
+    expect(layout.lanes.left).toEqual(["revisions"]);
     expect(layout.lanes.main).toEqual(["outline", "toolbar", "body"]);
-    expect(layout.lanes.right).toEqual(["revisions"]);
+    expect(layout.lanes.right).toEqual([]);
   });
 
   it("範囲外の index は端へ丸める", () => {
     expect(moveBlock(DEFAULT_EDITOR_LAYOUT, "toolbar", "right", 99).lanes.right).toEqual([
       "revisions",
-      "ai",
       "toolbar",
     ]);
     expect(moveBlock(DEFAULT_EDITOR_LAYOUT, "toolbar", "right", -5).lanes.right).toEqual([
       "toolbar",
       "revisions",
-      "ai",
     ]);
     expect(moveBlock(DEFAULT_EDITOR_LAYOUT, "toolbar", "right", Number.NaN).lanes.right).toEqual([
       "revisions",
-      "ai",
       "toolbar",
     ]);
   });
@@ -198,7 +195,7 @@ describe("resetEditorLayout / 補助関数", () => {
     expect(defaultLaneOf("outline")).toBe("left");
     expect(defaultLaneOf("body")).toBe("main");
     expect(defaultLaneOf("revisions")).toBe("right");
-    expect(laneOfBlock(DEFAULT_EDITOR_LAYOUT, "ai")).toBe("right");
+    expect(laneOfBlock(DEFAULT_EDITOR_LAYOUT, "toolbar")).toBe("main");
     expect(laneOfBlock(DEFAULT_EDITOR_LAYOUT, "nope" as never)).toBeNull();
   });
 });
@@ -207,14 +204,14 @@ describe("サイズ(レーン幅・ブロック高さ)", () => {
   it("v1 形式から移行すると lanes を引き継ぎ sizes は既定になる", () => {
     const raw = JSON.stringify({
       version: 1,
-      lanes: { left: ["ai"], main: ["body", "toolbar"], right: ["revisions", "outline"] },
+      lanes: { left: ["revisions"], main: ["body", "toolbar"], right: ["outline"] },
     });
     const layout = parseEditorLayout(raw);
     expect(layout.version).toBe(2);
     expect(layout.lanes).toEqual({
-      left: ["ai"],
+      left: ["revisions"],
       main: ["body", "toolbar"],
-      right: ["revisions", "outline"],
+      right: ["outline"],
     });
     expect(layout.sizes).toEqual(DEFAULT_EDITOR_SIZES);
   });
@@ -222,18 +219,18 @@ describe("サイズ(レーン幅・ブロック高さ)", () => {
   it("v2 の sizes を復元できる", () => {
     const raw = JSON.stringify({
       version: 2,
-      lanes: { left: ["outline"], main: ["toolbar", "body"], right: ["revisions", "ai"] },
-      sizes: { lanes: { left: 300, right: 400 }, heights: { body: 480, ai: 300 } },
+      lanes: { left: ["outline"], main: ["toolbar", "body"], right: ["revisions"] },
+      sizes: { lanes: { left: 300, right: 400 }, heights: { body: 480, revisions: 300 } },
     });
     const layout = parseEditorLayout(raw);
     expect(layout.sizes.lanes).toEqual({ left: 300, right: 400 });
-    expect(layout.sizes.heights).toEqual({ body: 480, ai: 300 });
+    expect(layout.sizes.heights).toEqual({ body: 480, revisions: 300 });
   });
 
   it("範囲外のレーン幅はクランプする", () => {
     const raw = JSON.stringify({
       version: 2,
-      lanes: { left: ["outline"], main: ["toolbar", "body"], right: ["revisions", "ai"] },
+      lanes: { left: ["outline"], main: ["toolbar", "body"], right: ["revisions"] },
       sizes: { lanes: { left: -50, right: 99999 }, heights: {} },
     });
     const layout = parseEditorLayout(raw);
@@ -244,7 +241,7 @@ describe("サイズ(レーン幅・ブロック高さ)", () => {
   it("NaN のレーン幅は既定幅へ戻す", () => {
     const raw = JSON.stringify({
       version: 2,
-      lanes: { left: ["outline"], main: ["toolbar", "body"], right: ["revisions", "ai"] },
+      lanes: { left: ["outline"], main: ["toolbar", "body"], right: ["revisions"] },
       sizes: { lanes: { left: Number.NaN, right: "wide" }, heights: {} },
     });
     const layout = parseEditorLayout(raw);
@@ -254,16 +251,16 @@ describe("サイズ(レーン幅・ブロック高さ)", () => {
   it("高さの不正値は捨て、範囲外はクランプする", () => {
     const raw = JSON.stringify({
       version: 2,
-      lanes: { left: ["outline"], main: ["toolbar", "body"], right: ["revisions", "ai"] },
+      lanes: { left: ["outline"], main: ["toolbar", "body"], right: ["revisions"] },
       sizes: {
         lanes: { left: 256, right: 320 },
-        heights: { body: 5, ai: 100000, revisions: "auto", outline: null, unknown: 300 },
+        heights: { body: 5, revisions: 100000, outline: null, unknown: 300 },
       },
     });
     const layout = parseEditorLayout(raw);
     expect(layout.sizes.heights).toEqual({
       body: BLOCK_HEIGHT_MIN_PX,
-      ai: BLOCK_HEIGHT_MAX_PX,
+      revisions: BLOCK_HEIGHT_MAX_PX,
     });
   });
 
@@ -311,7 +308,7 @@ describe("サイズ(レーン幅・ブロック高さ)", () => {
   });
 
   it("resetEditorLayout はサイズも既定へ戻す", () => {
-    const sized = withBlockHeight(withLaneWidth(DEFAULT_EDITOR_LAYOUT, "right", 500), "ai", 500);
+    const sized = withBlockHeight(withLaneWidth(DEFAULT_EDITOR_LAYOUT, "right", 500), "revisions", 500);
     expect(sized.sizes).not.toEqual(DEFAULT_EDITOR_SIZES);
     expect(resetEditorLayout().sizes).toEqual(DEFAULT_EDITOR_SIZES);
 
@@ -338,12 +335,12 @@ describe("ブロックの非表示とプリセット", () => {
   });
 
   it("hidden は保存・復元で往復し、不正値は捨てられる", () => {
-    const layout = withBlockHidden(resetEditorLayout(), "ai", true);
-    expect(parseEditorLayout(serializeEditorLayout(layout)).hidden).toEqual(["ai"]);
+    const layout = withBlockHidden(resetEditorLayout(), "revisions", true);
+    expect(parseEditorLayout(serializeEditorLayout(layout)).hidden).toEqual(["revisions"]);
     const parsed = parseEditorLayout(
       JSON.stringify({
         version: 2,
-        lanes: { left: ["outline"], main: ["toolbar", "body"], right: ["revisions", "ai"] },
+        lanes: { left: ["outline"], main: ["toolbar", "body"], right: ["revisions"] },
         hidden: ["body", "outline", "outline", "unknown"],
       }),
     );
@@ -359,7 +356,7 @@ describe("ブロックの非表示とプリセット", () => {
       }
     }
     const focus = EDITOR_LAYOUT_PRESETS.find((p) => p.id === "focus")!.build();
-    expect(focus.hidden).toEqual(expect.arrayContaining(["outline", "revisions", "ai"]));
+    expect(focus.hidden).toEqual(expect.arrayContaining(["outline", "revisions"]));
   });
 
   it("レーン幅の範囲が広がっている(120〜720/960)", () => {
