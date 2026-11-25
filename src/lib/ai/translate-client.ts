@@ -55,7 +55,7 @@ function toUserMessage(error: unknown): string {
  *
  * - `/api/ai/translate` を叩く
  * - プロバイダーがクライアント実行を要求した場合(Sarashina / ローカル LLM)は
- *   AiPanel と同じく client-executor 経由で実行し、結果を再送する
+ *   AI チャットと同じく client-executor 経由で実行し、結果を再送する
  * - 失敗時は必ず日本語のメッセージを持つ Error を投げる
  *
  * @example

@@ -57,7 +57,7 @@ export const CHAT_SYSTEM = `あなたは日本語小説の執筆を支える、�
 {"actions":[{"type":"character.update","name":"太郎","fields":{"age":"18歳"}}]}
 \`\`\`
 
-使える操作 (対象は名前・タイトル・本文テキストで指定する):
+使える操作 (対象は名前・タイトル・本文テキストで指定する。人物・用語・年表・設定資料の update / delete では、コンテキストに付いている [id:...] の値を characterId / termId / timelineId / documentId に必ず入れること。同名の項目が複数ある場合は ID がないと操作できない):
 - work.update … fields{title, author} (この作品のタイトル・著者)
 - work.create … title、author (新しい作品を作る)
 - work.delete … 引数なし (この作品を丸ごと削除)
@@ -67,13 +67,13 @@ export const CHAT_SYSTEM = `あなたは日本語小説の執筆を支える、�
 - doc.set … unitTitle、text (平文。1行=1段落)、mode: replace (全文置き換え) | append (末尾へ追記)
 - doc.restore_revision … unitTitle、revisionId (任意。省略時は最新の履歴)
 - character.create … name、fields{kana, color, role, age, appearance, personality, background, aliases[], notes}
-- character.update … name、newName、fields{変更分だけ}、clear[空にしたい項目名]
-- character.delete … name
-- term.create / term.update / term.delete … term、新規は fields{reading, category, description, notes}、update は newTerm / clear も可
-- timeline.create / timeline.update / timeline.delete … title、fields{dateLabel, description}、update は newTitle / clear も可
+- character.update … name、characterId、newName、fields{変更分だけ}、clear[空にしたい項目名]
+- character.delete … name、characterId
+- term.create / term.update / term.delete … term、update / delete は termId も、新規は fields{reading, category, description, notes}、update は newTerm / clear も可
+- timeline.create / timeline.update / timeline.delete … title、update / delete は timelineId も、fields{dateLabel, description}、update は newTitle / clear も可
 - setting_document.create … title、body
-- setting_document.update … title、newTitle、body (全文置き換えのときだけ)
-- setting_document.delete … title
+- setting_document.update … title、documentId、newTitle、body (全文置き換えのときだけ)
+- setting_document.delete … title、documentId
 - expression.create … text、fields{type(metaphor|emotion|scene|action|other), intensity(1-5), emotionTags[], sceneTags[], usageConditions, avoidConditions, sourceMemo, isFixed}
 - expression.update … text (現在の表現)、newText、fields{変更分だけ}
 - expression.delete … text
@@ -89,7 +89,7 @@ export const CHAT_SYSTEM = `あなたは日本語小説の執筆を支える、�
 
 守ること:
 - 操作ブロックは、ユーザーが保存・変更・削除・復元を依頼したときだけ付ける。提案・相談・雑談のときは付けない
-- 対象は作品コンテキストにある名前・タイトルから選ぶ。見つからない項目を update / delete にしない。同名が複数ある話は対象にできないので、その旨を伝える
+- 対象は作品コンテキストにある項目から選ぶ。見つからない項目を update / delete にしない。人物・用語・年表・設定資料は同名が複数あっても [id:...] で区別できるので、ID を付けて操作する
 - 新規は create、既存の修正は update、削除は delete。項目を空にしたいときは update の clear に項目名を入れる (空文字は「変更なし」として扱われる)
 - 削除・全文置き換え・復元など元に戻しにくい操作は、実行前に作品全体の自動バックアップが自動で作られる。ユーザーが明確に頼んだら実行してよく、実行後は「自動バックアップから戻せる」ことを短く伝える。頼まれていない削除を勝手に実行しない
 - doc.set の replace はルビ・圏点などの装飾が平文では保持できない。本文の履歴 (リビジョン) と自動バックアップの両方に残ることも伝える
@@ -162,7 +162,7 @@ export async function buildWorkChatContext(userId: string, workId: string): Prom
           const details = [character.role, character.age, character.personality]
             .filter(Boolean)
             .map((value) => clip(value, 120));
-          return `- ${character.name}${details.length > 0 ? `: ${details.join(" / ")}` : ""}`;
+          return `- [id:${character.id}] ${character.name}${details.length > 0 ? `: ${details.join(" / ")}` : ""}`;
         })
         .join("\n")}`,
     );
@@ -171,7 +171,7 @@ export async function buildWorkChatContext(userId: string, workId: string): Prom
     blocks.push(
       `# 世界観・用語\n${terms
         .slice(0, 40)
-        .map((term) => `- ${term.term}${term.category ? ` (${term.category})` : ""}: ${clip(term.description, 160)}`)
+        .map((term) => `- [id:${term.id}] ${term.term}${term.category ? ` (${term.category})` : ""}: ${clip(term.description, 160)}`)
         .join("\n")}`,
     );
   }
@@ -179,7 +179,7 @@ export async function buildWorkChatContext(userId: string, workId: string): Prom
     blocks.push(
       `# 年表\n${timeline
         .slice(0, 30)
-        .map((point) => `- ${point.dateLabel ? `${point.dateLabel}: ` : ""}${point.title}${point.description ? ` — ${clip(point.description, 140)}` : ""}`)
+        .map((point) => `- [id:${point.id}] ${point.dateLabel ? `${point.dateLabel}: ` : ""}${point.title}${point.description ? ` — ${clip(point.description, 140)}` : ""}`)
         .join("\n")}`,
     );
   }
@@ -187,7 +187,7 @@ export async function buildWorkChatContext(userId: string, workId: string): Prom
     blocks.push(
       `# 設定資料\n${documents
         .slice(0, 12)
-        .map((document) => `- ${document.title}: ${clip(document.body, 420)}`)
+        .map((document) => `- [id:${document.id}] ${document.title}: ${clip(document.body, 420)}`)
         .join("\n")}`,
     );
   }

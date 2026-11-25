@@ -4,7 +4,6 @@ import Link from "next/link";
 import type { Editor } from "@tiptap/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { AiPanel } from "@/components/ai/AiPanel";
 import { FormatToolbar, NovelEditor, useNovelEditor } from "@/components/editor/NovelEditor";
 import { countChars } from "@/lib/docText";
 import { hasFeature, type PlanId } from "@/lib/billing/plans";
@@ -135,10 +134,6 @@ export function WorkEditor({
       // 一覧の再取得に失敗しても編集は続けられるため無視する
     }
   }, [work.id]);
-  const [aiOpen, setAiOpen] = useState(false);
-  // memo 化した AiPanel を親の再レンダリングから守るため、参照を安定させる
-  const closeAiPanel = useCallback(() => setAiOpen(false), []);
-
   // ---- 公開設定・来歴（AI 生成度） ----
   const [publishOpen, setPublishOpen] = useState(false);
   const [publishInfo, setPublishInfo] = useState({
@@ -149,9 +144,6 @@ export function WorkEditor({
   });
   const [provenanceNonce, setProvenanceNonce] = useState(0);
   const hintBagRef = useRef<ProvenanceHintBag>(createHintBag());
-  const registerAiText = useCallback((text: string): void => {
-    registerHintText(hintBagRef.current, "ai", text);
-  }, []);
   useEffect(() => {
     setPasteRecorder((text) => registerHintText(hintBagRef.current, "paste", text));
     return () => setPasteRecorder(null);
@@ -501,7 +493,6 @@ export function WorkEditor({
   const blockVisible = (id: EditorBlockId): boolean => {
     // 配置で非表示にしたブロックは、編集モードでのみ(プレースホルダとして)見える
     if (isBlockHidden(layout, id)) return layoutEditMode;
-    if (id === "ai") return layoutEditMode || (aiOpen && activeId !== null);
     if (id === "revisions") return layoutEditMode || revisions !== null;
     return true;
   };
@@ -998,19 +989,6 @@ export function WorkEditor({
         </Link>
         <button
           type="button"
-          onClick={() => setAiOpen((v) => !v)}
-          disabled={!activeId}
-          className={`px-2.5 py-1 text-[10px] transition-colors disabled:text-neutral-500 ${
-            aiOpen
-              ? "bg-neutral-700 text-white hover:bg-neutral-600"
-              : "bg-neutral-800 text-neutral-300 hover:bg-neutral-700"
-          }`}
-          title="本文を見ながら使う従来のクイック操作"
-        >
-          クイックAI
-        </button>
-        <button
-          type="button"
           onClick={() => void save("manual")}
           disabled={!activeId || saveStatus === "saving"}
           className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
@@ -1085,15 +1063,6 @@ export function WorkEditor({
       )}
     </section>
   );
-
-  const aiBlock =
-    aiOpen && activeId ? (
-      <AiPanel editor={editor} unitId={activeId} onClose={closeAiPanel} onAiInsert={registerAiText} />
-    ) : layoutEditMode ? (
-      <div className="flex h-full min-h-0 items-center justify-center border border-dashed border-neutral-700 p-2 text-center text-[11px] text-neutral-500">
-        AIパネル(ツールバーの AI ボタンで開きます)
-      </div>
-    ) : null;
 
   const revisionsBlock = revisions ? (
     <aside className="flex h-full min-h-0 w-full flex-col border-l border-neutral-800 bg-neutral-950">
@@ -1259,7 +1228,6 @@ export function WorkEditor({
           {frameFor("outline", outlineBlock)}
           {frameFor("toolbar", toolbarBlock)}
           {frameFor("body", bodyBlock)}
-          {frameFor("ai", aiBlock)}
           {frameFor("revisions", revisionsBlock)}
 
           {/* 編集モードでは空のレーンにもドロップできるようにする */}

@@ -185,6 +185,8 @@ export const chatActionSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("character.update"),
     name: z.string().trim().min(1).max(100),
+    /** 内部 ID(コンテキストの [id:...])。指定時は名前検索より優先し、同名の人物も区別できる */
+    characterId: z.string().trim().min(1).max(64).optional(),
     newName: z.string().trim().min(1).max(100).optional(),
     fields: characterFieldsSchema.optional(),
     /** 空にしたい項目名 (kana / role / age / appearance / personality / background / aliases / notes / color) */
@@ -198,6 +200,7 @@ export const chatActionSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("term.update"),
     term: z.string().trim().min(1).max(200),
+    termId: z.string().trim().min(1).max(64).optional(),
     newTerm: z.string().trim().min(1).max(200).optional(),
     fields: termFieldsSchema.optional(),
     clear: clearField,
@@ -210,6 +213,7 @@ export const chatActionSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("timeline.update"),
     title: z.string().trim().min(1).max(200),
+    timelineId: z.string().trim().min(1).max(64).optional(),
     newTitle: z.string().trim().min(1).max(200).optional(),
     fields: timelineFieldsSchema.optional(),
     clear: clearField,
@@ -222,24 +226,29 @@ export const chatActionSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("setting_document.update"),
     title: z.string().trim().min(1).max(200),
+    documentId: z.string().trim().min(1).max(64).optional(),
     newTitle: z.string().trim().min(1).max(200).optional(),
     body: z.string().max(200_000).optional(),
   }),
   z.object({
     type: z.literal("character.delete"),
     name: z.string().trim().min(1).max(100),
+    characterId: z.string().trim().min(1).max(64).optional(),
   }),
   z.object({
     type: z.literal("term.delete"),
     term: z.string().trim().min(1).max(200),
+    termId: z.string().trim().min(1).max(64).optional(),
   }),
   z.object({
     type: z.literal("timeline.delete"),
     title: z.string().trim().min(1).max(200),
+    timelineId: z.string().trim().min(1).max(64).optional(),
   }),
   z.object({
     type: z.literal("setting_document.delete"),
     title: z.string().trim().min(1).max(200),
+    documentId: z.string().trim().min(1).max(64).optional(),
   }),
   z.object({
     type: z.literal("work.update"),
@@ -913,6 +922,28 @@ function matchesCharacter(row: CharacterRow, key: string): boolean {
   return [row.name, row.kana, ...row.aliases].some((value) => value !== "" && normalizeKey(value) === key);
 }
 
+/**
+ * 更新・削除の対象を特定する。内部 ID が指定されていれば ID で一意に引き、
+ * 同名の項目が複数あっても区別できる。ID が無ければ従来どおり名前で照合する
+ * (0 件・複数件はエラー)。ID は作品コンテキストの [id:...] から AI が渡す。
+ */
+function resolveTarget<T extends { id: string }>(
+  rows: T[],
+  id: string | undefined,
+  matches: (row: T) => boolean,
+  messages: { byIdNotFound: string; byNameNotFound: string; ambiguous: string },
+): T {
+  if (id) {
+    const byId = rows.find((row) => row.id === id);
+    if (!byId) throw new Error(messages.byIdNotFound);
+    return byId;
+  }
+  const found = rows.filter(matches);
+  if (found.length === 0) throw new Error(messages.byNameNotFound);
+  if (found.length > 1) throw new Error(messages.ambiguous);
+  return found[0]!;
+}
+
 async function loadCharacters(cache: StoreCache, userId: string, workId: string): Promise<CharacterRow[]> {
   cache.characters ??= await listCharacters(userId, workId);
   return cache.characters;
@@ -1015,11 +1046,17 @@ async function runAction(
     }
     case "character.update": {
       const characters = await loadCharacters(cache, userId, workId);
-      const key = normalizeKey(action.name);
-      const matches = characters.filter((row) => matchesCharacter(row, key));
-      if (matches.length === 0) throw new Error(`人物「${action.name}」が見つかりません`);
-      if (matches.length > 1) throw new Error(`人物「${action.name}」に一致する項目が複数あります`);
-      const current = matches[0]!;
+      const current = resolveTarget(
+        characters,
+        action.characterId,
+        (row) => matchesCharacter(row, normalizeKey(action.name)),
+        {
+          byIdNotFound: `指定された ID の人物が見つかりません`,
+          byNameNotFound: `人物「${action.name}」が見つかりません`,
+          ambiguous: `人物「${action.name}」に一致する項目が複数あります`,
+        },
+      );
+      const key = normalizeKey(current.name);
       const changed = compactFields(action.fields ?? {});
       if (Object.keys(changed).length === 0 && action.newName === undefined && !(action.clear && action.clear.length > 0)) {
         throw new Error(`人物「${action.name}」の変更内容がありません`);
@@ -1069,11 +1106,17 @@ async function runAction(
     }
     case "term.update": {
       const terms = await loadTerms(cache, userId, workId);
-      const key = normalizeKey(action.term);
-      const matches = terms.filter((row) => normalizeKey(row.term) === key);
-      if (matches.length === 0) throw new Error(`用語「${action.term}」が見つかりません`);
-      if (matches.length > 1) throw new Error(`用語「${action.term}」に一致する項目が複数あります`);
-      const current = matches[0]!;
+      const current = resolveTarget(
+        terms,
+        action.termId,
+        (row) => normalizeKey(row.term) === normalizeKey(action.term),
+        {
+          byIdNotFound: `指定された ID の用語が見つかりません`,
+          byNameNotFound: `用語「${action.term}」が見つかりません`,
+          ambiguous: `用語「${action.term}」に一致する項目が複数あります`,
+        },
+      );
+      const key = normalizeKey(current.term);
       const changed = compactFields(action.fields ?? {});
       if (Object.keys(changed).length === 0 && action.newTerm === undefined && !(action.clear && action.clear.length > 0)) {
         throw new Error(`用語「${action.term}」の変更内容がありません`);
@@ -1120,11 +1163,17 @@ async function runAction(
     }
     case "timeline.update": {
       const points = await loadTimeline(cache, userId, workId);
-      const key = normalizeKey(action.title);
-      const matches = points.filter((row) => normalizeKey(row.title) === key);
-      if (matches.length === 0) throw new Error(`年表「${action.title}」が見つかりません`);
-      if (matches.length > 1) throw new Error(`年表「${action.title}」に一致する項目が複数あります`);
-      const current = matches[0]!;
+      const current = resolveTarget(
+        points,
+        action.timelineId,
+        (row) => normalizeKey(row.title) === normalizeKey(action.title),
+        {
+          byIdNotFound: `指定された ID の年表が見つかりません`,
+          byNameNotFound: `年表「${action.title}」が見つかりません`,
+          ambiguous: `年表「${action.title}」に一致する項目が複数あります`,
+        },
+      );
+      const key = normalizeKey(current.title);
       const changed = compactFields(action.fields ?? {});
       if (Object.keys(changed).length === 0 && action.newTitle === undefined && !(action.clear && action.clear.length > 0)) {
         throw new Error(`年表「${action.title}」の変更内容がありません`);
@@ -1174,11 +1223,16 @@ async function runAction(
     }
     case "setting_document.update": {
       const documents = await loadDocuments(cache, userId, workId);
-      const key = normalizeKey(action.title);
-      const matches = documents.filter((row) => normalizeKey(row.title) === key);
-      if (matches.length === 0) throw new Error(`設定資料「${action.title}」が見つかりません`);
-      if (matches.length > 1) throw new Error(`設定資料「${action.title}」が複数あります`);
-      const current = matches[0]!;
+      const current = resolveTarget(
+        documents,
+        action.documentId,
+        (row) => normalizeKey(row.title) === normalizeKey(action.title),
+        {
+          byIdNotFound: `指定された ID の設定資料が見つかりません`,
+          byNameNotFound: `設定資料「${action.title}」が見つかりません`,
+          ambiguous: `設定資料「${action.title}」が複数あります`,
+        },
+      );
       const nextTitle = action.newTitle ?? current.title;
       if (action.body === undefined && action.newTitle === undefined) {
         throw new Error(`設定資料「${action.title}」の変更内容がありません`);
@@ -1198,43 +1252,66 @@ async function runAction(
     }
     case "character.delete": {
       const characters = await loadCharacters(cache, userId, workId);
-      const key = normalizeKey(action.name);
-      const matches = characters.filter((row) => matchesCharacter(row, key));
-      if (matches.length === 0) throw new Error(`人物「${action.name}」が見つかりません`);
-      if (matches.length > 1) throw new Error(`人物「${action.name}」に一致する項目が複数あります`);
-      const current = matches[0]!;
+      const current = resolveTarget(
+        characters,
+        action.characterId,
+        (row) => matchesCharacter(row, normalizeKey(action.name)),
+        {
+          byIdNotFound: `指定された ID の人物が見つかりません`,
+          byNameNotFound: `人物「${action.name}」が見つかりません`,
+          ambiguous: `人物「${action.name}」に一致する項目が複数あります`,
+        },
+      );
       await deleteCharacter(userId, current.id);
       cache.characters = (cache.characters ?? []).filter((row) => row.id !== current.id);
       return "自動バックアップから復元できます";
     }
     case "term.delete": {
       const terms = await loadTerms(cache, userId, workId);
-      const key = normalizeKey(action.term);
-      const matches = terms.filter((row) => normalizeKey(row.term) === key);
-      if (matches.length === 0) throw new Error(`用語「${action.term}」が見つかりません`);
-      if (matches.length > 1) throw new Error(`用語「${action.term}」に一致する項目が複数あります`);
-      await deleteTerm(userId, matches[0]!.id);
-      cache.terms = (cache.terms ?? []).filter((row) => row.id !== matches[0]!.id);
+      const current = resolveTarget(
+        terms,
+        action.termId,
+        (row) => normalizeKey(row.term) === normalizeKey(action.term),
+        {
+          byIdNotFound: `指定された ID の用語が見つかりません`,
+          byNameNotFound: `用語「${action.term}」が見つかりません`,
+          ambiguous: `用語「${action.term}」に一致する項目が複数あります`,
+        },
+      );
+      await deleteTerm(userId, current.id);
+      cache.terms = (cache.terms ?? []).filter((row) => row.id !== current.id);
       return "自動バックアップから復元できます";
     }
     case "timeline.delete": {
       const points = await loadTimeline(cache, userId, workId);
-      const key = normalizeKey(action.title);
-      const matches = points.filter((row) => normalizeKey(row.title) === key);
-      if (matches.length === 0) throw new Error(`年表「${action.title}」が見つかりません`);
-      if (matches.length > 1) throw new Error(`年表「${action.title}」に一致する項目が複数あります`);
-      await deleteTimelinePoint(userId, matches[0]!.id);
-      cache.timeline = (cache.timeline ?? []).filter((row) => row.id !== matches[0]!.id);
+      const current = resolveTarget(
+        points,
+        action.timelineId,
+        (row) => normalizeKey(row.title) === normalizeKey(action.title),
+        {
+          byIdNotFound: `指定された ID の年表が見つかりません`,
+          byNameNotFound: `年表「${action.title}」が見つかりません`,
+          ambiguous: `年表「${action.title}」に一致する項目が複数あります`,
+        },
+      );
+      await deleteTimelinePoint(userId, current.id);
+      cache.timeline = (cache.timeline ?? []).filter((row) => row.id !== current.id);
       return "自動バックアップから復元できます";
     }
     case "setting_document.delete": {
       const documents = await loadDocuments(cache, userId, workId);
-      const key = normalizeKey(action.title);
-      const matches = documents.filter((row) => normalizeKey(row.title) === key);
-      if (matches.length === 0) throw new Error(`設定資料「${action.title}」が見つかりません`);
-      if (matches.length > 1) throw new Error(`設定資料「${action.title}」が複数あります`);
-      await deleteSettingDocument(userId, matches[0]!.id);
-      cache.documents = (cache.documents ?? []).filter((row) => row.id !== matches[0]!.id);
+      const current = resolveTarget(
+        documents,
+        action.documentId,
+        (row) => normalizeKey(row.title) === normalizeKey(action.title),
+        {
+          byIdNotFound: `指定された ID の設定資料が見つかりません`,
+          byNameNotFound: `設定資料「${action.title}」が見つかりません`,
+          ambiguous: `設定資料「${action.title}」が複数あります`,
+        },
+      );
+      await deleteSettingDocument(userId, current.id);
+      cache.documents = (cache.documents ?? []).filter((row) => row.id !== current.id);
       return "自動バックアップから復元できます";
     }
     case "work.update": {
