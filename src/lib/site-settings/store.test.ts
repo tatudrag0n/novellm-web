@@ -82,7 +82,7 @@ describe("site-settings store", () => {
     expect(saved.version).toBe(DEFAULT_SITE_SETTINGS.version);
     expect(saved.siteName).toBe(DEFAULT_SITE_SETTINGS.siteName);
     expect(saved.themeDefault).toBe("system");
-    expect(saved.headerNav.map((item) => item.key)).toEqual(["works", "ai", "billing", "security"]);
+    expect(saved.headerNav.map((item) => item.key)).toEqual(["works", "explore", "ai", "billing", "security"]);
   });
 
   it("DB の JSON が壊れていても既定値を返す", async () => {
