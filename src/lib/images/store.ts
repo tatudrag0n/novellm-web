@@ -64,3 +64,25 @@ export async function deleteWorkImage(userId: string, imageId: string): Promise<
   await db.delete(workImages).where(eq(workImages.id, imageId));
   await deleteImage(row.storageKey);
 }
+
+/** 公開作品の表紙画像だけを、未ログインでも取得できるようにするための参照。 */
+export async function getPublicCoverImage(
+  imageId: string,
+): Promise<typeof workImages.$inferSelect | null> {
+  const db = await getDb();
+  const row = (
+    await db
+      .select({ image: workImages })
+      .from(workImages)
+      .innerJoin(works, eq(workImages.workId, works.id))
+      .where(
+        and(
+          eq(workImages.id, imageId),
+          eq(workImages.kind, "cover"),
+          eq(works.visibility, "public"),
+        ),
+      )
+      .limit(1)
+  )[0];
+  return row?.image ?? null;
+}

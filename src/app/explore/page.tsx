@@ -3,6 +3,9 @@ import { listPublicWorks } from "@/lib/works/publishing";
 import { WORK_GENRES } from "@/lib/works/tags";
 import { ProvenanceBar, aiRatePercent } from "@/components/works/ProvenanceBar";
 import { getStatsForWorks } from "@/lib/social/store";
+import { PublicFooter } from "@/components/layout/PublicFooter";
+import { PublicHeader } from "@/components/layout/PublicHeader";
+import { WorkCover } from "@/components/read/WorkCover";
 
 export const dynamic = "force-dynamic";
 
@@ -57,20 +60,10 @@ export default async function ExplorePage({
   };
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-4xl px-4 py-8">
-      <header className="flex items-center justify-between">
-        <Link href="/" className="text-sm font-bold tracking-wide text-neutral-100">
-          Novellm
-        </Link>
-        <Link
-          href="/works"
-          className="border border-neutral-700 px-3 py-1.5 text-xs text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300"
-        >
-          執筆をはじめる
-        </Link>
-      </header>
+    <div className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-4 py-8 sm:px-6">
+      <PublicHeader />
 
-      <h1 className="mt-8 text-xl font-bold text-neutral-50">公開作品</h1>
+      <h1 className="mt-10 text-xl font-bold text-neutral-50">公開作品</h1>
       <p className="mt-1 text-xs leading-relaxed text-neutral-400">
         Novellm で執筆され、作者が公開した作品です。AI生成度は、外部の文章への推定判定ではなく、
         Novellm 内の制作記録に基づく来歴表示です。
@@ -163,15 +156,22 @@ export default async function ExplorePage({
           </Link>
         </div>
       ) : (
-        <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+        <ul className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {works.map((work) => {
             const workStats = stats.get(work.id);
             return (
               <li key={work.id}>
                 <Link
                   href={`/read/${work.slug}`}
-                  className="block h-full border border-neutral-800 bg-neutral-900 px-5 py-4 transition-colors hover:border-emerald-700 hover:bg-neutral-800/70"
+                  className="flex h-full gap-3 border border-neutral-800 bg-neutral-900 px-4 py-4 transition-colors hover:border-emerald-700 hover:bg-neutral-800/70"
                 >
+                  <WorkCover
+                    title={work.title}
+                    author={work.author || "作者未設定"}
+                    coverImageId={work.coverImageId}
+                    className="w-20 shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
                   <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1 truncate text-sm font-semibold text-neutral-50">
                       {work.title}
@@ -224,6 +224,7 @@ export default async function ExplorePage({
                       </div>
                     </div>
                   )}
+                  </div>
                 </Link>
               </li>
             );
@@ -231,29 +232,9 @@ export default async function ExplorePage({
         </ul>
       )}
 
-      <footer className="mt-12 flex flex-wrap gap-4 border-t border-neutral-800 pt-4 text-[10px] text-neutral-600">
-        <Link href="/" className="hover:text-neutral-300">
-          トップ
-        </Link>
-        <Link href="/pricing" className="hover:text-neutral-300">
-          料金
-        </Link>
-        <Link href="/help" className="hover:text-neutral-300">
-          ヘルプ
-        </Link>
-        <Link href="/terms" className="hover:text-neutral-300">
-          利用規約
-        </Link>
-        <Link href="/privacy" className="hover:text-neutral-300">
-          プライバシーポリシー
-        </Link>
-        <Link href="/legal" className="hover:text-neutral-300">
-          特定商取引法に基づく表記
-        </Link>
-        <Link href="/contact" className="hover:text-neutral-300">
-          お問い合わせ
-        </Link>
-      </footer>
-    </main>
+      <div className="mt-12">
+        <PublicFooter />
+      </div>
+    </div>
   );
 }

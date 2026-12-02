@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 const linkClass =
-  "px-2.5 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200";
+  "whitespace-nowrap px-2.5 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200";
 const primaryClass =
-  "bg-emerald-600 px-3 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500";
+  "whitespace-nowrap bg-emerald-600 px-3 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500";
 
 /**
  * ランディングページのナビ。
