@@ -8,6 +8,11 @@ import {
 } from "@/lib/works/publishing";
 import { buildLayoutStyleSheet, layoutDataAttributes } from "@/lib/layout/css";
 import { DocRenderer } from "@/components/read/DocRenderer";
+import { Comments } from "@/components/read/Comments";
+import { SaveReadPosition } from "@/components/read/ReadProgress";
+import { SocialBar } from "@/components/read/SocialBar";
+import { getCurrentUserId } from "@/lib/auth";
+import { recordView } from "@/lib/social/store";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +32,8 @@ export default async function PublicReaderPage({
   if (!doc) notFound();
   const unit = units.find((u) => u.id === unitId);
   if (!unit) notFound();
+  await recordView(work.id, unitId);
+  const viewerId = await getCurrentUserId();
 
   const leafUnits = units.filter((u) => u.kind === "episode" || u.kind === "scene");
   const index = leafUnits.findIndex((u) => u.id === unitId);
@@ -92,6 +99,15 @@ export default async function PublicReaderPage({
           <span />
         )}
       </nav>
+
+      <SaveReadPosition workId={work.id} unitId={unitId} />
+      <SocialBar slug={work.slug} workId={work.id} authorId={work.authorId} unitId={unitId} />
+      <Comments
+        slug={work.slug}
+        workId={work.id}
+        unitId={unitId}
+        canModerate={viewerId === work.authorId}
+      />
     </main>
   );
 }

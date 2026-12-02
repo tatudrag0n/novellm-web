@@ -107,6 +107,9 @@ beforeEach(() => {
     publicSlug: null,
     publishedAt: null,
     showProvenance: true,
+    genre: "",
+    tags: [],
+    status: "serializing" as const,
     createdAt: "",
     updatedAt: "",
   });
@@ -119,6 +122,7 @@ beforeEach(() => {
       sortKey: "001",
       charCount: 3000,
       docExists: true,
+      publishAt: null,
       updatedAt: "",
     },
   ]);

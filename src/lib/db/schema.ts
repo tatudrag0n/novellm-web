@@ -82,6 +82,9 @@ export const works = sqliteTable(
     publicSlug: text("public_slug").unique(),
     publishedAt: integer("published_at", { mode: "timestamp" }),
     showProvenance: integer("show_provenance").notNull().default(1),
+    genre: text("genre").notNull().default(""),
+    tags: text("tags").notNull().default("[]"),
+    status: text("status").notNull().default("serializing"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -101,6 +104,8 @@ export const units = sqliteTable(
     kind: text("kind", { enum: ["volume", "chapter", "episode", "scene"] }).notNull(),
     title: text("title").notNull().default(""),
     sortKey: text("sort_key").notNull(),
+    /** 予約投稿。NULL は即時公開、未来日時の話は公開側に出ない */
+    publishAt: integer("publish_at", { mode: "timestamp" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -487,3 +492,142 @@ export const publishedSnapshots = sqliteTable("published_snapshots", {
     .notNull()
     .default(sql`(unixepoch())`),
 });
+
+/** 日次 PV 集計。unitId = "" は作品ページ自体の閲覧 */
+export const pageViews = sqliteTable(
+  "page_views",
+  {
+    id: text("id").primaryKey(),
+    workId: text("work_id")
+      .notNull()
+      .references(() => works.id, { onDelete: "cascade" }),
+    unitId: text("unit_id").notNull().default(""),
+    date: text("date").notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (table) => [
+    uniqueIndex("idx_page_views_unique").on(table.workId, table.unitId, table.date),
+    index("idx_page_views_date").on(table.date),
+  ],
+);
+
+export const workLikes = sqliteTable(
+  "work_likes",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    workId: text("work_id")
+      .notNull()
+      .references(() => works.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.workId] })],
+);
+
+export const unitLikes = sqliteTable(
+  "unit_likes",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    unitId: text("unit_id")
+      .notNull()
+      .references(() => units.id, { onDelete: "cascade" }),
+    workId: text("work_id")
+      .notNull()
+      .references(() => works.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.unitId] })],
+);
+
+export const bookmarks = sqliteTable(
+  "bookmarks",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    workId: text("work_id")
+      .notNull()
+      .references(() => works.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.workId] }),
+    index("idx_bookmarks_work").on(table.workId),
+  ],
+);
+
+export const follows = sqliteTable(
+  "follows",
+  {
+    followerId: text("follower_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.followerId, table.authorId] }),
+    index("idx_follows_author").on(table.authorId),
+  ],
+);
+
+export const comments = sqliteTable(
+  "comments",
+  {
+    id: text("id").primaryKey(),
+    workId: text("work_id")
+      .notNull()
+      .references(() => works.id, { onDelete: "cascade" }),
+    unitId: text("unit_id").references(() => units.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    parentId: text("parent_id").references((): AnySQLiteColumn => comments.id, {
+      onDelete: "cascade",
+    }),
+    body: text("body").notNull(),
+    hidden: integer("hidden").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (table) => [index("idx_comments_work").on(table.workId, table.unitId, table.createdAt)],
+);
+
+export const notifications = sqliteTable(
+  "notifications",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    workId: text("work_id").references(() => works.id, { onDelete: "cascade" }),
+    unitId: text("unit_id"),
+    message: text("message").notNull().default(""),
+    isRead: integer("is_read").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (table) => [index("idx_notifications_user").on(table.userId, table.isRead, table.createdAt)],
+);
+
+/** 近況ノート。workId があれば作品紐づき、無ければ作者の近況 */
+export const activityPosts = sqliteTable(
+  "activity_posts",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    workId: text("work_id").references(() => works.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("idx_activity_user").on(table.userId, table.createdAt),
+    index("idx_activity_work").on(table.workId, table.createdAt),
+  ],
+);

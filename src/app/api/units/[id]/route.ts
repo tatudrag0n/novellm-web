@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { errorResponse, getUserIdOr401 } from "@/lib/api-helpers";
-import { deleteUnit, updateUnitTitle } from "@/lib/works/store";
+import { deleteUnit, setUnitPublishAt, updateUnitTitle } from "@/lib/works/store";
 
 const UpdateUnitSchema = z.object({
-  title: z.string().max(200),
+  title: z.string().max(200).optional(),
+  /** 予約投稿の公開時刻（ISO文字列）。null で即時公開 */
+  publishAt: z.string().datetime().nullable().optional(),
 });
 
 export async function PATCH(
@@ -16,10 +18,19 @@ export async function PATCH(
   const { id } = await params;
   const parsed = UpdateUnitSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: "タイトルが不正です" }, { status: 400 });
+    return NextResponse.json({ error: "入力が不正です" }, { status: 400 });
   }
   try {
-    await updateUnitTitle(auth.userId, id, parsed.data.title);
+    if (parsed.data.title !== undefined) {
+      await updateUnitTitle(auth.userId, id, parsed.data.title);
+    }
+    if (parsed.data.publishAt !== undefined) {
+      await setUnitPublishAt(
+        auth.userId,
+        id,
+        parsed.data.publishAt ? new Date(parsed.data.publishAt) : null,
+      );
+    }
     return NextResponse.json({ ok: true });
   } catch (e) {
     return errorResponse(e);

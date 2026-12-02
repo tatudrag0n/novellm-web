@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { WorkRow } from "@/lib/works/types";
+import { WORK_GENRES } from "@/lib/works/tags";
 
 /**
  * 作品の公開設定パネル。公開すると誰でも読めるページが有効になり、
@@ -20,6 +21,9 @@ export function PublishPanel({
   const [slug, setSlug] = useState(work.publicSlug ?? "");
   const [description, setDescription] = useState(work.description);
   const [showProvenance, setShowProvenance] = useState(work.showProvenance);
+  const [genre, setGenre] = useState(work.genre);
+  const [tagsText, setTagsText] = useState(work.tags.join(", "));
+  const [workStatus, setWorkStatus] = useState<"serializing" | "completed">(work.status);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -34,7 +38,18 @@ export function PublishPanel({
       const res = await fetch(`/api/works/${work.id}/publishing`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ visibility, slug, description, showProvenance }),
+        body: JSON.stringify({
+          visibility,
+          slug,
+          description,
+          showProvenance,
+          genre,
+          tags: tagsText
+            .split(/[,、]/)
+            .map((tag) => tag.trim())
+            .filter(Boolean),
+          status: workStatus,
+        }),
       });
       const data = (await res.json()) as { work?: WorkRow; error?: string };
       if (!res.ok || !data.work) throw new Error(data.error ?? "保存に失敗しました");
@@ -139,6 +154,68 @@ export function PublishPanel({
               placeholder="公開ページに表示される紹介文"
               className="mt-1.5 w-full border border-neutral-700 bg-neutral-800 px-2 py-1.5 text-xs text-neutral-100 outline-none focus:border-emerald-600"
             />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="publish-genre" className="text-xs font-medium text-neutral-300">
+                ジャンル
+              </label>
+              <select
+                id="publish-genre"
+                value={genre}
+                onChange={(e) => setGenre(e.target.value)}
+                className="mt-1.5 w-full border border-neutral-700 bg-neutral-800 px-2 py-1.5 text-xs text-neutral-100 outline-none focus:border-emerald-600"
+              >
+                <option value="">未設定</option>
+                {WORK_GENRES.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <span className="text-xs font-medium text-neutral-300">連載状態</span>
+              <div className="mt-1.5 flex gap-2">
+                {(
+                  [
+                    { value: "serializing", label: "連載中" },
+                    { value: "completed", label: "完結" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setWorkStatus(opt.value)}
+                    aria-pressed={workStatus === opt.value}
+                    className={`flex-1 border px-2 py-1.5 text-xs transition-colors ${
+                      workStatus === opt.value
+                        ? "border-emerald-600 bg-emerald-950/50 text-emerald-200"
+                        : "border-neutral-700 text-neutral-400 hover:border-neutral-500"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="publish-tags" className="text-xs font-medium text-neutral-300">
+              タグ（カンマ区切り・最大10個）
+            </label>
+            <input
+              id="publish-tags"
+              value={tagsText}
+              onChange={(e) => setTagsText(e.target.value)}
+              placeholder="例: 転生, 最強, ダンジョン"
+              className="mt-1.5 w-full border border-neutral-700 bg-neutral-800 px-2 py-1.5 text-xs text-neutral-100 outline-none focus:border-emerald-600"
+            />
+            <p className="mt-1 text-[10px] text-neutral-500">
+              公開作品ページの検索・絞り込みに使われます。読者が作品を見つける手がかりです。
+            </p>
           </div>
 
           <label className="flex cursor-pointer items-start gap-2 text-xs text-neutral-300">
