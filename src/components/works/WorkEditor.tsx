@@ -828,6 +828,12 @@ export function WorkEditor({
           >
             設定・素材を管理 →
           </Link>
+          <Link
+            href={`/works/${work.id}/dialogue`}
+            className="text-[11px] text-neutral-400 transition-colors hover:text-emerald-300"
+          >
+            対話シム →
+          </Link>
           <button
             type="button"
             onClick={() => toggleOutline(true)}
