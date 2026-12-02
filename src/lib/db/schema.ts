@@ -631,3 +631,26 @@ export const activityPosts = sqliteTable(
     index("idx_activity_work").on(table.workId, table.createdAt),
   ],
 );
+
+export const dialogueSessions = sqliteTable(
+  "dialogue_sessions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    workId: text("work_id")
+      .notNull()
+      .references(() => works.id, { onDelete: "cascade" }),
+    title: text("title").notNull().default(""),
+    characterIds: text("character_ids").notNull().default("[]"),
+    situation: text("situation").notNull().default(""),
+    lines: text("lines").notNull().default("[]"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index("idx_dialogue_work").on(table.workId, table.updatedAt),
+    index("idx_dialogue_user").on(table.userId, table.updatedAt),
+  ],
+);
