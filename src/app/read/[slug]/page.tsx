@@ -6,6 +6,8 @@ import { Comments } from "@/components/read/Comments";
 import { ContinueReading } from "@/components/read/ReadProgress";
 import { SocialBar } from "@/components/read/SocialBar";
 import { getCurrentUserId } from "@/lib/auth";
+import { PublicHeader } from "@/components/layout/PublicHeader";
+import { WorkCover } from "@/components/read/WorkCover";
 import { listActivityForWork, recordView } from "@/lib/social/store";
 
 export const dynamic = "force-dynamic";
@@ -42,24 +44,44 @@ export default async function PublicWorkPage({
   const activity = await listActivityForWork(work.id);
   const units = await listPublicUnits(work.id);
   const byId = new Map(units.map((u) => [u.id, u]));
+  const firstReadableUnit =
+    units.find((unit) => unit.kind !== "volume" && unit.kind !== "chapter") ?? null;
   const snapshot = work.showProvenance ? work.snapshot : null;
 
   return (
     <main className="mx-auto min-h-screen w-full max-w-3xl px-4 py-8">
-      <header className="flex items-center justify-between text-xs">
+      <PublicHeader />
+      <p className="mt-6 text-xs">
         <Link href="/explore" className="text-neutral-400 transition-colors hover:text-emerald-300">
           ← 公開作品一覧
         </Link>
-        <Link href="/" className="font-bold text-neutral-200">
-          Novellm
-        </Link>
-      </header>
-
-      <h1 className="mt-8 text-2xl font-bold leading-snug text-neutral-50">{work.title}</h1>
-      <p className="mt-1 text-xs text-neutral-500">
-        {work.author || "作者未設定"} ・ 全 {work.totalChars.toLocaleString()} 字
-        {work.publishedAt && ` ・ ${new Date(work.publishedAt).toLocaleDateString("ja-JP")} 公開`}
       </p>
+
+      <div className="mt-5 flex gap-4 sm:gap-5">
+        <WorkCover
+          title={work.title}
+          author={work.author || "作者未設定"}
+          coverImageId={work.coverImageId}
+          className="w-24 shrink-0 sm:w-36"
+        />
+        <div className="min-w-0 flex-1">
+          <h1 className="font-serif text-2xl font-bold leading-snug text-neutral-50 sm:text-3xl">
+            {work.title}
+          </h1>
+          <p className="mt-1.5 text-xs text-neutral-500">
+            {work.author || "作者未設定"} ・ 全 {work.totalChars.toLocaleString()} 字
+            {work.publishedAt && ` ・ ${new Date(work.publishedAt).toLocaleDateString("ja-JP")} 公開`}
+          </p>
+          {firstReadableUnit && (
+            <Link
+              href={`/read/${work.slug}/${firstReadableUnit.id}`}
+              className="mt-4 inline-block bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-500"
+            >
+              第1話から読む
+            </Link>
+          )}
+        </div>
+      </div>
       {(work.genre || work.tags.length > 0 || work.status === "completed") && (
         <p className="mt-3 flex flex-wrap gap-1.5 text-[10px]">
           {work.genre && (
@@ -94,15 +116,15 @@ export default async function PublicWorkPage({
       <ContinueReading slug={work.slug} workId={work.id} />
 
       {snapshot && snapshot.breakdown.total > 0 && (
-        <section className="mt-4 border border-violet-900/60 bg-violet-950/20 px-4 py-3">
+        <section className="mt-4 border border-neutral-800 bg-neutral-900/60 px-4 py-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-xs font-semibold text-violet-200">
+            <h2 className="text-xs font-semibold text-neutral-100">
               AI生成度 {aiRatePercent(snapshot.breakdown)}%
-              <span className="ml-2 font-normal text-violet-300/70">公開時点の制作記録</span>
+              <span className="ml-2 font-normal text-neutral-500">公開時点の制作記録</span>
             </h2>
             <Link
               href={`/verify/${work.slug}`}
-              className="text-[11px] text-violet-300 underline decoration-dotted underline-offset-2 hover:text-violet-100"
+              className="text-[11px] text-emerald-400 underline decoration-dotted underline-offset-2 hover:text-emerald-300"
             >
               証明を確認する
             </Link>

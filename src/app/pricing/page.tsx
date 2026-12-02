@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { BrandLogo } from "@/components/layout/BrandLogo";
 import { PricingTable } from "@/components/billing/PricingTable";
-import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { PublicHeader } from "@/components/layout/PublicHeader";
 
 export const metadata = {
   title: "料金",
@@ -12,19 +11,7 @@ export const metadata = {
 export default function PricingPage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-6 py-10">
-      <header className="flex flex-wrap items-center gap-3">
-        <Link href="/" className="flex items-center gap-2">
-          <BrandLogo className="h-8 w-auto" />
-          
-        </Link>
-        <Link
-          href="/signin"
-          className="ml-auto bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
-        >
-          ログイン / 新規登録
-        </Link>
-        <ThemeToggle />
-      </header>
+      <PublicHeader />
 
       <div className="mt-10 text-center">
         <h1 className="text-2xl font-bold">料金プラン</h1>

@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { BrandLogo } from "@/components/layout/BrandLogo";
 import { LEGAL_CONFIG } from "@/lib/legal/config";
-import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { PublicHeader } from "@/components/layout/PublicHeader";
 
 const SECTIONS: Array<{ title: string; items: Array<{ q: string; a: string }> }> = [
   {
@@ -83,19 +82,7 @@ export const metadata = {
 export default function HelpPage() {
   return (
     <div className="mx-auto w-full max-w-3xl px-6 py-10">
-      <header className="flex flex-wrap items-center gap-3">
-        <Link href="/" className="flex items-center gap-2">
-          <BrandLogo className="h-8 w-auto" />
-          
-        </Link>
-        <Link
-          href="/signin"
-          className="ml-auto bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
-        >
-          ログイン / 新規登録
-        </Link>
-        <ThemeToggle />
-      </header>
+      <PublicHeader />
 
       <h1 className="mt-10 text-2xl font-bold">ヘルプ</h1>
       <p className="mt-2 text-xs text-neutral-400">

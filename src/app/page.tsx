@@ -1,9 +1,35 @@
 import Link from "next/link";
-import { BrandLogo } from "@/components/layout/BrandLogo";
-import { AuthNav } from "@/components/layout/AuthNav";
-import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { PublicFooter } from "@/components/layout/PublicFooter";
+import { PublicHeader } from "@/components/layout/PublicHeader";
+import { ProvenanceBar } from "@/components/works/ProvenanceBar";
+import { WorkCover } from "@/components/read/WorkCover";
+import { getStatsForWorks } from "@/lib/social/store";
+import { listPublicWorks } from "@/lib/works/publishing";
 
-const FEATURES = [
+export const metadata = {
+  description:
+    "ルビ・圏点の本文エディタ、人物設定、世界観、表現集、設定資料の AI 自動振り分けをひとつに。AI は BYOK で、使うモデルと費用を選べます。作品の公開、感想・フォロー・予約投稿・作者解析と、AI生成度の証明にも対応。",
+  alternates: { canonical: "/" },
+};
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "Novellm",
+  url: "https://novellm.mct-official.com",
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "Web",
+  description:
+    "日本語小説の執筆環境。ルビ・圏点の本文エディタ、人物設定、世界観、表現集、設定資料の AI 自動振り分けをひとつに。",
+  offers: {
+    "@type": "Offer",
+    price: "0",
+    priceCurrency: "JPY",
+    url: "https://novellm.mct-official.com/pricing",
+  },
+};
+
+const WRITE_FEATURES = [
   {
     title: "ルビ・圏点の本文エディタ",
     body: "日本語小説に必要なルビと圏点に対応。2 秒ごとの自動保存と履歴で、書きながら安心して進められます。",
@@ -26,78 +52,76 @@ const FEATURES = [
   },
   {
     title: "エクスポート",
-    body: "Markdown・平文・なろう記法で出力。書いたものを閉じ込めません。",
-  },
-  {
-    title: "作品の公開",
-    body: "書いた作品はそのまま公開して、組版やルビを保った読書ページで読んでもらえます。読むだけの利用も歓迎です。",
-  },
-  {
-    title: "AI生成度の可視化と公開証明",
-    body: "Novellm 内の制作記録から、人力・AI生成・貼り付けの割合を表示。公開時点の内訳と本文ハッシュを固定した証明ページで、誰でも検証できます。",
+    body: "Markdown・平文・カクヨム記法・なろう記法で出力。書いたものを閉じ込めません。",
   },
 ];
 
-export const metadata = {
-  description:
-    "ルビ・圏点の本文エディタ、人物設定、世界観、表現集、設定資料の AI 自動振り分けをひとつに。AI は BYOK で、使うモデルと費用を選べます。作品の公開と AI生成度の証明にも対応。",
-  alternates: { canonical: "/" },
-};
-
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "WebApplication",
-  name: "Novellm",
-  url: "https://novellm.mct-official.com",
-  applicationCategory: "BusinessApplication",
-  operatingSystem: "Web",
-  description:
-    "日本語小説の執筆環境。ルビ・圏点の本文エディタ、人物設定、世界観、表現集、設定資料の AI 自動振り分けをひとつに。",
-  offers: {
-    "@type": "Offer",
-    price: "0",
-    priceCurrency: "JPY",
-    url: "https://novellm.mct-official.com/pricing",
+const READ_FEATURES = [
+  {
+    title: "公開と発見",
+    body: "書いた作品はそのまま公開。ジャンル・タグ・キーワード検索と、新着・更新・人気の並び替えで読者に届きます。新人・新作バッジつき。",
   },
-};
+  {
+    title: "感想・いいね・フォロー",
+    body: "話ごと・作品ごとの感想（返信つき）、いいね、ブックマーク、作者フォロー。更新はフォロワーへ通知されます。",
+  },
+  {
+    title: "予約投稿",
+    body: "話ごとに公開日時を分単位で予約できます。連載の更新ペースを崩さずに書き溜められます。",
+  },
+  {
+    title: "作者ダッシュボード",
+    body: "総PV・日別PV・話別PVと到達率、いいね・ブックマーク・フォロワー数をいつでも確認できます。",
+  },
+];
 
-export default function Home() {
+function SectionHeading({
+  label,
+  title,
+  body,
+}: {
+  label: string;
+  title: string;
+  body: string;
+}) {
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-10">
+    <div>
+      <p className="text-[11px] tracking-[0.2em] text-emerald-500">{label}</p>
+      <h2 className="mt-1 text-xl font-bold">{title}</h2>
+      <p className="mt-1 text-xs leading-relaxed text-neutral-400">{body}</p>
+    </div>
+  );
+}
+
+function FeatureGrid({ items }: { items: { title: string; body: string }[] }) {
+  return (
+    <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {items.map((f) => (
+        <div key={f.title} className="border border-neutral-800 bg-neutral-900/60 p-4">
+          <h3 className="text-sm font-semibold">{f.title}</h3>
+          <p className="mt-1 text-[11px] leading-relaxed text-neutral-400">{f.body}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export default async function Home() {
+  const works = await listPublicWorks({ sort: "new", limit: 6 });
+  const stats =
+    works.length > 0
+      ? await getStatsForWorks(works.map((work) => work.id))
+      : new Map();
+
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 py-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <header className="flex flex-wrap items-center gap-3">
-        <Link href="/" className="flex items-center gap-2">
-          <BrandLogo className="h-8 w-auto" />
-          
-        </Link>
-        <nav className="ml-auto flex flex-wrap items-center gap-1 text-xs">
-          <Link
-            href="/explore"
-            className="px-2.5 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
-          >
-            公開作品
-          </Link>
-          <Link
-            href="/pricing"
-            className="px-2.5 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
-          >
-            料金
-          </Link>
-          <Link
-            href="/help"
-            className="px-2.5 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
-          >
-            ヘルプ
-          </Link>
-          <AuthNav />
-          <ThemeToggle />
-        </nav>
-      </header>
+      <PublicHeader />
 
-      <section className="py-16 text-center sm:py-24">
+      <section className="py-14 text-center sm:py-20">
         <p className="text-[11px] tracking-[0.2em] text-emerald-500">
           JAPANESE NOVEL WRITING
         </p>
@@ -110,7 +134,8 @@ export default function Home() {
           ルビと圏点の本文エディタ、人物設定、世界観、表現集。
           設定資料は AI が自動で振り分けます。AI は BYOK
           なので、使うモデルと費用はあなたが選べます。
-          書いた作品はそのまま公開でき、AI生成度の内訳も証明つきで示せます。
+          書いた作品はそのまま公開でき、感想とフォローで読者とつながり、
+          AI生成度の内訳も証明つきで示せます。
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <Link
@@ -137,7 +162,7 @@ export default function Home() {
         </p>
       </section>
 
-      <section className="pb-14">
+      <section className="pb-16">
         <figure className="border border-neutral-800 bg-neutral-900/60 p-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -154,50 +179,120 @@ export default function Home() {
         </figure>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {FEATURES.map((f) => (
-          <div
-            key={f.title}
-            className="border border-neutral-800 bg-neutral-900/60 p-4"
-          >
-            <h2 className="text-sm font-semibold">{f.title}</h2>
-            <p className="mt-1 text-[11px] leading-relaxed text-neutral-400">{f.body}</p>
+      {works.length > 0 ? (
+        <section className="pb-16">
+          <div className="flex items-end justify-between gap-3">
+            <SectionHeading
+              label="NOW PUBLISHING"
+              title="公開中の作品"
+              body="Novellm で書かれ、公開されている作品です。AI生成度は制作記録に基づく来歴表示です。"
+            />
+            <Link
+              href="/explore"
+              className="shrink-0 text-xs text-emerald-400 hover:underline"
+            >
+              作品一覧へ →
+            </Link>
           </div>
-        ))}
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {works.map((work) => {
+              const stat = stats.get(work.id);
+              return (
+                <Link
+                  key={work.id}
+                  href={`/read/${work.slug}`}
+                  className="flex gap-3 border border-neutral-800 bg-neutral-900/60 p-3 transition-colors hover:border-neutral-600"
+                >
+                  <WorkCover
+                    title={work.title}
+                    author={work.author}
+                    coverImageId={work.coverImageId}
+                    className="w-16 shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">{work.title}</p>
+                    <p className="mt-0.5 truncate text-[11px] text-neutral-500">
+                      {work.author} ・ {work.totalChars.toLocaleString()} 字
+                    </p>
+                    <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-neutral-400">
+                      {work.description || "あらすじはまだありません。"}
+                    </p>
+                    <p className="mt-1.5 text-[11px] text-neutral-500">
+                      {stat ? `${stat.views} PV ・ ♥ ${stat.likes} ・ ブクマ ${stat.bookmarks}` : ""}
+                    </p>
+                    {work.showProvenance && work.snapshot ? (
+                      <div className="mt-2">
+                        <ProvenanceBar
+                          totals={work.snapshot.breakdown}
+                          showLegend={false}
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      <section className="pb-16">
+        <SectionHeading
+          label="WRITE"
+          title="書くための道具が、全部入り"
+          body="エディタと設定管理と AI をひとつの作品スペースに。書くものと設定を往復しながら進められます。"
+        />
+        <FeatureGrid items={WRITE_FEATURES} />
       </section>
 
-      <section className="mt-12 grid gap-3 sm:grid-cols-2">
-        <figure className="border border-neutral-800 bg-neutral-900/60 p-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/work.webp"
-            alt="公開作品ページ。AI生成度の内訳バーと証明へのリンクが表示されている"
-            width={2880}
-            height={1800}
-            loading="lazy"
-            className="h-auto w-full"
-          />
-          <figcaption className="px-2 py-2 text-center text-[11px] text-neutral-500">
-            公開作品ページ：AI生成度の内訳を読者にそのまま示せます。
-          </figcaption>
-        </figure>
-        <figure className="border border-neutral-800 bg-neutral-900/60 p-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/verify.webp"
-            alt="公開証明ページ。AI生成度の内訳、本文ハッシュ、公開日時が表示されている"
-            width={2880}
-            height={1800}
-            loading="lazy"
-            className="h-auto w-full"
-          />
-          <figcaption className="px-2 py-2 text-center text-[11px] text-neutral-500">
-            公開証明ページ：公開時点の内訳と本文ハッシュを、誰でも検証できます。
-          </figcaption>
-        </figure>
+      <section className="pb-16">
+        <SectionHeading
+          label="PUBLISH & CONNECT"
+          title="公開すれば、読者とつながる"
+          body="公開した作品は検索と並び替えで見つけてもらえ、反応は通知とダッシュボードに届きます。"
+        />
+        <FeatureGrid items={READ_FEATURES} />
       </section>
 
-      <section className="mt-12 border border-neutral-800 bg-neutral-900/40 p-6 text-center">
+      <section className="pb-16">
+        <SectionHeading
+          label="PROVENANCE"
+          title="AI とどう書いたか、証明できる"
+          body="AI生成度は外部テキストへの推定判定ではなく、Novellm 内の制作記録に基づく来歴です。公開時点の内訳と本文ハッシュを固定し、誰でも検証できます。"
+        />
+        <div className="mt-5 grid items-start gap-3 sm:grid-cols-2">
+          <figure className="border border-neutral-800 bg-neutral-900/60 p-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/verify.webp"
+              alt="公開証明ページ。AI生成度の内訳、本文ハッシュ、公開日時が表示されている"
+              width={2880}
+              height={1800}
+              loading="lazy"
+              className="h-auto w-full"
+            />
+            <figcaption className="px-2 py-2 text-center text-[11px] text-neutral-500">
+              公開証明ページ：公開時点の内訳と本文ハッシュを、誰でも検証できます。
+            </figcaption>
+          </figure>
+          <figure className="border border-neutral-800 bg-neutral-900/60 p-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/work.webp"
+              alt="公開作品ページ。AI生成度の内訳バーと証明へのリンクが表示されている"
+              width={2880}
+              height={1800}
+              loading="lazy"
+              className="h-auto w-full"
+            />
+            <figcaption className="px-2 py-2 text-center text-[11px] text-neutral-500">
+              公開作品ページ：AI生成度の内訳を読者にそのまま示せます。
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section className="mb-12 border border-neutral-800 bg-neutral-900/40 p-6 text-center">
         <h2 className="text-sm font-semibold">AI の費用は、あなたのキーで。</h2>
         <p className="mx-auto mt-1 max-w-2xl text-[11px] leading-relaxed text-neutral-400">
           本文や設定は、あなたが登録した AI プロバイダーへ送信されます。
@@ -205,24 +300,7 @@ export default function Home() {
         </p>
       </section>
 
-      <footer className="mt-auto flex flex-wrap items-center gap-4 border-t border-neutral-800 pt-4 text-[10px] text-neutral-600">
-        <span>© Novellm</span>
-        <Link href="/terms" className="hover:text-neutral-300">
-          利用規約
-        </Link>
-        <Link href="/privacy" className="hover:text-neutral-300">
-          プライバシーポリシー
-        </Link>
-        <Link href="/legal" className="hover:text-neutral-300">
-          特定商取引法に基づく表記
-        </Link>
-        <Link href="/help" className="hover:text-neutral-300">
-          ヘルプ
-        </Link>
-        <Link href="/contact" className="hover:text-neutral-300">
-          お問い合わせ
-        </Link>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

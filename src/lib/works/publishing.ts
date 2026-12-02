@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, asc, desc, eq, gte, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, ne, sql } from "drizzle-orm";
 import { getDb, type AppDb } from "@/lib/db";
 import {
   pageViews,
@@ -7,6 +7,7 @@ import {
   settingDocuments,
   unitDocs,
   units,
+  workImages,
   workLikes,
   works,
 } from "@/lib/db/schema";
@@ -55,6 +56,7 @@ export interface PublicWorkView {
   genre: string;
   tags: string[];
   status: string;
+  coverImageId: string | null;
   snapshot: PublishedSnapshotView | null;
 }
 
@@ -208,6 +210,7 @@ function toPublicView(
   row: typeof works.$inferSelect,
   snapshot: PublishedSnapshotView | null,
   totalChars: number,
+  coverImageId: string | null = null,
 ): PublicWorkView {
   return {
     id: row.id,
@@ -223,8 +226,27 @@ function toPublicView(
     genre: row.genre ?? "",
     tags: parseTags(row.tags),
     status: row.status ?? "serializing",
+    coverImageId,
     snapshot,
   };
+}
+
+/** 作品群の表紙画像 ID（最新の cover 1件）をまとめて引く */
+async function coverIdsFor(
+  db: Awaited<ReturnType<typeof getDb>>,
+  workIds: string[],
+): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  if (workIds.length === 0) return map;
+  const rows = await db
+    .select({ workId: workImages.workId, id: workImages.id })
+    .from(workImages)
+    .where(and(eq(workImages.kind, "cover"), inArray(workImages.workId, workIds)))
+    .orderBy(desc(workImages.createdAt));
+  for (const row of rows) {
+    if (!map.has(row.workId)) map.set(row.workId, row.id);
+  }
+  return map;
 }
 
 /** 公開中の作品を slug で引く（非公開・不存在は null） */
@@ -245,7 +267,12 @@ export async function getPublicWork(slug: string): Promise<PublicWorkView | null
       .where(eq(publishedSnapshots.workId, row.id))
       .limit(1)
   )[0];
-  return toPublicView(row, toSnapshotView(snapshotRow ?? null), await totalCharsFor(db, row.id));
+  return toPublicView(
+    row,
+    toSnapshotView(snapshotRow ?? null),
+    await totalCharsFor(db, row.id),
+    (await coverIdsFor(db, [row.id])).get(row.id) ?? null,
+  );
 }
 
 export interface ListPublicWorksOptions {
@@ -277,7 +304,12 @@ export async function getPublicWorkById(workId: string): Promise<PublicWorkView 
       .where(eq(publishedSnapshots.workId, row.id))
       .limit(1)
   )[0];
-  return toPublicView(row, toSnapshotView(snapshotRow ?? null), await totalCharsFor(db, row.id));
+  return toPublicView(
+    row,
+    toSnapshotView(snapshotRow ?? null),
+    await totalCharsFor(db, row.id),
+    (await coverIdsFor(db, [row.id])).get(row.id) ?? null,
+  );
 }
 
 /** 公開作品の一覧。検索・絞り込み・並び替えに対応（小規模前提でアプリ側で処理） */
@@ -307,6 +339,11 @@ export async function listPublicWorks(
       toPublicView(row, toSnapshotView(snapshotRow ?? null), await totalCharsFor(db, row.id)),
     );
   }
+  const coverIds = await coverIdsFor(
+    db,
+    views.map((view) => view.id),
+  );
+  views = views.map((view) => ({ ...view, coverImageId: coverIds.get(view.id) ?? null }));
   const query = options.query?.trim().toLowerCase();
   if (query) {
     views = views.filter(

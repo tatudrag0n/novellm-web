@@ -1,0 +1,31 @@
+import Link from "next/link";
+
+/** 公開ページ共通のフッター */
+export function PublicFooter() {
+  return (
+    <footer className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-neutral-800 pt-4 text-[11px] text-neutral-500">
+      <span>© Novellm</span>
+      <Link href="/explore" className="hover:text-neutral-300">
+        公開作品
+      </Link>
+      <Link href="/pricing" className="hover:text-neutral-300">
+        料金
+      </Link>
+      <Link href="/help" className="hover:text-neutral-300">
+        ヘルプ
+      </Link>
+      <Link href="/terms" className="hover:text-neutral-300">
+        利用規約
+      </Link>
+      <Link href="/privacy" className="hover:text-neutral-300">
+        プライバシーポリシー
+      </Link>
+      <Link href="/legal" className="hover:text-neutral-300">
+        特定商取引法に基づく表記
+      </Link>
+      <Link href="/contact" className="hover:text-neutral-300">
+        お問い合わせ
+      </Link>
+    </footer>
+  );
+}
