@@ -919,7 +919,7 @@ export function WorkEditor({
   );
 
   const toolbarBlock = (
-    <div className="flex flex-wrap items-center gap-2 border-b border-neutral-800 px-4 py-2">
+    <div className="flex flex-wrap items-center gap-2 border-b border-neutral-800 px-4 py-2 max-lg:[&_a]:min-h-9 max-lg:[&_button]:min-h-9">
       <span className="truncate text-xs text-neutral-300">
         {activeUnit ? activeUnit.title || "(無題)" : "話を選択してください"}
       </span>
@@ -1169,7 +1169,7 @@ export function WorkEditor({
       )}
 
       {/* どこのブロック・レーンにも属さない常設の脱出ハッチ(グリッドの外) */}
-      <div className="fixed bottom-4 right-4 z-50 flex flex-wrap items-center justify-end gap-2">
+      <div className="fixed bottom-4 right-4 z-50 flex flex-wrap items-center justify-end gap-2 max-lg:hidden">
         {layoutNotice && (
           <span className="border border-emerald-700 bg-emerald-950/95 px-2.5 py-1.5 text-[11px] text-emerald-200 shadow-lg">
             {layoutNotice}

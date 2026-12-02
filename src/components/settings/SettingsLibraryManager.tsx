@@ -588,7 +588,7 @@ export function SettingsLibraryManager({
                     <button
                       type="button"
                       onClick={cancel}
-                      className="bg-neutral-800 px-2 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700"
+                      className="bg-neutral-800 px-2 py-2 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700"
                     >
                       中止
                     </button>
@@ -659,7 +659,7 @@ export function SettingsLibraryManager({
                       type="button"
                       onClick={() => void applyPlan()}
                       disabled={busy || planTotal === 0}
-                      className="bg-emerald-600 px-3 py-1 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
+                      className="bg-emerald-600 px-3 py-2 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
                     >
                       {busy ? "保存中…" : "この内容で保存"}
                     </button>
@@ -669,7 +669,7 @@ export function SettingsLibraryManager({
                         setPlan(null);
                         setPlanMeta(null);
                       }}
-                      className="px-3 py-1 text-[11px] text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+                      className="px-3 py-2 text-[11px] text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
                     >
                       破棄
                     </button>

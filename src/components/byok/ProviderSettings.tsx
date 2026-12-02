@@ -217,7 +217,7 @@ setTestResult(data);
               setTestResult(null);
               setMessage(null);
             }}
-            className="shrink-0 bg-emerald-600 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
+            className="shrink-0 bg-emerald-600 px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
           >
             + プロバイダーを追加
           </button>
@@ -248,7 +248,7 @@ setTestResult(data);
                       type="button"
                       onClick={() => void test(p)}
                       disabled={busy}
-                      className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+                      className="bg-neutral-800 px-2.5 py-2 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
                     >
                       接続テスト
                     </button>
@@ -256,14 +256,14 @@ setTestResult(data);
                   <button
                     type="button"
                     onClick={() => startEdit(p)}
-                    className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700"
+                    className="bg-neutral-800 px-2.5 py-2 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700"
                   >
                     編集
                   </button>
                   <button
                     type="button"
                     onClick={() => void remove(p)}
-                    className="px-2 py-1 text-[10px] text-red-400 transition-colors hover:bg-red-950/40"
+                    className="px-2 py-2 text-[10px] text-red-400 transition-colors hover:bg-red-950/40"
                   >
                     削除
                   </button>
@@ -401,7 +401,7 @@ setTestResult(data);
 
           {testResult && (
             <p
-              className={`mt-2 px-2 py-1 text-[11px] ${
+              className={`mt-2 px-2.5 py-2 text-[11px] ${
                 testResult.ok ? "bg-emerald-950/40 text-emerald-400" : "bg-red-950/30 text-red-400"
               }`}
             >
