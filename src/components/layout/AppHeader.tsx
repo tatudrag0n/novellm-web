@@ -37,22 +37,45 @@ export async function AppHeader() {
           <span className="text-sm font-semibold tracking-wide">{settings.siteName}</span>
         ) : null}
       </Link>
-      <nav className="ml-2 flex gap-1 text-xs">
+      <nav className="order-3 flex w-full gap-1 overflow-x-auto text-xs sm:order-none sm:w-auto sm:overflow-visible">
         {navItems.map((item) => (
           <Link
             key={item.key}
             href={HEADER_NAV_HREF[item.key]}
-            className="whitespace-nowrap px-2.5 py-1.5 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+            className="whitespace-nowrap px-2.5 py-2 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
           >
             {item.label}
           </Link>
         ))}
+        {/* スマホでは右クラスタが入り切らないため、サイト設定とログアウトをナビ行の末尾にも置く */}
+        {isOwner && (
+          <Link
+            href="/settings/site"
+            className="whitespace-nowrap px-2.5 py-2 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200 sm:hidden"
+          >
+            サイト設定
+          </Link>
+        )}
+        <form
+          className="sm:hidden"
+          action={async () => {
+            "use server";
+            await signOut({ redirectTo: "/" });
+          }}
+        >
+          <button
+            type="submit"
+            className="whitespace-nowrap px-2.5 py-2 text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+          >
+            ログアウト
+          </button>
+        </form>
       </nav>
       <div className="ml-auto flex flex-wrap items-center gap-2">
         {isOwner && (
           <Link
             href="/settings/site"
-            className="whitespace-nowrap border border-neutral-700 px-2 py-1 text-xs text-neutral-200 transition-colors hover:border-neutral-500 hover:bg-neutral-800"
+            className="hidden whitespace-nowrap border border-neutral-700 px-2 py-2 text-xs text-neutral-200 transition-colors hover:border-neutral-500 hover:bg-neutral-800 sm:block"
             title="サイトレイアウトを編集(管理者)"
           >
             サイト設定
@@ -61,7 +84,7 @@ export async function AppHeader() {
         {userId && (
           <Link
             href="/notifications"
-            className="relative whitespace-nowrap px-2 py-1 text-xs text-neutral-300 transition-colors hover:bg-neutral-800 hover:text-neutral-100"
+            className="relative whitespace-nowrap px-2.5 py-2 text-xs text-neutral-300 transition-colors hover:bg-neutral-800 hover:text-neutral-100"
             title="通知"
           >
             🔔
@@ -73,10 +96,11 @@ export async function AppHeader() {
           </Link>
         )}
         <ThemeToggle />
-        <span className="max-w-[10rem] truncate text-[11px] text-neutral-500 sm:max-w-[16rem]">
+        <span className="hidden max-w-[10rem] truncate text-[11px] text-neutral-500 sm:inline sm:max-w-[16rem]">
           {session?.user?.email ?? "開発ユーザー"}
         </span>
         <form
+          className="hidden sm:block"
           action={async () => {
             "use server";
             await signOut({ redirectTo: "/" });
@@ -84,7 +108,7 @@ export async function AppHeader() {
         >
           <button
             type="submit"
-            className="whitespace-nowrap px-2.5 py-1.5 text-[11px] text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+            className="whitespace-nowrap px-2.5 py-2 text-[11px] text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
           >
             ログアウト
           </button>

@@ -469,7 +469,7 @@ export const FormatToolbar = memo(function FormatToolbar({
   if (!editor) return null;
 
   return (
-    <div className="relative flex flex-wrap items-center gap-1 border-b border-neutral-800 px-4 py-1.5">
+    <div className="relative flex flex-wrap items-center gap-1 border-b border-neutral-800 px-4 py-1.5 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:[&_a]:inline-flex max-lg:[&_a]:min-h-9 max-lg:[&_a]:shrink-0 max-lg:[&_a]:items-center max-lg:[&_a]:whitespace-nowrap max-lg:[&_button]:min-h-9 max-lg:[&_button]:shrink-0 max-lg:[&_button]:whitespace-nowrap">
       <VoiceInput editor={editor} enabled={voiceEnabled} />
       <span className="mx-1 h-4 w-px bg-neutral-800" />
       <button

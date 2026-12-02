@@ -63,8 +63,8 @@ export function WorksManager({ initialWorks }: { initialWorks: WorkRow[] }) {
   };
 
   return (
-    <div className="space-y-5">
-      <section className="border border-neutral-800 bg-neutral-900/50 p-4">
+    <div className="flex flex-col gap-5">
+      <section className="order-2 border border-neutral-800 bg-neutral-900/50 p-4 lg:order-1">
         <h2 className="text-sm font-semibold">新規作品</h2>
         <form
           onSubmit={(e) => {
@@ -102,7 +102,7 @@ export function WorksManager({ initialWorks }: { initialWorks: WorkRow[] }) {
         {error && <p className="mt-2 text-[11px] text-red-400">{error}</p>}
       </section>
 
-      <section className="border border-neutral-800 bg-neutral-900/50 p-4">
+      <section className="order-3 border border-neutral-800 bg-neutral-900/50 p-4 lg:order-2">
         <h2 className="text-sm font-semibold">バックアップ</h2>
         <p className="mt-1 text-[11px] leading-relaxed text-neutral-500">
           全作品(本文・履歴・人物・用語・時系列・表現・設定資料)を 1 つの JSON ファイルに書き出せます。
@@ -113,20 +113,20 @@ export function WorksManager({ initialWorks }: { initialWorks: WorkRow[] }) {
           <a
             href="/api/works/backup"
             download
-            className="border border-emerald-700 bg-emerald-900/40 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-900/70"
+            className="border border-emerald-700 bg-emerald-900/40 px-3 py-2 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-900/70"
           >
             バックアップ書き出し
           </a>
           <Link
             href="/works/setup"
-            className="border border-neutral-700 px-3 py-1.5 text-xs text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300"
+            className="border border-neutral-700 px-3 py-2 text-xs text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300"
           >
             バックアップから復元
           </Link>
         </div>
       </section>
 
-      <section>
+      <section className="order-1 lg:order-3">
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold">作品一覧</h2>
           <span className="bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-400">
@@ -138,7 +138,7 @@ export function WorksManager({ initialWorks }: { initialWorks: WorkRow[] }) {
             <li key={work.id} className="group relative">
               <Link
                 href={`/works/${work.id}`}
-                className="block border border-neutral-800 bg-neutral-900 px-5 py-4 pr-24 transition-colors hover:border-emerald-700 hover:bg-neutral-800/70"
+                className="block border border-neutral-800 bg-neutral-900 px-5 py-4 pb-11 transition-colors hover:border-emerald-700 hover:bg-neutral-800/70 lg:pb-4 lg:pr-24"
               >
                 <div className="flex items-center justify-between gap-3">
                   <span className="flex min-w-0 items-center gap-2">
@@ -149,24 +149,25 @@ export function WorksManager({ initialWorks }: { initialWorks: WorkRow[] }) {
                       </span>
                     )}
                   </span>
-                  <span className="shrink-0 text-xs text-neutral-500">
+                  <span className="hidden shrink-0 text-xs text-neutral-500 lg:inline">
                     {formatDate(work.updatedAt)}
                   </span>
                 </div>
                 <div className="mt-1 text-xs text-neutral-500">
                   {work.author || "作者未設定"}
+                  <span className="lg:hidden"> ・ {formatDate(work.updatedAt)}</span>
                 </div>
               </Link>
               <div className="absolute bottom-3 right-3 flex gap-1">
                 <Link
                   href={`/works/${work.id}/dialogue`}
-                  className="px-2 py-1 text-xs text-neutral-400 transition-all hover:bg-neutral-800 hover:text-emerald-300"
+                  className="px-2 py-2 text-xs text-neutral-400 transition-all hover:bg-neutral-800 hover:text-emerald-300"
                 >
                   対話シム →
                 </Link>
                 <Link
                   href={`/works/${work.id}/analytics`}
-                  className="px-2 py-1 text-xs text-neutral-400 transition-all hover:bg-neutral-800 hover:text-emerald-300"
+                  className="px-2 py-2 text-xs text-neutral-400 transition-all hover:bg-neutral-800 hover:text-emerald-300"
                 >
                   解析・公開管理 →
                 </Link>
@@ -174,7 +175,7 @@ export function WorksManager({ initialWorks }: { initialWorks: WorkRow[] }) {
               <button
                 type="button"
                 onClick={() => void remove(work)}
-                className="absolute right-3 top-3 px-2 py-1 text-xs text-red-400 opacity-0 transition-all hover:bg-red-950/40 group-hover:opacity-100"
+                className="absolute right-3 top-3 px-2 py-2 text-xs text-red-400 opacity-60 transition-all hover:bg-red-950/40 hover:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
               >
                 削除
               </button>

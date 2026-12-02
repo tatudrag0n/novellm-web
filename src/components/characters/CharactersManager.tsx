@@ -300,14 +300,14 @@ export function CharactersManager({
                     setForm(toForm(c));
                     setError(null);
                   }}
-                  className="px-2 py-0.5 text-[10px] text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
+                  className="px-2 py-2 text-[10px] text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-200"
                 >
                   編集
                 </button>
                 <button
                   type="button"
                   onClick={() => void remove(c)}
-                  className="px-2 py-0.5 text-[10px] text-red-400 transition-colors hover:bg-red-950/40"
+                  className="px-2 py-2 text-[10px] text-red-400 transition-colors hover:bg-red-950/40"
                 >
                   削除
                 </button>
@@ -433,7 +433,7 @@ export function CharactersManager({
                       type="button"
                       onClick={() => void generateImage(form.id as string)}
                       disabled={imageBusy}
-                      className="bg-emerald-700 px-2 py-0.5 text-[10px] text-white transition-colors hover:bg-emerald-600 disabled:bg-neutral-800 disabled:text-neutral-500"
+                      className="bg-emerald-700 px-2 py-2 text-[10px] text-white transition-colors hover:bg-emerald-600 disabled:bg-neutral-800 disabled:text-neutral-500"
                     >
                       {imageBusy ? "生成中…" : characterImage ? "作り直す" : "AIで生成"}
                     </button>
@@ -455,7 +455,7 @@ export function CharactersManager({
                       type="button"
                       onClick={() => void removeImage(characterImage)}
                       disabled={imageBusy}
-                      className="mt-1 px-2 py-0.5 text-[10px] text-red-400 transition-colors hover:bg-red-950/40 disabled:text-neutral-600"
+                      className="mt-1 px-2 py-2 text-[10px] text-red-400 transition-colors hover:bg-red-950/40 disabled:text-neutral-600"
                     >
                       画像を削除
                     </button>

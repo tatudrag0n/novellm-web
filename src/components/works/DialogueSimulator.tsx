@@ -197,7 +197,7 @@ export function DialogueSimulator({
                 <button
                   type="button"
                   onClick={() => void removeSession(session)}
-                  className="px-1.5 text-[10px] text-neutral-600 transition-colors hover:text-rose-300"
+                  className="px-2 py-2 text-[10px] text-neutral-600 transition-colors hover:text-rose-300"
                   aria-label="セッションを削除"
                 >
                   削除
