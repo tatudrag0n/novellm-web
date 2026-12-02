@@ -1,7 +1,15 @@
 import { createHash } from "node:crypto";
-import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ne, sql } from "drizzle-orm";
 import { getDb, type AppDb } from "@/lib/db";
-import { publishedSnapshots, settingDocuments, unitDocs, units, works } from "@/lib/db/schema";
+import {
+  pageViews,
+  publishedSnapshots,
+  settingDocuments,
+  unitDocs,
+  units,
+  workLikes,
+  works,
+} from "@/lib/db/schema";
 import { LAYOUT_DOC_SOURCE } from "@/lib/layout/repository";
 import { DEFAULT_LAYOUT, parseLayoutJson, type WorkLayout } from "@/lib/layout/types";
 import {
@@ -17,7 +25,14 @@ export interface PublishSettings {
   slug?: string;
   description?: string;
   showProvenance?: boolean;
+  genre?: string;
+  tags?: string[];
+  status?: "serializing" | "completed";
 }
+
+import { normalizeTags, parseTags } from "./tags";
+
+export { WORK_GENRES } from "./tags";
 
 export interface PublishedSnapshotView {
   contentHash: string;
@@ -30,12 +45,16 @@ export interface PublicWorkView {
   id: string;
   title: string;
   author: string;
+  authorId: string;
   description: string;
   slug: string;
   publishedAt: string | null;
   updatedAt: string;
   showProvenance: boolean;
   totalChars: number;
+  genre: string;
+  tags: string[];
+  status: string;
   snapshot: PublishedSnapshotView | null;
 }
 
@@ -125,6 +144,15 @@ export async function updateWorkPublishing(
   if (settings.showProvenance !== undefined) {
     patch.showProvenance = settings.showProvenance ? 1 : 0;
   }
+  if (settings.genre !== undefined) {
+    patch.genre = settings.genre.trim().slice(0, 50);
+  }
+  if (settings.tags !== undefined) {
+    patch.tags = JSON.stringify(normalizeTags(settings.tags));
+  }
+  if (settings.status !== undefined) {
+    patch.status = settings.status;
+  }
 
   let slug = current.publicSlug;
   if (settings.slug !== undefined) {
@@ -185,12 +213,16 @@ function toPublicView(
     id: row.id,
     title: row.title,
     author: row.author,
+    authorId: row.userId,
     description: row.description ?? "",
     slug: row.publicSlug ?? row.id,
     publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
     updatedAt: row.updatedAt.toISOString(),
     showProvenance: (row.showProvenance ?? 1) !== 0,
     totalChars,
+    genre: row.genre ?? "",
+    tags: parseTags(row.tags),
+    status: row.status ?? "serializing",
     snapshot,
   };
 }
@@ -216,16 +248,53 @@ export async function getPublicWork(slug: string): Promise<PublicWorkView | null
   return toPublicView(row, toSnapshotView(snapshotRow ?? null), await totalCharsFor(db, row.id));
 }
 
-/** 公開作品の一覧（新着順） */
-export async function listPublicWorks(limit = 60): Promise<PublicWorkView[]> {
+export interface ListPublicWorksOptions {
+  limit?: number;
+  query?: string;
+  genre?: string;
+  tag?: string;
+  status?: string;
+  /** low = AI生成+AI編集の割合が半分未満の作品だけ */
+  aiFilter?: "low";
+  sort?: "new" | "updated" | "popular" | "liked";
+}
+
+/** 公開中の作品を ID で引く（通知リンクの解決用） */
+export async function getPublicWorkById(workId: string): Promise<PublicWorkView | null> {
+  const db = await getDb();
+  const row = (
+    await db
+      .select()
+      .from(works)
+      .where(and(eq(works.id, workId), eq(works.visibility, "public")))
+      .limit(1)
+  )[0];
+  if (!row) return null;
+  const snapshotRow = (
+    await db
+      .select()
+      .from(publishedSnapshots)
+      .where(eq(publishedSnapshots.workId, row.id))
+      .limit(1)
+  )[0];
+  return toPublicView(row, toSnapshotView(snapshotRow ?? null), await totalCharsFor(db, row.id));
+}
+
+/** 公開作品の一覧。検索・絞り込み・並び替えに対応（小規模前提でアプリ側で処理） */
+export async function listPublicWorks(
+  limitOrOptions: number | ListPublicWorksOptions = 60,
+): Promise<PublicWorkView[]> {
+  const options: ListPublicWorksOptions =
+    typeof limitOrOptions === "number" ? { limit: limitOrOptions } : limitOrOptions;
+  const limit = options.limit ?? 60;
   const db = await getDb();
   const rows = await db
     .select()
     .from(works)
     .where(eq(works.visibility, "public"))
     .orderBy(desc(works.publishedAt))
-    .limit(limit);
-  const views: PublicWorkView[] = [];
+    .limit(300);
+  let views: PublicWorkView[] = [];
   for (const row of rows) {
     const snapshotRow = (
       await db
@@ -238,12 +307,55 @@ export async function listPublicWorks(limit = 60): Promise<PublicWorkView[]> {
       toPublicView(row, toSnapshotView(snapshotRow ?? null), await totalCharsFor(db, row.id)),
     );
   }
-  return views;
+  const query = options.query?.trim().toLowerCase();
+  if (query) {
+    views = views.filter(
+      (view) =>
+        view.title.toLowerCase().includes(query) ||
+        view.author.toLowerCase().includes(query) ||
+        view.description.toLowerCase().includes(query) ||
+        view.tags.some((tag) => tag.toLowerCase().includes(query)),
+    );
+  }
+  if (options.genre) views = views.filter((view) => view.genre === options.genre);
+  if (options.tag) views = views.filter((view) => view.tags.includes(options.tag!));
+  if (options.status) views = views.filter((view) => view.status === options.status);
+  if (options.aiFilter === "low") {
+    views = views.filter((view) => {
+      const breakdown = view.snapshot?.breakdown;
+      if (!breakdown || breakdown.total === 0) return true;
+      return breakdown.aiRate < 0.5;
+    });
+  }
+  const sort = options.sort ?? "new";
+  if (sort === "updated") {
+    views.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  } else if (sort === "popular" || sort === "liked") {
+    const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const viewRows = await db
+      .select({ workId: pageViews.workId, total: sql<number>`sum(${pageViews.count})` })
+      .from(pageViews)
+      .where(gte(pageViews.date, since))
+      .groupBy(pageViews.workId);
+    const viewMap = new Map(viewRows.map((row) => [row.workId, Number(row.total)]));
+    const likeRows = await db
+      .select({ workId: workLikes.workId, n: sql<number>`count(*)` })
+      .from(workLikes)
+      .groupBy(workLikes.workId);
+    const likeMap = new Map(likeRows.map((row) => [row.workId, Number(row.n)]));
+    const score = (view: PublicWorkView) =>
+      sort === "popular"
+        ? (viewMap.get(view.id) ?? 0) + (likeMap.get(view.id) ?? 0) * 5
+        : (likeMap.get(view.id) ?? 0) * 100 + (viewMap.get(view.id) ?? 0);
+    views.sort((a, b) => score(b) - score(a));
+  }
+  return views.slice(0, limit);
 }
 
-/** 公開作品の話一覧 */
+/** 公開作品の話一覧。予約投稿で未来日時の話は出さない */
 export async function listPublicUnits(workId: string): Promise<PublicUnitView[]> {
   const db = await getDb();
+  const now = new Date();
   const rows = await db
     .select({
       id: units.id,
@@ -251,13 +363,23 @@ export async function listPublicUnits(workId: string): Promise<PublicUnitView[]>
       kind: units.kind,
       title: units.title,
       sortKey: units.sortKey,
+      publishAt: units.publishAt,
       charCount: sql<number>`COALESCE(${unitDocs.charCount}, 0)`,
     })
     .from(units)
     .leftJoin(unitDocs, eq(unitDocs.unitId, units.id))
     .where(eq(units.workId, workId))
     .orderBy(asc(units.sortKey));
-  return rows.map((r) => ({ ...r, kind: r.kind as UnitKind }));
+  return rows
+    .filter((row) => !row.publishAt || row.publishAt <= now)
+    .map((row) => ({
+      id: row.id,
+      parentId: row.parentId,
+      kind: row.kind as UnitKind,
+      title: row.title,
+      sortKey: row.sortKey,
+      charCount: row.charCount,
+    }));
 }
 
 /** 公開作品の組版レイアウト（作者の設定をそのまま読書画面に使う） */
@@ -297,6 +419,8 @@ export async function getPublicUnitDoc(
           eq(unitDocs.unitId, unitId),
           eq(units.workId, workId),
           eq(works.visibility, "public"),
+          // 予約投稿: 公開時刻が未来の話は本文を出さない
+          sql`(${units.publishAt} is null or ${units.publishAt} <= unixepoch())`,
         ),
       )
       .limit(1)

@@ -53,6 +53,9 @@ export const SCHEMA_STATEMENTS = [
     public_slug text,
     published_at integer,
     show_provenance integer NOT NULL DEFAULT 1,
+    genre text NOT NULL DEFAULT '',
+    tags text NOT NULL DEFAULT '[]',
+    status text NOT NULL DEFAULT 'serializing',
     created_at integer NOT NULL DEFAULT (unixepoch()),
     updated_at integer NOT NULL DEFAULT (unixepoch())
   )`,
@@ -65,6 +68,7 @@ export const SCHEMA_STATEMENTS = [
     kind text NOT NULL,
     title text NOT NULL DEFAULT '',
     sort_key text NOT NULL,
+    publish_at integer,
     created_at integer NOT NULL DEFAULT (unixepoch()),
     updated_at integer NOT NULL DEFAULT (unixepoch())
   )`,
@@ -290,6 +294,73 @@ export const SCHEMA_STATEMENTS = [
     policy_version text NOT NULL DEFAULT 'prov-1',
     published_at integer NOT NULL DEFAULT (unixepoch())
   )`,
+  `CREATE TABLE IF NOT EXISTS page_views (
+    id text PRIMARY KEY,
+    work_id text NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+    unit_id text NOT NULL DEFAULT '',
+    date text NOT NULL,
+    count integer NOT NULL DEFAULT 0
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_page_views_unique ON page_views (work_id, unit_id, date)`,
+  `CREATE INDEX IF NOT EXISTS idx_page_views_date ON page_views (date)`,
+  `CREATE TABLE IF NOT EXISTS work_likes (
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    work_id text NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+    created_at integer NOT NULL DEFAULT (unixepoch()),
+    PRIMARY KEY (user_id, work_id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS unit_likes (
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    unit_id text NOT NULL REFERENCES units(id) ON DELETE CASCADE,
+    work_id text NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+    created_at integer NOT NULL DEFAULT (unixepoch()),
+    PRIMARY KEY (user_id, unit_id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS bookmarks (
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    work_id text NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+    created_at integer NOT NULL DEFAULT (unixepoch()),
+    PRIMARY KEY (user_id, work_id)
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_bookmarks_work ON bookmarks (work_id)`,
+  `CREATE TABLE IF NOT EXISTS follows (
+    follower_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    author_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at integer NOT NULL DEFAULT (unixepoch()),
+    PRIMARY KEY (follower_id, author_id)
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_follows_author ON follows (author_id)`,
+  `CREATE TABLE IF NOT EXISTS comments (
+    id text PRIMARY KEY,
+    work_id text NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+    unit_id text REFERENCES units(id) ON DELETE CASCADE,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    parent_id text REFERENCES comments(id) ON DELETE CASCADE,
+    body text NOT NULL,
+    hidden integer NOT NULL DEFAULT 0,
+    created_at integer NOT NULL DEFAULT (unixepoch())
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_comments_work ON comments (work_id, unit_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS notifications (
+    id text PRIMARY KEY,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind text NOT NULL,
+    work_id text REFERENCES works(id) ON DELETE CASCADE,
+    unit_id text,
+    message text NOT NULL DEFAULT '',
+    is_read integer NOT NULL DEFAULT 0,
+    created_at integer NOT NULL DEFAULT (unixepoch())
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications (user_id, is_read, created_at)`,
+  `CREATE TABLE IF NOT EXISTS activity_posts (
+    id text PRIMARY KEY,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    work_id text REFERENCES works(id) ON DELETE CASCADE,
+    body text NOT NULL,
+    created_at integer NOT NULL DEFAULT (unixepoch())
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_activity_user ON activity_posts (user_id, created_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_activity_work ON activity_posts (work_id, created_at)`,
 ];
 
 async function ensureSchema(db: AppDb): Promise<void> {
@@ -306,9 +377,17 @@ async function ensureSchema(db: AppDb): Promise<void> {
     ["public_slug", "ALTER TABLE works ADD COLUMN public_slug text"],
     ["published_at", "ALTER TABLE works ADD COLUMN published_at integer"],
     ["show_provenance", "ALTER TABLE works ADD COLUMN show_provenance integer NOT NULL DEFAULT 1"],
+    ["genre", "ALTER TABLE works ADD COLUMN genre text NOT NULL DEFAULT ''"],
+    ["tags", "ALTER TABLE works ADD COLUMN tags text NOT NULL DEFAULT '[]'"],
+    ["status", "ALTER TABLE works ADD COLUMN status text NOT NULL DEFAULT 'serializing'"],
   ];
   for (const [name, ddl] of additions) {
     if (!names.has(name)) await db.run(sql.raw(ddl));
+  }
+  const unitColumns = await db.all<{ name: string }>(sql.raw("PRAGMA table_info(units)"));
+  const unitNames = new Set(unitColumns.map((c) => c.name));
+  if (!unitNames.has("publish_at")) {
+    await db.run(sql.raw("ALTER TABLE units ADD COLUMN publish_at integer"));
   }
 }
 

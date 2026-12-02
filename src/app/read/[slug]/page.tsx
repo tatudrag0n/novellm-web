@@ -2,6 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPublicWork, listPublicUnits, type PublicUnitView } from "@/lib/works/publishing";
 import { ProvenanceBar, aiRatePercent } from "@/components/works/ProvenanceBar";
+import { Comments } from "@/components/read/Comments";
+import { ContinueReading } from "@/components/read/ReadProgress";
+import { SocialBar } from "@/components/read/SocialBar";
+import { getCurrentUserId } from "@/lib/auth";
+import { listActivityForWork, recordView } from "@/lib/social/store";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +37,9 @@ export default async function PublicWorkPage({
   const { slug } = await params;
   const work = await getPublicWork(slug);
   if (!work) notFound();
+  await recordView(work.id);
+  const viewerId = await getCurrentUserId();
+  const activity = await listActivityForWork(work.id);
   const units = await listPublicUnits(work.id);
   const byId = new Map(units.map((u) => [u.id, u]));
   const snapshot = work.showProvenance ? work.snapshot : null;
@@ -52,11 +60,38 @@ export default async function PublicWorkPage({
         {work.author || "作者未設定"} ・ 全 {work.totalChars.toLocaleString()} 字
         {work.publishedAt && ` ・ ${new Date(work.publishedAt).toLocaleDateString("ja-JP")} 公開`}
       </p>
+      {(work.genre || work.tags.length > 0 || work.status === "completed") && (
+        <p className="mt-3 flex flex-wrap gap-1.5 text-[10px]">
+          {work.genre && (
+            <Link
+              href={`/explore?genre=${encodeURIComponent(work.genre)}`}
+              className="bg-emerald-950 px-2 py-0.5 text-emerald-200 transition-colors hover:bg-emerald-900"
+            >
+              {work.genre}
+            </Link>
+          )}
+          <span className="bg-neutral-800 px-2 py-0.5 text-neutral-300">
+            {work.status === "completed" ? "完結" : "連載中"}
+          </span>
+          {work.tags.map((tag) => (
+            <Link
+              key={tag}
+              href={`/explore?tag=${encodeURIComponent(tag)}`}
+              className="bg-neutral-800 px-2 py-0.5 text-neutral-300 transition-colors hover:bg-neutral-700"
+            >
+              #{tag}
+            </Link>
+          ))}
+        </p>
+      )}
       {work.description && (
         <p className="mt-4 whitespace-pre-wrap border border-neutral-800 bg-neutral-900 px-4 py-3 text-sm leading-relaxed text-neutral-300">
           {work.description}
         </p>
       )}
+
+      <SocialBar slug={work.slug} workId={work.id} authorId={work.authorId} />
+      <ContinueReading slug={work.slug} workId={work.id} />
 
       {snapshot && snapshot.breakdown.total > 0 && (
         <section className="mt-4 border border-violet-900/60 bg-violet-950/20 px-4 py-3">
@@ -119,6 +154,24 @@ export default async function PublicWorkPage({
           <li className="px-3 py-6 text-center text-xs text-neutral-500">まだ話がありません</li>
         )}
       </ul>
+
+      {activity.length > 0 && (
+        <section className="mt-8">
+          <h2 className="text-sm font-semibold text-neutral-200">作者の近況</h2>
+          <ul className="mt-2 space-y-2">
+            {activity.map((post) => (
+              <li key={post.id} className="border border-neutral-800 bg-neutral-900 px-4 py-3">
+                <p className="whitespace-pre-wrap text-xs leading-relaxed text-neutral-200">{post.body}</p>
+                <p className="mt-1 text-[10px] text-neutral-500">
+                  {new Date(post.createdAt).toLocaleString("ja-JP")}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <Comments slug={work.slug} workId={work.id} canModerate={viewerId === work.authorId} />
     </main>
   );
 }

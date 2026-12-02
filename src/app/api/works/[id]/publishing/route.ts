@@ -8,6 +8,9 @@ const Schema = z.object({
   slug: z.string().max(80).optional(),
   description: z.string().max(2000).optional(),
   showProvenance: z.boolean().optional(),
+  genre: z.string().max(50).optional(),
+  tags: z.array(z.string().max(30)).max(10).optional(),
+  status: z.enum(["serializing", "completed"]).optional(),
 });
 
 export async function PUT(

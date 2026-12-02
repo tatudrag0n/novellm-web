@@ -10,6 +10,9 @@ export interface WorkRow {
   publicSlug: string | null;
   publishedAt: string | null;
   showProvenance: boolean;
+  genre: string;
+  tags: string[];
+  status: "serializing" | "completed";
   createdAt: string;
   updatedAt: string;
 }
@@ -22,6 +25,8 @@ export interface UnitRow {
   sortKey: string;
   charCount: number;
   docExists: boolean;
+  /** 予約投稿の公開時刻（ISO文字列）。null は即時公開 */
+  publishAt: string | null;
   updatedAt: string;
 }
 

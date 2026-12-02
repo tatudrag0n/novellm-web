@@ -10,6 +10,7 @@ import {
 import { ThemeToggle } from "./ThemeToggle";
 import { getCurrentUserId } from "@/lib/auth";
 import { isSiteOwner } from "@/lib/billing/store";
+import { countUnreadNotifications } from "@/lib/social/store";
 
 /**
  * 全ページ共通のヘッダー。
@@ -22,6 +23,7 @@ export async function AppHeader() {
   const userId = await getCurrentUserId();
   // 判定に失敗してもヘッダーは描画する(管理リンクが出ないだけ)
   const isOwner = userId ? await isSiteOwner(userId).catch(() => false) : false;
+  const unread = userId ? await countUnreadNotifications(userId).catch(() => 0) : 0;
   const navItems = visibleHeaderNav(settings);
   // ロゴ画像自体が「Novellm」の文字を描いているため、既定名のときは文字を重ねない。
   // 管理画面でサイト名を変えたときだけ、ロゴの横にテキストで出す。
@@ -54,6 +56,20 @@ export async function AppHeader() {
             title="サイトレイアウトを編集(管理者)"
           >
             サイト設定
+          </Link>
+        )}
+        {userId && (
+          <Link
+            href="/notifications"
+            className="relative whitespace-nowrap px-2 py-1 text-xs text-neutral-300 transition-colors hover:bg-neutral-800 hover:text-neutral-100"
+            title="通知"
+          >
+            🔔
+            {unread > 0 && (
+              <span className="absolute -right-0.5 -top-0.5 bg-red-600 px-1 text-[9px] font-bold text-white">
+                {unread > 99 ? "99+" : unread}
+              </span>
+            )}
           </Link>
         )}
         <ThemeToggle />

@@ -76,6 +76,7 @@ describe("chat-history", () => {
       sortKey: "001",
       charCount: 1000,
       docExists: true,
+      publishAt: null,
       updatedAt: "",
     };
 

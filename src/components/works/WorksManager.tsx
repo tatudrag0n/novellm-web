@@ -157,6 +157,12 @@ export function WorksManager({ initialWorks }: { initialWorks: WorkRow[] }) {
                   {work.author || "作者未設定"}
                 </div>
               </Link>
+              <Link
+                href={`/works/${work.id}/analytics`}
+                className="absolute bottom-3 right-3 px-2 py-1 text-xs text-neutral-400 transition-all hover:bg-neutral-800 hover:text-emerald-300"
+              >
+                解析・公開管理 →
+              </Link>
               <button
                 type="button"
                 onClick={() => void remove(work)}

@@ -118,6 +118,7 @@ const unit1 = {
   sortKey: "10",
   charCount: 100,
   docExists: true,
+  publishAt: null,
   updatedAt: "",
 };
 

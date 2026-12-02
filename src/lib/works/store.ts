@@ -5,6 +5,7 @@ import { getEffectivePlan, planLimits } from "@/lib/billing/store";
 import { docRevisions, unitDocs, units, works } from "@/lib/db/schema";
 import { countChars, docToPlainText, type PMNode } from "@/lib/docText";
 import { buildProvenanceUpsert, type ProvenanceHints } from "./provenance";
+import { parseTags } from "./tags";
 import type {
   DocState,
   RevisionReason,
@@ -28,6 +29,9 @@ function toWork(row: typeof works.$inferSelect): WorkRow {
     publicSlug: row.publicSlug ?? null,
     publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
     showProvenance: (row.showProvenance ?? 1) !== 0,
+    genre: row.genre ?? "",
+    tags: parseTags(row.tags),
+    status: row.status === "completed" ? "completed" : "serializing",
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -135,6 +139,7 @@ export async function listUnitsForWork(workId: string): Promise<UnitRow[]> {
       kind: units.kind,
       title: units.title,
       sortKey: units.sortKey,
+      publishAt: units.publishAt,
       updatedAt: units.updatedAt,
       charCount: unitDocs.charCount,
       docUnitId: unitDocs.unitId,
@@ -151,6 +156,7 @@ export async function listUnitsForWork(workId: string): Promise<UnitRow[]> {
     sortKey: r.sortKey,
     charCount: r.charCount ?? 0,
     docExists: r.docUnitId !== null,
+    publishAt: r.publishAt ? r.publishAt.toISOString() : null,
     updatedAt: r.updatedAt.toISOString(),
   }));
 }
@@ -192,6 +198,7 @@ export async function createUnit(
     sortKey: row.sortKey,
     charCount: 0,
     docExists: false,
+    publishAt: null,
     updatedAt: row.updatedAt.toISOString(),
   };
 }
@@ -205,6 +212,47 @@ export async function updateUnitTitle(
   const { workId } = await assertUnitOwned(db, userId, unitId);
   await db.update(units).set({ title: title.trim(), updatedAt: new Date() }).where(eq(units.id, unitId));
   await db.update(works).set({ updatedAt: new Date() }).where(eq(works.id, workId));
+}
+
+/**
+ * 話の予約投稿を設定する（null で即時公開に戻す）。
+ * 未来→現在以前への変更で作品が公開中なら、フォロワーへ更新通知を送る。
+ */
+export async function setUnitPublishAt(
+  userId: string,
+  unitId: string,
+  publishAt: Date | null,
+): Promise<void> {
+  const db = await getDb();
+  const { workId } = await assertUnitOwned(db, userId, unitId);
+  const before = (
+    await db
+      .select({ publishAt: units.publishAt, title: units.title })
+      .from(units)
+      .where(eq(units.id, unitId))
+      .limit(1)
+  )[0];
+  await db
+    .update(units)
+    .set({ publishAt, updatedAt: new Date() })
+    .where(eq(units.id, unitId));
+  await db.update(works).set({ updatedAt: new Date() }).where(eq(works.id, workId));
+
+  const wasFuture = before?.publishAt ? before.publishAt.getTime() > Date.now() : false;
+  const isNowVisible = !publishAt || publishAt.getTime() <= Date.now();
+  if (wasFuture && isNowVisible) {
+    const work = (
+      await db
+        .select({ title: works.title, visibility: works.visibility })
+        .from(works)
+        .where(eq(works.id, workId))
+        .limit(1)
+    )[0];
+    if (work?.visibility === "public") {
+      const { notifyFollowersOfUpdate } = await import("@/lib/social/store");
+      await notifyFollowersOfUpdate(userId, workId, work.title, unitId, before?.title ?? "", db);
+    }
+  }
 }
 
 /** 話を別の親の下へ移動する(親を外す場合は parentId に null)。末尾に付け直す */
