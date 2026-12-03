@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPublicWork, listPublicUnits, type PublicUnitView } from "@/lib/works/publishing";
@@ -11,6 +12,38 @@ import { WorkCover } from "@/components/read/WorkCover";
 import { listActivityForWork, recordView } from "@/lib/social/store";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const work = await getPublicWork(slug).catch(() => null);
+  if (!work) return { title: "作品が見つかりません" };
+  const description =
+    work.description?.slice(0, 160) ||
+    `「${work.title}」(${work.author || "作者未設定"})を Novellm で読む。`;
+  const cover = work.coverImageId
+    ? [`https://novellm.mct-official.com/api/public-images/${work.coverImageId}`]
+    : undefined;
+  return {
+    title: work.title,
+    description,
+    openGraph: {
+      type: "article",
+      title: work.title,
+      description,
+      images: cover,
+    },
+    twitter: {
+      card: cover ? "summary_large_image" : "summary",
+      title: work.title,
+      description,
+      images: cover,
+    },
+  };
+}
 
 const KIND_LABEL: Record<PublicUnitView["kind"], string> = {
   volume: "巻",
