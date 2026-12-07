@@ -23,10 +23,13 @@ export default async function WorkChatPage({ params }: { params: Promise<{ id: s
   if (!work) notFound();
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    // 画面全体をビューポート高に固定し、スクロールは WorkChat 内の履歴領域だけに閉じる。
+    // 入力欄を巨大なスクロール文書の末尾に置くと、iOS WebKit がキー入力のたびに
+    // スクロール領域全体の再描画・キャレット可視化処理を行うため、低性能端末で入力が重くなる。
+    <div className="flex h-dvh flex-col">
       <AppHeader />
-      <main className="w-full flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6">
-        <div className="mx-auto mb-4 w-full max-w-4xl">
+      <main className="flex w-full min-h-0 flex-1 flex-col px-4 pt-5 sm:px-6 sm:pt-6">
+        <div className="mx-auto mb-4 w-full max-w-4xl shrink-0">
           <div className="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
             <h1 className="text-lg font-bold">{work.title}</h1>
             <span className="text-sm text-neutral-500">/ AIチャット</span>
