@@ -2,6 +2,19 @@
 
 import { messageContentToString } from "./content";
 
+/** fetch のネットワーク失敗時にユーザーへ出す日本語メッセージ */
+export const NETWORK_ERROR_MESSAGE = "通信に失敗しました。接続を確認して、もう一度送ってください。";
+
+/**
+ * fetch のネットワーク失敗はブラウザごとに生の TypeError
+ * (WebKit: "Load failed" / Chromium: "Failed to fetch") になるため、
+ * そのまま画面に出さず日本語メッセージへ変換する。
+ */
+function toNetworkError(e: unknown): Error {
+  if (e instanceof TypeError) return new Error(NETWORK_ERROR_MESSAGE);
+  return e instanceof Error ? e : new Error(String(e));
+}
+
 export async function testSarashinaClient(
   baseUrl: string,
   model: string,
@@ -44,23 +57,28 @@ export async function callSarashinaClient(
     request.messages && request.messages.length > 0
       ? request.messages
       : [{ role: "user" as const, content: request.user }];
-  const res = await fetch(`${base}/chat/completions`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${provider.apiKey}`,
-    },
-    body: JSON.stringify({
-      model: provider.model,
-      messages: [
-        { role: "system", content: request.system },
-        ...conversation,
-      ],
-      max_tokens: request.maxTokens,
-      temperature: 0.2,
-      stream: false,
-    }),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${base}/chat/completions`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${provider.apiKey}`,
+      },
+      body: JSON.stringify({
+        model: provider.model,
+        messages: [
+          { role: "system", content: request.system },
+          ...conversation,
+        ],
+        max_tokens: request.maxTokens,
+        temperature: 0.2,
+        stream: false,
+      }),
+    });
+  } catch (e) {
+    throw toNetworkError(e);
+  }
   const text = await res.text();
   if (!res.ok) throw new Error(`Sarashina HTTP ${res.status}: ${text.slice(0, 300)}`);
   const data = JSON.parse(text) as { choices?: Array<{ message?: { content?: unknown } }> };
@@ -71,6 +89,7 @@ export async function callSarashinaClient(
 }
 
 interface AiEndpointResponse {
+  type?: string;
   clientCall?: boolean;
   provider?: { baseUrl: string; model: string; apiKey: string };
   request?: {
@@ -80,23 +99,85 @@ interface AiEndpointResponse {
     maxTokens: number;
   };
   error?: string;
+  code?: string;
+}
+
+async function postAiEndpoint(url: string, body: Record<string, unknown>): Promise<Response> {
+  try {
+    return await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch (e) {
+    throw toNetworkError(e);
+  }
+}
+
+/**
+ * NDJSON ストリームを読み、ping 行を読み飛ばして最終行の JSON を返す。
+ * /api/ai/chat のように生成中ハートビートを送るエンドポイント用。
+ * 途中で接続が切れた場合もネットワーク失敗として日本語化する。
+ */
+async function readNdjsonResponse(res: Response): Promise<AiEndpointResponse> {
+  if (!res.body) throw new Error(NETWORK_ERROR_MESSAGE);
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let finalData: AiEndpointResponse | null = null;
+  const consumeLine = (line: string) => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    let parsed: AiEndpointResponse;
+    try {
+      parsed = JSON.parse(trimmed) as AiEndpointResponse;
+    } catch {
+      return;
+    }
+    if (parsed.type === "ping") return;
+    finalData = parsed;
+  };
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let newline = buffer.indexOf("\n");
+      while (newline >= 0) {
+        consumeLine(buffer.slice(0, newline));
+        buffer = buffer.slice(newline + 1);
+        newline = buffer.indexOf("\n");
+      }
+    }
+  } catch (e) {
+    throw toNetworkError(e);
+  }
+  buffer += decoder.decode();
+  if (buffer.trim()) consumeLine(buffer);
+  if (!finalData) throw new Error("AI からの応答を受信できませんでした。もう一度送ってください。");
+  return finalData;
+}
+
+/** NDJSON のときだけストリームとして読み、それ以外は従来通りプレーン JSON として読む */
+async function readEndpointResponse(res: Response): Promise<AiEndpointResponse> {
+  const contentType = res.headers?.get("content-type") ?? "";
+  if (contentType.includes("ndjson")) return readNdjsonResponse(res);
+  return (await res.json()) as AiEndpointResponse;
+}
+
+function assertNoErrorLine(data: AiEndpointResponse): void {
+  if (data?.type === "error") throw new Error(data.error ?? "AI 呼び出しに失敗しました");
 }
 
 export async function callAiEndpoint<T = unknown>(url: string, body: Record<string, unknown>): Promise<T> {
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  let data = (await res.json()) as AiEndpointResponse;
+  const res = await postAiEndpoint(url, body);
+  let data = await readEndpointResponse(res);
+  assertNoErrorLine(data);
   if (data?.clientCall && data?.provider && data?.request) {
     const text = await callSarashinaClient(data.provider, data.request);
-    const res2 = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...body, clientText: text }),
-    });
-    data = (await res2.json()) as typeof data;
+    const res2 = await postAiEndpoint(url, { ...body, clientText: text });
+    data = await readEndpointResponse(res2);
+    assertNoErrorLine(data);
     if (!res2.ok) throw new Error(data?.error ?? "AI 呼び出しに失敗しました");
     return data as T;
   }
