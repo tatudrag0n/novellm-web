@@ -169,6 +169,9 @@ interface ChatComposerProps {
  * キーストロークごとの React 再レンダリング自体も発生させない。
  * 日本語 IME の変換中も React が値へ介入しないため、入力が重くならない。
  * 送信ボタンの有効/無効だけを、空⇔非空の切り替わり時にのみ state で更新する。
+ *
+ * textarea は 16px(text-base)必須。iOS WebKit は 16px 未満の入力欄に
+ * フォーカスすると自動ズームし、ズームしたままの入力で描画が重くなるため。
  */
 const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(function ChatComposer(
   { loading, placeholder, onSend },
@@ -229,7 +232,7 @@ const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(function 
         event.preventDefault();
         handleSend();
       }}
-      className="border-x border-b border-neutral-800 bg-neutral-900/40 p-3"
+      className="border-x border-b border-neutral-800 bg-neutral-900 p-3"
     >
       <textarea
         ref={textareaRef}
@@ -240,7 +243,7 @@ const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(function 
         spellCheck={false}
         disabled={loading}
         placeholder={placeholder}
-        className="w-full resize-none border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-sm leading-6 text-neutral-100 outline-none placeholder:text-neutral-600 focus:border-emerald-600 disabled:opacity-60"
+        className="w-full resize-none border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-base leading-6 text-neutral-100 outline-none placeholder:text-neutral-600 focus:border-emerald-600 disabled:opacity-60"
       />
       <div className="mt-2 flex items-center gap-3">
         <p className="text-[11px] text-neutral-500">Enterで送信 ・ Shift + Enterで改行</p>
@@ -311,7 +314,9 @@ const ChatMessageItem = React.memo(function ChatMessageItem({
   onApplyAssist,
 }: ChatMessageItemProps) {
   return (
-    <article className={message.role === "user" ? "ml-auto max-w-[88%]" : "max-w-[94%]"}>
+    <article
+      className={`chat-history-item ${message.role === "user" ? "ml-auto max-w-[88%]" : "max-w-[94%]"}`}
+    >
       <p
         className={`mb-1 text-[10px] font-semibold ${
           message.role === "user" ? "text-right text-neutral-500" : "text-emerald-400"
@@ -322,8 +327,8 @@ const ChatMessageItem = React.memo(function ChatMessageItem({
       <div
         className={`whitespace-pre-wrap border px-4 py-3 text-sm leading-7 ${
           message.role === "user"
-            ? "border-emerald-800 bg-emerald-950/40 text-neutral-100"
-            : "border-neutral-800 bg-neutral-900/70 text-neutral-200"
+            ? "border-emerald-800 bg-emerald-950 text-neutral-100"
+            : "border-neutral-800 bg-neutral-900 text-neutral-200"
         }`}
       >
         {message.text}
@@ -504,6 +509,9 @@ const ChatMessageItem = React.memo(function ChatMessageItem({
   );
 });
 
+/** 履歴の初期表示件数。長文の履歴を全件描画すると低性能端末で入力中の再描画が高コストになる */
+const HISTORY_DISPLAY_LIMIT = 20;
+
 export function WorkChat({
   work,
   units,
@@ -527,6 +535,9 @@ export function WorkChat({
   const [aiMode, setAiMode] = useState<"operator" | "byok">("operator");
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const [applyingAssistId, setApplyingAssistId] = useState<string | null>(null);
+  const [showAllHistory, setShowAllHistory] = useState(false);
+  const visibleMessages = showAllHistory ? messages : messages.slice(-HISTORY_DISPLAY_LIMIT);
+  const hiddenCount = messages.length - visibleMessages.length;
   const router = useRouter();
   const composerRef = useRef<ChatComposerHandle | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
@@ -574,7 +585,8 @@ export function WorkChat({
   }, [work.id, messages]);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+    // smooth だと長い履歴をアニメーションで描き続け、低性能端末で直後の入力と競合するため即時スクロールにする
+    endRef.current?.scrollIntoView({ block: "end", behavior: "auto" });
   }, [messages, loading]);
 
   useEffect(() => {
@@ -606,6 +618,7 @@ export function WorkChat({
       return;
     }
     clearChatHistory(work.id);
+    setShowAllHistory(false);
     setMessages([welcomeMessage(work.title)]);
   }, [messages, work.id, work.title]);
 
@@ -859,7 +872,7 @@ export function WorkChat({
 
   return (
     <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col pb-4">
-      <div className="border-x border-t border-neutral-800 bg-neutral-900/40 px-5 py-5 sm:px-7">
+      <div className="border-x border-t border-neutral-800 bg-neutral-900 px-5 py-5 sm:px-7">
         <p className="text-[11px] font-semibold tracking-[0.16em] text-emerald-400">AI WORKSPACE</p>
         <h2 className="mt-1 text-xl font-bold tracking-tight">AIと一緒に、作品を進める</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-neutral-400">
@@ -891,9 +904,18 @@ export function WorkChat({
         </div>
       </div>
 
-      <div className="min-h-[24rem] border border-neutral-800 bg-neutral-950/60 px-4 py-5 sm:px-7">
+      <div className="min-h-[24rem] border border-neutral-800 bg-neutral-950 px-4 py-5 sm:px-7">
         <div className="space-y-5">
-          {messages.map((message) => (
+          {hiddenCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowAllHistory(true)}
+              className="w-full border border-neutral-800 bg-neutral-900 px-3 py-2 text-xs text-neutral-400 transition-colors hover:border-emerald-600 hover:text-emerald-300"
+            >
+              以前の履歴を表示（残り {hiddenCount} 件）
+            </button>
+          )}
+          {visibleMessages.map((message) => (
             <ChatMessageItem
               key={message.id}
               message={message}
@@ -907,7 +929,7 @@ export function WorkChat({
           {loading && (
             <div className="max-w-[94%]">
               <p className="mb-1 text-[10px] font-semibold text-emerald-400">AIアシスタント</p>
-              <div className="border border-neutral-800 bg-neutral-900/70 px-4 py-3 text-sm text-neutral-500">
+              <div className="border border-neutral-800 bg-neutral-900 px-4 py-3 text-sm text-neutral-500">
                 考えています…
               </div>
             </div>

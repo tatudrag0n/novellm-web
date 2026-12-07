@@ -116,6 +116,19 @@ input[type="radio"] {
   accent-color: #059669;
 }
 
+/* ---------- AIチャット ---------- */
+
+/*
+ * 画面外のメッセージはレイアウト・描画を省略する。
+ * 長文の履歴をスクロールコンテナに全件描画したままだと、
+ * 低性能端末(iPad 9 / A13 等の WebKit)でキー入力ごとの再描画が高コストになるため。
+ * 非対応ブラウザでは単に無効化されるだけで悪影響はない。
+ */
+.chat-history-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 6rem;
+}
+
 :where(button, a, select, input, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 1px;

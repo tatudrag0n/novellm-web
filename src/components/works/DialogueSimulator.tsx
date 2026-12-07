@@ -254,7 +254,7 @@ export function DialogueSimulator({
             onChange={(e) => setSituation(e.target.value)}
             rows={3}
             placeholder="例: 任務帰りの酒場。拾った財宝の分け前について、表向きは穏やかに、腹の内では牽制し合っている"
-            className="mt-1 w-full border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-600 focus:border-emerald-600 focus:outline-none disabled:opacity-70"
+            className="mt-1 w-full border border-neutral-700 bg-neutral-900 px-3 py-2 text-base text-neutral-100 placeholder:text-neutral-600 focus:border-emerald-600 focus:outline-none disabled:opacity-70"
           />
           {!current && (
             <input
