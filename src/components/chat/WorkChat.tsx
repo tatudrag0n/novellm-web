@@ -232,7 +232,7 @@ const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(function 
         event.preventDefault();
         handleSend();
       }}
-      className="border-x border-b border-neutral-800 bg-neutral-900 p-3"
+      className="shrink-0 border-x border-b border-neutral-800 bg-neutral-900 p-3"
     >
       <textarea
         ref={textareaRef}
@@ -540,7 +540,7 @@ export function WorkChat({
   const hiddenCount = messages.length - visibleMessages.length;
   const router = useRouter();
   const composerRef = useRef<ChatComposerHandle | null>(null);
-  const endRef = useRef<HTMLDivElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const { templates, targetTitle } = useMemo(() => getChatTemplates(units), [units]);
 
   const settingSummary = useMemo(() => {
@@ -585,8 +585,10 @@ export function WorkChat({
   }, [work.id, messages]);
 
   useEffect(() => {
-    // smooth だと長い履歴をアニメーションで描き続け、低性能端末で直後の入力と競合するため即時スクロールにする
-    endRef.current?.scrollIntoView({ block: "end", behavior: "auto" });
+    // 履歴領域だけを即時スクロールする。scrollIntoView は祖先のスクローラまで巻き込むため使わない。
+    // smooth だと長い履歴をアニメーションで描き続け、低性能端末で直後の入力と競合するため即時にする。
+    const container = scrollRef.current;
+    if (container) container.scrollTop = container.scrollHeight;
   }, [messages, loading]);
 
   useEffect(() => {
@@ -871,8 +873,8 @@ export function WorkChat({
   }, []);
 
   return (
-    <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col pb-4">
-      <div className="border-x border-t border-neutral-800 bg-neutral-900 px-5 py-5 sm:px-7">
+    <section className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col pb-4">
+      <div className="shrink-0 border-x border-t border-neutral-800 bg-neutral-900 px-5 py-5 sm:px-7">
         <p className="text-[11px] font-semibold tracking-[0.16em] text-emerald-400">AI WORKSPACE</p>
         <h2 className="mt-1 text-xl font-bold tracking-tight">AIと一緒に、作品を進める</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-neutral-400">
@@ -904,7 +906,10 @@ export function WorkChat({
         </div>
       </div>
 
-      <div className="min-h-[24rem] border border-neutral-800 bg-neutral-950 px-4 py-5 sm:px-7">
+      <div
+        ref={scrollRef}
+        className="min-h-0 flex-1 overflow-y-auto border border-neutral-800 bg-neutral-950 px-4 py-5 sm:px-7"
+      >
         <div className="space-y-5">
           {hiddenCount > 0 && (
             <button
@@ -934,12 +939,13 @@ export function WorkChat({
               </div>
             </div>
           )}
-          <div ref={endRef} />
         </div>
       </div>
 
       {error && (
-        <p className="border-x border-b border-red-900/50 bg-red-950/30 px-4 py-2 text-xs text-red-300">{error}</p>
+        <p className="shrink-0 border-x border-b border-red-900/50 bg-red-950/30 px-4 py-2 text-xs text-red-300">
+          {error}
+        </p>
       )}
 
       <ChatComposer
