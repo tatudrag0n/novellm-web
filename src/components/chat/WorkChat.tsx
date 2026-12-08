@@ -536,6 +536,7 @@ export function WorkChat({
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const [applyingAssistId, setApplyingAssistId] = useState<string | null>(null);
   const [showAllHistory, setShowAllHistory] = useState(false);
+  const restoredWorkIdRef = useRef<string | null>(null);
   const visibleMessages = showAllHistory ? messages : messages.slice(-HISTORY_DISPLAY_LIMIT);
   const hiddenCount = messages.length - visibleMessages.length;
   const router = useRouter();
@@ -568,20 +569,21 @@ export function WorkChat({
   }, [characters, documents, terms, timeline, units]);
 
   // localStorage から端末ごとの会話履歴を復元
+  // 復元より先に保存 effect が走ると、初期表示の歓迎メッセージで保存済みの履歴を
+  // 上書きしてしまい、リロードのたびに履歴が消える。復元した作品IDを ref に持ち、
+  // 復元が終わるまでは保存しない。
   useEffect(() => {
     queueMicrotask(() => {
       const stored = loadChatHistory(work.id);
-      if (stored && stored.length > 0) {
-        setMessages(stored);
-      }
+      setMessages(stored && stored.length > 0 ? stored : [welcomeMessage(work.title)]);
+      restoredWorkIdRef.current = work.id;
     });
-  }, [work.id]);
+  }, [work.id, work.title]);
 
   // 会話履歴が更新されたら localStorage へ保存
   useEffect(() => {
-    if (messages.length > 0) {
-      saveChatHistory(work.id, messages);
-    }
+    if (restoredWorkIdRef.current !== work.id) return;
+    saveChatHistory(work.id, messages);
   }, [work.id, messages]);
 
   useEffect(() => {
