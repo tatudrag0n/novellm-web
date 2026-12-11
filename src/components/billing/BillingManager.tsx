@@ -169,7 +169,7 @@ export function BillingManager({
         })}
       </div>
 
-      <p className="text-[10px] leading-relaxed text-neutral-600">
+      <p className="text-[10px] leading-relaxed text-neutral-500">
         料金は税込です。年払いは 2 か月分お得です。有料プランは解約しない限り、選択した周期で
         自動更新され、更新時に自動で決済されます。解約は「契約を管理」からいつでも行えます
         (期間終了までは利用でき、日割り精算・返金はありません)。決済完了後の返金は原則として

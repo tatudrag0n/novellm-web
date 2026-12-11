@@ -874,17 +874,17 @@ export function WorkEditor({
               onClick={() => void selectUnit(unit.id)}
               className={`w-full px-2.5 py-2 pr-14 text-left transition-colors ${
                 unit.id === activeId
-                  ? "bg-emerald-950/40 text-emerald-200"
+                  ? "bg-emerald-950/40 text-emerald-300"
                   : "text-neutral-300 hover:bg-neutral-800"
               }`}
             >
               <span className="flex items-center gap-1.5">
-                <span className="shrink-0 bg-neutral-800 px-1 py-0 text-[9px] text-neutral-500">
+                <span className="shrink-0 bg-neutral-800 px-1 py-0 text-[9px] text-neutral-400">
                   {KIND_LABEL[unit.kind]}
                 </span>
                 <span className="min-w-0 truncate text-xs">{unit.title || "(無題)"}</span>
               </span>
-              <span className="mt-0.5 block text-[10px] text-neutral-600">
+              <span className="mt-0.5 block text-[10px] text-neutral-500">
                 {unit.charCount.toLocaleString()} 字
               </span>
             </button>
@@ -909,7 +909,7 @@ export function WorkEditor({
           </li>
         ))}
         {units.length === 0 && (
-          <li className="px-2 py-6 text-center text-[11px] text-neutral-600">
+          <li className="px-2 py-6 text-center text-[11px] text-neutral-500">
             話がありません。上の欄から追加してください。
           </li>
         )}
@@ -980,7 +980,7 @@ export function WorkEditor({
           onClick={() => setPublishOpen(true)}
           className={`border px-2 py-0.5 text-[11px] transition-colors ${
             publishInfo.visibility === "public"
-              ? "border-emerald-600 bg-emerald-950/60 text-emerald-200 hover:bg-emerald-900/60"
+              ? "border-emerald-600 bg-emerald-950/60 text-emerald-300 hover:bg-emerald-600 hover:text-white"
               : "border-neutral-700 text-neutral-300 hover:border-emerald-600 hover:text-emerald-300"
           }`}
           title="作品の公開設定（公開ページと AI 生成度の証明）"
@@ -1063,7 +1063,7 @@ export function WorkEditor({
           <NovelEditor editor={editor} />
         </>
       ) : (
-        <div className="flex flex-1 items-center justify-center text-sm text-neutral-600">
+        <div className="flex flex-1 items-center justify-center text-sm text-neutral-500">
           左の一覧から話を選ぶか、新しい話を追加してください。
         </div>
       )}
@@ -1107,7 +1107,7 @@ export function WorkEditor({
           </li>
         ))}
         {revisions.length === 0 && (
-          <li className="px-2 py-6 text-center text-[11px] text-neutral-600">
+          <li className="px-2 py-6 text-center text-[11px] text-neutral-500">
             履歴がまだありません。
           </li>
         )}
@@ -1125,7 +1125,7 @@ export function WorkEditor({
         <div
           role="region"
           aria-label="配置編集モードの操作バー"
-          className="fixed inset-x-0 top-0 z-50 flex flex-wrap items-center gap-2 border-b-2 border-emerald-500 bg-emerald-950/95 px-3 py-1.5 text-[11px] text-emerald-100 shadow-lg backdrop-blur"
+          className="fixed inset-x-0 top-0 z-50 flex flex-wrap items-center gap-2 border-b-2 border-emerald-500 bg-emerald-950/95 px-3 py-1.5 text-[11px] text-emerald-300 shadow-lg backdrop-blur"
         >
           <span className="flex items-center gap-1.5 font-semibold">
             <span
@@ -1134,7 +1134,7 @@ export function WorkEditor({
             />
             配置の編集中
           </span>
-          <span className="text-emerald-400/90">
+          <span className="text-emerald-400">
             ブロックをドラッグ、または ↑↓←→ で移動できます(編集中は中身を操作できません)。Esc で終了
           </span>
           <span className="flex flex-wrap items-center gap-1">
@@ -1143,7 +1143,7 @@ export function WorkEditor({
                 key={preset.id}
                 type="button"
                 onClick={() => applyLayoutPreset(preset.id)}
-                className="border border-emerald-800 bg-emerald-900/40 px-2 py-0.5 text-[11px] text-emerald-100 transition-colors hover:bg-emerald-900/80 max-sm:py-1.5"
+                className="border border-emerald-800 bg-emerald-950 px-2 py-0.5 text-[11px] text-emerald-300 transition-colors hover:bg-emerald-600 hover:text-white max-sm:py-1.5"
               >
                 {preset.label}
               </button>
@@ -1160,7 +1160,7 @@ export function WorkEditor({
             <button
               type="button"
               onClick={exitLayoutEditMode}
-              className="border border-emerald-700 bg-emerald-900/40 px-2 py-0.5 text-[11px] text-emerald-200 transition-colors hover:bg-emerald-900/70"
+              className="border border-emerald-700 bg-emerald-950 px-2 py-0.5 text-[11px] text-emerald-300 transition-colors hover:bg-emerald-600 hover:text-white"
             >
               完了
             </button>
@@ -1171,7 +1171,7 @@ export function WorkEditor({
       {/* どこのブロック・レーンにも属さない常設の脱出ハッチ(グリッドの外) */}
       <div className="fixed bottom-4 right-4 z-50 flex flex-wrap items-center justify-end gap-2 max-lg:hidden">
         {layoutNotice && (
-          <span className="border border-emerald-700 bg-emerald-950/95 px-2.5 py-1.5 text-[11px] text-emerald-200 shadow-lg">
+          <span className="border border-emerald-700 bg-emerald-950/95 px-2.5 py-1.5 text-[11px] text-emerald-300 shadow-lg">
             {layoutNotice}
           </span>
         )}
@@ -1192,7 +1192,7 @@ export function WorkEditor({
           className={`border px-3 py-2 text-xs font-semibold shadow-lg transition-colors ${
             layoutEditMode
               ? "border-emerald-500 bg-emerald-700 text-white hover:bg-emerald-600"
-              : "border-emerald-700 bg-neutral-900/95 text-emerald-300 hover:bg-emerald-900/60"
+              : "border-emerald-700 bg-neutral-900/95 text-emerald-300 hover:bg-emerald-600 hover:text-white"
           }`}
         >
           {layoutEditMode ? "完了" : "配置を編集"}

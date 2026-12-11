@@ -502,7 +502,7 @@ export const FormatToolbar = memo(function FormatToolbar({
         type="button"
         onClick={() => void translateSelection()}
         disabled={busy !== null}
-        className="px-2 py-1 text-xs text-sky-300 transition-colors hover:bg-neutral-800 disabled:text-neutral-500"
+        className="px-2 py-1 text-xs text-sky-300 transition-colors hover:bg-sky-950 disabled:text-neutral-500"
         title="選択範囲を英語に翻訳して置き換える"
       >
         {busy === "translate" ? "英訳中…" : "英訳"}
@@ -589,7 +589,7 @@ export const FormatToolbar = memo(function FormatToolbar({
                   type="button"
                   onClick={() => void applyAutoAnnotation()}
                   disabled={busy !== null}
-                  className="bg-emerald-600 px-2 py-1 text-[11px] text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
+                  className="bg-emerald-600 px-2 py-1 text-[11px] text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700 disabled:text-neutral-400"
                 >
                   選択範囲に適用
                 </button>

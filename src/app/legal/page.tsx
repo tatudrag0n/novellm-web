@@ -86,7 +86,8 @@ export default function LegalPage() {
       <LegalSection title="動作環境">
         <p>
           最新版の主要ブラウザ(Chrome / Edge / Firefox / Safari)での利用を推奨します。
-          パスキー認証に対応した端末・ブラウザが必要です。
+          パスキー認証には対応した端末・ブラウザが必要ですが、パスキーが使えない環境では
+          メールアドレスとパスワードでもご利用いただけます。
         </p>
       </LegalSection>
       <LegalSection title="特別な条件">

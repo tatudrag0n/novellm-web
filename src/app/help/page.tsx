@@ -15,8 +15,12 @@ const SECTIONS: Array<{ title: string; items: Array<{ q: string; a: string }> }>
         a: "本文は入力が止まって約2秒後に自動保存されます。手動保存と、10分間隔の保存履歴も残ります。",
       },
       {
+        q: "見た目を変えられますか?",
+        a: "画面上部の「着せ替え」から、紙色・文庫・桜・森・雪・夜空のテーマと、ゴシック・明朝・丸ゴシックのフォントを選べます。選択はこの端末に保存されます。",
+      },
+      {
         q: "エクスポートできますか?",
-        a: "本文画面の「Markdown」「平文」「なろう」から出力できます。",
+        a: "本文画面の「Markdown」「平文」「なろう記法」「カクヨム記法」から出力できます。",
       },
     ],
   },
@@ -25,7 +29,7 @@ const SECTIONS: Array<{ title: string; items: Array<{ q: string; a: string }> }>
     items: [
       {
         q: "AI の料金はかかりますか?",
-        a: "サービス利用料に AI の費用は含まれません。AI はご自身の API キー(BYOK)で、各プロバイダーに直接支払います。",
+        a: "有料プランには運営 AI の月間トークンが含まれ、その範囲では追加の AI 利用料はかかりません。BYOK(ご自身の API キー)で使う場合は、各プロバイダーに直接支払います。",
       },
       {
         q: "どのプロバイダーに対応していますか?",
@@ -59,7 +63,7 @@ const SECTIONS: Array<{ title: string; items: Array<{ q: string; a: string }> }>
     items: [
       {
         q: "パスワードは必要ですか?",
-        a: "不要です。パスキー(生体認証・PIN)でログインします。",
+        a: "基本は不要です。パスキー(生体認証・PIN)でログインします。パスキーが使えない環境では、メールアドレスとパスワードでも登録・ログインできます。",
       },
       {
         q: "端末をなくしました。",
@@ -75,7 +79,7 @@ const SECTIONS: Array<{ title: string; items: Array<{ q: string; a: string }> }>
 
 export const metadata = {
   title: "ヘルプ",
-  description: "Novellm の使い方、AI(BYOK)、料金、アカウントに関するよくある質問。",
+  description: "Novellmの操作、AIの料金、解約と返金、端末をなくしたときの復旧。実際に迷いやすいところへの回答。",
   alternates: { canonical: "/help" },
 };
 
@@ -86,7 +90,7 @@ export default function HelpPage() {
 
       <h1 className="mt-10 text-2xl font-bold">ヘルプ</h1>
       <p className="mt-2 text-xs text-neutral-400">
-        よくある質問をまとめています。解決しない場合は下記の連絡先までご連絡ください。
+        操作、AIの料金、解約と返金、アカウントの復旧。迷いやすいところだけを集めた。ここにない話は、下の連絡先へ。
       </p>
 
       <div className="mt-8 space-y-8">
@@ -124,7 +128,7 @@ export default function HelpPage() {
         </p>
       </section>
 
-      <div className="mt-8 flex flex-wrap gap-4 border-t border-neutral-800 pt-4 text-[10px] text-neutral-600">
+      <div className="mt-8 flex flex-wrap gap-4 border-t border-neutral-800 pt-4 text-[10px] text-neutral-500">
         <Link href="/terms" className="hover:text-neutral-300">
           利用規約
         </Link>

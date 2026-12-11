@@ -96,7 +96,7 @@ export function AuthorHub({
             <a
               key={item.format}
               href={`/api/works/${workId}/export?format=${item.format}`}
-              className="border border-neutral-700 px-3 py-1.5 text-xs text-neutral-200 transition-colors hover:border-emerald-600 hover:text-emerald-200"
+              className="border border-neutral-700 px-3 py-1.5 text-xs text-neutral-200 transition-colors hover:border-emerald-600 hover:text-emerald-300"
             >
               {item.label}
             </a>
@@ -130,7 +130,7 @@ export function AuthorHub({
                 <button
                   type="button"
                   onClick={() => void saveSchedule(unit.id)}
-                  className="border border-neutral-700 px-3 py-1.5 text-xs text-neutral-200 transition-colors hover:border-emerald-600 hover:text-emerald-200"
+                  className="border border-neutral-700 px-3 py-1.5 text-xs text-neutral-200 transition-colors hover:border-emerald-600 hover:text-emerald-300"
                 >
                   {savedUnit === unit.id ? "保存しました" : "設定する"}
                 </button>
@@ -151,7 +151,7 @@ export function AuthorHub({
           maxLength={2000}
           rows={3}
           placeholder="近況を書く（2000文字まで）"
-          className="mt-3 w-full border border-neutral-700 bg-neutral-900 px-3 py-2 text-xs text-neutral-100 placeholder:text-neutral-600 focus:border-emerald-600 focus:outline-none"
+          className="mt-3 w-full border border-neutral-700 bg-neutral-900 px-3 py-2 text-xs text-neutral-100 placeholder:text-neutral-500 focus:border-emerald-600 focus:outline-none"
         />
         <button
           type="button"

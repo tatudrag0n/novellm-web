@@ -79,7 +79,7 @@ export function PasswordSettings() {
       <p className="mt-1 text-[10px] leading-relaxed text-neutral-500">
         パスキーが使えない端末でも、メールアドレスとパスワードでログインできるようにします。
       </p>
-      <p className="mt-1 text-[10px] leading-relaxed text-neutral-600">
+      <p className="mt-1 text-[10px] leading-relaxed text-neutral-500">
         ここで設定したパスワードは、パスキーを登録していない他の端末からもログインに使えます。
       </p>
       {error !== null && (
@@ -93,7 +93,7 @@ export function PasswordSettings() {
         </p>
       )}
       {hasPassword === null ? (
-        <p className="mt-3 text-[10px] text-neutral-600">読み込み中…</p>
+        <p className="mt-3 text-[10px] text-neutral-500">読み込み中…</p>
       ) : (
         <>
           {hasPassword && (
@@ -131,7 +131,7 @@ export function PasswordSettings() {
           <button type="button" onClick={save} disabled={busy} className={buttonClass}>
             {hasPassword ? "パスワードを変更" : "パスワードを設定"}
           </button>
-          <p className="mt-1 text-[10px] leading-relaxed text-neutral-600">
+          <p className="mt-1 text-[10px] leading-relaxed text-neutral-500">
             8文字以上で入力してください。メールアドレスと同じ文字列は使えません。
           </p>
         </>

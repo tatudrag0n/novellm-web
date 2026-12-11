@@ -457,7 +457,7 @@ export function DistributePanel({
                 void runRuleSplit(text);
               }}
               disabled={busy || creating}
-              className="border border-emerald-700 bg-emerald-900/40 px-2.5 py-1 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-900/70 disabled:opacity-40"
+              className="border border-emerald-700 bg-emerald-950 px-2.5 py-1 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-600 hover:text-white disabled:opacity-40"
             >
               ルール分割
             </button>
@@ -745,7 +745,7 @@ export function DistributePanel({
                 void createUnits();
               }}
               disabled={creating || busy || included.length === 0}
-              className="border border-emerald-700 bg-emerald-900/40 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-900/70 disabled:opacity-40"
+              className="border border-emerald-700 bg-emerald-950 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-600 hover:text-white disabled:opacity-40"
             >
               この内容で{KIND_LABEL[kind]}を作成({included.length})
             </button>

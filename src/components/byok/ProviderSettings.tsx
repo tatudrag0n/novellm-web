@@ -239,7 +239,7 @@ setTestResult(data);
                     画像
                   </span>
                 )}
-                <span className="shrink-0 bg-neutral-800/70 px-1.5 py-0.5 text-[9px] text-neutral-500">
+                <span className="shrink-0 bg-neutral-800/70 px-1.5 py-0.5 text-[9px] text-neutral-400">
                   {PROTOCOL_LABEL[p.protocol]}
                 </span>
                 <span className="ml-auto flex shrink-0 items-center gap-1">
@@ -281,7 +281,7 @@ setTestResult(data);
           {providers.length === 0 && (
             <div className="border border-dashed border-neutral-700 bg-neutral-900/40 px-6 py-8 text-center">
               <p className="text-xs text-neutral-400">まだプロバイダーがありません。</p>
-              <p className="mt-1 text-[11px] text-neutral-600">
+              <p className="mt-1 text-[11px] text-neutral-500">
                 「プロバイダーを追加」からプリセットを選び、API キーを登録してください。
               </p>
             </div>
@@ -308,7 +308,7 @@ setTestResult(data);
                     className={
                       form.provider === preset.id
                         ? " border border-emerald-500 bg-emerald-950/60 px-3 py-1 text-xs text-emerald-300"
-                        : " border border-neutral-700 bg-neutral-800 px-3 py-1 text-xs text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-200"
+                        : " border border-neutral-700 bg-neutral-800 px-3 py-1 text-xs text-neutral-300 transition-colors hover:border-emerald-600 hover:bg-emerald-950 hover:text-emerald-300"
                     }
                   >
                     {preset.label}
@@ -437,7 +437,7 @@ setTestResult(data);
               type="button"
               onClick={() => void save()}
               disabled={busy}
-              className="bg-emerald-600 px-4 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
+              className="bg-emerald-600 px-4 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700 disabled:text-neutral-400"
             >
               {busy ? "処理中…" : "保存"}
             </button>

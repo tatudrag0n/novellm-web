@@ -288,7 +288,7 @@ export function ExpressionsManager({
                 </span>
                 <span className="text-[10px] text-amber-400" title="強度">
                   {"★".repeat(e.intensity)}
-                  <span className="text-neutral-700">{"★".repeat(5 - e.intensity)}</span>
+                  <span className="text-neutral-500">{"★".repeat(5 - e.intensity)}</span>
                 </span>
                 {e.isFixed && (
                   <span className="bg-emerald-950 px-1.5 py-0.5 text-[9px] text-emerald-300">
@@ -321,7 +321,7 @@ export function ExpressionsManager({
                 </p>
               )}
               {e.sourceMemo && (
-                <p className="mt-1 text-[10px] text-neutral-600">出典メモ: {e.sourceMemo}</p>
+                <p className="mt-1 text-[10px] text-neutral-500">出典メモ: {e.sourceMemo}</p>
               )}
               <div className="mt-2 flex flex-wrap gap-1">
                 <button
@@ -508,7 +508,7 @@ export function ExpressionsManager({
               type="button"
               onClick={() => void save()}
               disabled={busy}
-              className="bg-emerald-600 px-4 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
+              className="bg-emerald-600 px-4 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700 disabled:text-neutral-400"
             >
               {busy ? "保存中…" : "保存"}
             </button>

@@ -30,11 +30,11 @@ export function WorkCover({
       aria-label={`${title} の表紙`}
       role="img"
     >
-      <p className="text-[9px] tracking-[0.25em] text-emerald-500">NOVELLM</p>
-      <p className="mt-3 line-clamp-6 font-serif text-sm font-semibold leading-relaxed text-emerald-50">
+      <p className="text-[9px] tracking-[0.25em] text-emerald-400">NOVELLM</p>
+      <p className="mt-3 line-clamp-6 font-serif text-sm font-semibold leading-relaxed text-neutral-100">
         {title}
       </p>
-      <p className="mt-auto truncate text-[10px] text-emerald-300/80">{author}</p>
+      <p className="mt-auto truncate text-[10px] text-emerald-300">{author}</p>
     </div>
   );
 }

@@ -1,20 +1,41 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
+  DEFAULT_FONT,
+  DEFAULT_THEME,
+  FONT_ATTRIBUTE,
+  FONT_OPTIONS,
+  FONT_STORAGE_KEY,
   THEME_ATTRIBUTE,
+  THEME_PRESETS,
   THEME_STORAGE_KEY,
+  parseFontValue,
   parseThemeValue,
+  type FontValue,
   type ThemeValue,
 } from "@/lib/theme";
 
 const THEME_CHANGE_EVENT = "novellm-themechange";
 
-function readStoredTheme(): ThemeValue | null {
+function readActiveTheme(): ThemeValue {
   try {
-    return parseThemeValue(localStorage.getItem(THEME_STORAGE_KEY));
+    const stored = parseThemeValue(localStorage.getItem(THEME_STORAGE_KEY));
+    if (stored) return stored;
   } catch {
-    return null;
+    // 保存値が読めない環境では属性側（サイト既定）へフォールバックする
+  }
+  return (
+    parseThemeValue(document.documentElement.getAttribute(THEME_ATTRIBUTE)) ??
+    DEFAULT_THEME
+  );
+}
+
+function readActiveFont(): FontValue {
+  try {
+    return parseFontValue(localStorage.getItem(FONT_STORAGE_KEY)) ?? DEFAULT_FONT;
+  } catch {
+    return DEFAULT_FONT;
   }
 }
 
@@ -28,7 +49,13 @@ function subscribe(onChange: () => void): () => void {
 }
 
 function applyTheme(theme: ThemeValue) {
+  const preset = THEME_PRESETS.find((item) => item.value === theme);
   document.documentElement.setAttribute(THEME_ATTRIBUTE, theme);
+  if (preset) {
+    // bootstrap が付けた inline 背景色も追従させる（CSS より inline が優先されるため）
+    document.documentElement.style.backgroundColor = preset.background;
+    document.documentElement.style.colorScheme = preset.scheme;
+  }
   try {
     localStorage.setItem(THEME_STORAGE_KEY, theme);
   } catch {
@@ -37,37 +64,132 @@ function applyTheme(theme: ThemeValue) {
   window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
 }
 
+function applyFont(font: FontValue) {
+  document.documentElement.setAttribute(FONT_ATTRIBUTE, font);
+  try {
+    localStorage.setItem(FONT_STORAGE_KEY, font);
+  } catch {
+    // 保存できない環境でも、現在の表示だけは切り替えられるようにする
+  }
+  window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
+}
+
+/**
+ * サイト全体の着せ替えピッカー。
+ * テーマプリセット（色味）とフォントを独立に選べ、選んだ瞬間に反映して保存する。
+ */
 export function ThemeToggle() {
-  const storedTheme = useSyncExternalStore(subscribe, readStoredTheme, () => null);
-  // 未選択時は CSS の既定（ダーク）に合わせる
-  const activeTheme: ThemeValue = storedTheme ?? "dark";
-  const options = [
-    { value: "light", label: "ライト" },
-    { value: "dark", label: "ダーク" },
-  ] as const;
+  const activeTheme = useSyncExternalStore(subscribe, readActiveTheme, () => DEFAULT_THEME);
+  const activeFont = useSyncExternalStore(subscribe, readActiveFont, () => DEFAULT_FONT);
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  const activePreset =
+    THEME_PRESETS.find((preset) => preset.value === activeTheme) ?? THEME_PRESETS[0];
 
   return (
-    <div className="flex shrink-0 items-center gap-1 border border-neutral-700 bg-neutral-900/90 p-1 text-xs">
-      <span className="hidden whitespace-nowrap px-1 text-neutral-400 sm:inline">テーマ</span>
-      {options.map((opt) => {
-        const selected = activeTheme === opt.value;
-        return (
-          <button
-            key={opt.value}
-            type="button"
-            aria-label={`${opt.label}テーマに切り替え`}
-            aria-pressed={selected}
-            onClick={() => applyTheme(opt.value)}
-            className={`whitespace-nowrap px-2.5 py-2 leading-none transition-colors ${
-              selected
-                ? "bg-emerald-600 text-white"
-                : "text-neutral-300 hover:bg-neutral-800 hover:text-neutral-100"
-            }`}
-          >
-            {opt.label}
-          </button>
-        );
-      })}
+    <div ref={rootRef} className="relative shrink-0">
+      <button
+        type="button"
+        aria-haspopup="true"
+        aria-expanded={open}
+        aria-label={`着せ替え（現在: ${activePreset.label}）`}
+        onClick={() => setOpen((value) => !value)}
+        className="flex items-center gap-1.5 border border-neutral-700 bg-neutral-900/90 px-2.5 py-2 text-xs leading-none text-neutral-300 transition-colors hover:bg-neutral-800 hover:text-neutral-100"
+      >
+        <span
+          aria-hidden
+          className="inline-block h-3.5 w-3.5 shrink-0 border border-neutral-600"
+          style={{
+            background: `linear-gradient(135deg, ${activePreset.background} 55%, ${activePreset.accent} 55%)`,
+          }}
+        />
+        <span className="whitespace-nowrap">着せ替え</span>
+        <span aria-hidden className="text-[9px] text-neutral-500">
+          {open ? "▲" : "▼"}
+        </span>
+      </button>
+
+      {open ? (
+        <div className="absolute right-0 top-full z-50 mt-1 w-[min(88vw,20rem)] border border-neutral-700 bg-neutral-950 p-3 shadow-lg">
+          <p className="text-[11px] font-semibold text-neutral-300">テーマ</p>
+          <div className="mt-2 grid grid-cols-3 gap-1.5">
+            {THEME_PRESETS.map((preset) => {
+              const selected = activeTheme === preset.value;
+              return (
+                <button
+                  key={preset.value}
+                  type="button"
+                  aria-label={`${preset.label}テーマに切り替え`}
+                  aria-pressed={selected}
+                  onClick={() => applyTheme(preset.value)}
+                  className={`border p-1.5 text-left transition-colors ${
+                    selected
+                      ? "border-emerald-600 bg-neutral-900"
+                      : "border-neutral-800 hover:border-neutral-600 hover:bg-neutral-900"
+                  }`}
+                >
+                  <span
+                    aria-hidden
+                    className="block h-8 w-full border border-neutral-700"
+                    style={{
+                      background: `linear-gradient(135deg, ${preset.background} 55%, ${preset.accent} 55%)`,
+                    }}
+                  />
+                  <span className="mt-1 block text-[11px] leading-none text-neutral-200">
+                    {preset.label}
+                    {selected ? <span className="text-emerald-400"> ●</span> : null}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="mt-3 text-[11px] font-semibold text-neutral-300">フォント</p>
+          <div className="mt-2 flex gap-1.5">
+            {FONT_OPTIONS.map((option) => {
+              const selected = activeFont === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-label={`${option.label}フォントに切り替え`}
+                  aria-pressed={selected}
+                  onClick={() => applyFont(option.value)}
+                  className={`flex-1 whitespace-nowrap border px-2 py-2 text-xs leading-none transition-colors ${
+                    selected
+                      ? "border-emerald-600 bg-emerald-600 text-white"
+                      : "border-neutral-800 text-neutral-300 hover:bg-neutral-900 hover:text-neutral-100"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-[10px] leading-relaxed text-neutral-500">
+            選択はこの端末に保存され、次回もそのまま表示されます。
+          </p>
+        </div>
+      ) : null}
     </div>
   );
 }

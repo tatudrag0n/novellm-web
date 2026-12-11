@@ -103,7 +103,7 @@ export function PublishPanel({
                   aria-pressed={visibility === opt.value}
                   className={`flex-1 border px-2 py-2 text-xs transition-colors ${
                     visibility === opt.value
-                      ? "border-emerald-600 bg-emerald-950/50 text-emerald-200"
+                      ? "border-emerald-600 bg-emerald-950/50 text-emerald-300"
                       : "border-neutral-700 text-neutral-400 hover:border-neutral-500"
                   }`}
                 >
@@ -191,7 +191,7 @@ export function PublishPanel({
                     aria-pressed={workStatus === opt.value}
                     className={`flex-1 border px-2 py-1.5 text-xs transition-colors ${
                       workStatus === opt.value
-                        ? "border-emerald-600 bg-emerald-950/50 text-emerald-200"
+                        ? "border-emerald-600 bg-emerald-950/50 text-emerald-300"
                         : "border-neutral-700 text-neutral-400 hover:border-neutral-500"
                     }`}
                   >

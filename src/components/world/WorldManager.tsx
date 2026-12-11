@@ -536,7 +536,7 @@ export function WorldManager({
               type="button"
               onClick={() => void saveTerm()}
               disabled={busy}
-              className="bg-emerald-600 px-4 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
+              className="bg-emerald-600 px-4 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700 disabled:text-neutral-400"
             >
               {busy ? "保存中…" : "保存"}
             </button>
@@ -593,7 +593,7 @@ export function WorldManager({
               type="button"
               onClick={() => void savePoint()}
               disabled={busy}
-              className="bg-emerald-600 px-4 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
+              className="bg-emerald-600 px-4 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700 disabled:text-neutral-400"
             >
               {busy ? "保存中…" : "保存"}
             </button>

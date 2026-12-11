@@ -47,13 +47,13 @@ describe("site-settings store", () => {
   it("保存した値をそのまま取得できる(ラウンドトリップ)", async () => {
     const input = settingsWith({
       siteName: "テスト書庫",
-      themeDefault: "dark",
+      themeDefault: "yozora",
       workTabs: DEFAULT_WORK_TABS.map((tab) => (tab.key === "cover" ? { ...tab, visible: false } : tab)),
     });
 
     const saved = await saveSiteSettings(input);
     expect(saved.siteName).toBe("テスト書庫");
-    expect(saved.themeDefault).toBe("dark");
+    expect(saved.themeDefault).toBe("yozora");
 
     // save がキャッシュを捨てているので、次の取得は DB からの読み直しになる
     const loaded = await getSiteSettings();
@@ -81,7 +81,7 @@ describe("site-settings store", () => {
 
     expect(saved.version).toBe(DEFAULT_SITE_SETTINGS.version);
     expect(saved.siteName).toBe(DEFAULT_SITE_SETTINGS.siteName);
-    expect(saved.themeDefault).toBe("system");
+    expect(saved.themeDefault).toBe("paper");
     expect(saved.headerNav.map((item) => item.key)).toEqual(["works", "explore", "ai", "billing", "security"]);
   });
 

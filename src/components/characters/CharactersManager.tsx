@@ -440,7 +440,7 @@ export function CharactersManager({
                   )}
                 </div>
                 {!imageEnabled ? (
-                  <p className="mt-1 text-[10px] text-neutral-600">
+                  <p className="mt-1 text-[10px] text-neutral-500">
                     画像生成は Heavy プラン以上で利用できます。
                   </p>
                 ) : characterImage ? (
@@ -455,13 +455,13 @@ export function CharactersManager({
                       type="button"
                       onClick={() => void removeImage(characterImage)}
                       disabled={imageBusy}
-                      className="mt-1 px-2 py-2 text-[10px] text-red-400 transition-colors hover:bg-red-950/40 disabled:text-neutral-600"
+                      className="mt-1 px-2 py-2 text-[10px] text-red-400 transition-colors hover:bg-red-950/40 disabled:text-neutral-500"
                     >
                       画像を削除
                     </button>
                   </div>
                 ) : (
-                  <div className="mt-2 flex h-28 items-center justify-center border border-dashed border-neutral-700 text-[10px] text-neutral-600">
+                  <div className="mt-2 flex h-28 items-center justify-center border border-dashed border-neutral-700 text-[10px] text-neutral-500">
                     まだ画像がありません
                   </div>
                 )}
@@ -485,7 +485,7 @@ export function CharactersManager({
               type="button"
               onClick={() => void save()}
               disabled={busy}
-              className="bg-emerald-600 px-4 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
+              className="bg-emerald-600 px-4 py-1.5 font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700 disabled:text-neutral-400"
             >
               {busy ? "保存中…" : "保存"}
             </button>

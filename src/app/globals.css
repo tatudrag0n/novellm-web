@@ -1,53 +1,64 @@
 @import "tailwindcss";
 
-:root {
-  color-scheme: dark;
-  --background: #0a0a0a;
-  --foreground: #ededed;
-  --scrollbar-thumb: #3d3a36;
-  --scrollbar-thumb-hover: #55504a;
-  --editor-text: #e7e5e4;
-  --editor-placeholder: #57534e;
-  --editor-ruby: #7dd3fc;
-  --editor-emph: #fbbf24;
-  --focus-ring: rgba(16, 185, 129, 0.55);
-}
+/*
+ * サイト全体の着せ替えプリセット。
+ * - 既定は紙色(:root)。data-theme 属性で各プリセットへ切り替える
+ * - neutral 系は「950=背景 / 900=面 / 800=境界 / 100=見出し文字」の意味で
+ *   明るいテーマでは反転 remap し、夜空では暗いスケールに戻す
+ * - emerald 系クラスは差し色としてテーマごとに色を差し替える
+ *   (100/200/950 は淡い背景色側なので、文字色には使わない。文字は 300/400)
+ * - amber/sky/rose の 950 も明テーマでは淡色にし、300 文字が読めるようにする
+ *   (600/500 は白文字ボタン背景なので、全テーマで白文字が読める濃さにしている)
+ */
 
-[data-theme="light"] {
+
+/* 紙色(既定・旧ライト) */
+:root,
+[data-theme="paper"] {
   color-scheme: light;
-  --background: #ffffff;
-  --foreground: #171717;
-  --scrollbar-thumb: #cbd5e1;
-  --scrollbar-thumb-hover: #94a3b8;
-  --editor-text: #1f2937;
-  --editor-placeholder: #6b7280;
+  --background: #faf7f0;
+  --foreground: #1c1917;
+  --scrollbar-thumb: #d6cfc0;
+  --scrollbar-thumb-hover: #b8ae99;
+  --editor-text: #292524;
+  --editor-placeholder: #6b655c;
   --editor-ruby: #0369a1;
   --editor-emph: #b45309;
-  --focus-ring: rgba(5, 150, 105, 0.5);
-  --color-neutral-50: #0a0a0a;
-  --color-neutral-100: #171717;
-  --color-neutral-200: #262626;
-  --color-neutral-300: #404040;
-  --color-neutral-400: #525252;
-  --color-neutral-500: #737373;
-  --color-neutral-600: #525252;
-  --color-neutral-700: #d4d4d4;
-  --color-neutral-800: #e5e5e5;
-  --color-neutral-900: #f5f5f5;
-  --color-neutral-950: #ffffff;
-
-  /* 有彩色は白背景でもコントラストを保てる濃い側へ寄せる */
+  --focus-ring: rgba(4,120,87,0.5);
+  --accent: #047857;
+  --color-neutral-50: #1c1917;
+  --color-neutral-100: #292524;
+  --color-neutral-200: #44403c;
+  --color-neutral-300: #57534e;
+  --color-neutral-400: #57534e;
+  --color-neutral-500: #6b655c;
+  --color-neutral-600: #6b655c;
+  --color-neutral-700: #d8d2c4;
+  --color-neutral-800: #e7e1d3;
+  --color-neutral-900: #f3eee3;
+  --color-neutral-950: #faf7f0;
+  --color-emerald-50: #ecfdf5;
+  --color-emerald-100: #d1fae5;
+  --color-emerald-200: #a7f3d0;
   --color-emerald-300: #047857;
   --color-emerald-400: #047857;
   --color-emerald-500: #047857;
   --color-emerald-600: #047857;
+  --color-emerald-700: #065f46;
+  --color-emerald-800: #065f46;
+  --color-emerald-900: #064e3b;
   --color-emerald-950: #ecfdf5;
   --color-red-300: #b91c1c;
   --color-red-400: #b91c1c;
   --color-red-500: #dc2626;
   --color-red-600: #dc2626;
-  --color-amber-300: #b45309;
-  --color-amber-400: #b45309;
+  --color-red-700: #b91c1c;
+  --color-red-950: #fee2e2;
+  --color-amber-950: #fef3c7;
+  --color-sky-950: #e0f2fe;
+  --color-rose-950: #ffe4e6;
+  --color-amber-300: #92400e;
+  --color-amber-400: #92400e;
   --color-amber-500: #b45309;
   --color-sky-300: #0369a1;
   --color-sky-400: #0369a1;
@@ -57,6 +68,312 @@
   --color-violet-300: #6d28d9;
   --color-violet-400: #6d28d9;
 }
+
+/* 文庫 */
+[data-theme="bunko"] {
+  color-scheme: light;
+  --background: #f6f0dd;
+  --foreground: #2b2620;
+  --scrollbar-thumb: #d8c9a3;
+  --scrollbar-thumb-hover: #bfa87c;
+  --editor-text: #33291d;
+  --editor-placeholder: #71604a;
+  --editor-ruby: #9a3412;
+  --editor-emph: #b3402a;
+  --focus-ring: rgba(168,58,32,0.5);
+  --accent: #a83a20;
+  --color-neutral-50: #241d14;
+  --color-neutral-100: #33291d;
+  --color-neutral-200: #4a3b28;
+  --color-neutral-300: #5d4c36;
+  --color-neutral-400: #5d4c36;
+  --color-neutral-500: #71604a;
+  --color-neutral-600: #71604a;
+  --color-neutral-700: #d9c9a8;
+  --color-neutral-800: #e8dcbf;
+  --color-neutral-900: #f0e6cc;
+  --color-neutral-950: #f6f0dd;
+  --color-emerald-50: #fdf0e9;
+  --color-emerald-100: #fbe3d5;
+  --color-emerald-200: #f5c6ab;
+  --color-emerald-300: #a83a20;
+  --color-emerald-400: #a83a20;
+  --color-emerald-500: #b3402a;
+  --color-emerald-600: #a83a20;
+  --color-emerald-700: #8c2f18;
+  --color-emerald-800: #8c2f18;
+  --color-emerald-900: #6e2412;
+  --color-emerald-950: #f9e8dc;
+  --color-red-300: #b91c1c;
+  --color-red-400: #b91c1c;
+  --color-red-500: #dc2626;
+  --color-red-600: #dc2626;
+  --color-red-700: #b91c1c;
+  --color-red-950: #fee2e2;
+  --color-amber-950: #fef3c7;
+  --color-sky-950: #e0f2fe;
+  --color-rose-950: #ffe4e6;
+  --color-amber-300: #92400e;
+  --color-amber-400: #92400e;
+  --color-amber-500: #b45309;
+  --color-sky-300: #0369a1;
+  --color-sky-400: #0369a1;
+  --color-sky-500: #0284c7;
+  --color-rose-300: #be123c;
+  --color-rose-400: #be123c;
+  --color-violet-300: #6d28d9;
+  --color-violet-400: #6d28d9;
+}
+
+/* 桜 */
+[data-theme="sakura"] {
+  color-scheme: light;
+  --background: #fdf3f5;
+  --foreground: #3f2a30;
+  --scrollbar-thumb: #eecdd4;
+  --scrollbar-thumb-hover: #dda9b6;
+  --editor-text: #4a2c35;
+  --editor-placeholder: #82616c;
+  --editor-ruby: #9d174d;
+  --editor-emph: #be123c;
+  --focus-ring: rgba(190,18,60,0.45);
+  --accent: #be123c;
+  --color-neutral-50: #331e24;
+  --color-neutral-100: #452a32;
+  --color-neutral-200: #5f3d47;
+  --color-neutral-300: #73505c;
+  --color-neutral-400: #73505c;
+  --color-neutral-500: #82616c;
+  --color-neutral-600: #82616c;
+  --color-neutral-700: #eccfd6;
+  --color-neutral-800: #f6dde3;
+  --color-neutral-900: #fae8ec;
+  --color-neutral-950: #fdf3f5;
+  --color-emerald-50: #fff1f2;
+  --color-emerald-100: #ffe4e6;
+  --color-emerald-200: #fecdd3;
+  --color-emerald-300: #be123c;
+  --color-emerald-400: #be123c;
+  --color-emerald-500: #be123c;
+  --color-emerald-600: #be123c;
+  --color-emerald-700: #9f1239;
+  --color-emerald-800: #9f1239;
+  --color-emerald-900: #881337;
+  --color-emerald-950: #ffe4e6;
+  --color-red-300: #b91c1c;
+  --color-red-400: #b91c1c;
+  --color-red-500: #dc2626;
+  --color-red-600: #dc2626;
+  --color-red-700: #b91c1c;
+  --color-red-950: #fee2e2;
+  --color-amber-950: #fef3c7;
+  --color-sky-950: #e0f2fe;
+  --color-rose-950: #ffe4e6;
+  --color-amber-300: #92400e;
+  --color-amber-400: #92400e;
+  --color-amber-500: #b45309;
+  --color-sky-300: #0369a1;
+  --color-sky-400: #0369a1;
+  --color-sky-500: #0284c7;
+  --color-rose-300: #be123c;
+  --color-rose-400: #be123c;
+  --color-violet-300: #6d28d9;
+  --color-violet-400: #6d28d9;
+}
+
+/* 森 */
+[data-theme="mori"] {
+  color-scheme: light;
+  --background: #eef4ec;
+  --foreground: #1e2b20;
+  --scrollbar-thumb: #c3d4c0;
+  --scrollbar-thumb-hover: #9db89a;
+  --editor-text: #243528;
+  --editor-placeholder: #576d5c;
+  --editor-ruby: #166534;
+  --editor-emph: #854d0e;
+  --focus-ring: rgba(22,101,52,0.5);
+  --accent: #166534;
+  --color-neutral-50: #16211a;
+  --color-neutral-100: #223328;
+  --color-neutral-200: #35493a;
+  --color-neutral-300: #475c4c;
+  --color-neutral-400: #475c4c;
+  --color-neutral-500: #576d5c;
+  --color-neutral-600: #576d5c;
+  --color-neutral-700: #c9dbc6;
+  --color-neutral-800: #dbe8d8;
+  --color-neutral-900: #e2eee0;
+  --color-neutral-950: #eef4ec;
+  --color-emerald-50: #f0fdf4;
+  --color-emerald-100: #dcfce7;
+  --color-emerald-200: #bbf7d0;
+  --color-emerald-300: #166534;
+  --color-emerald-400: #166534;
+  --color-emerald-500: #15803d;
+  --color-emerald-600: #166534;
+  --color-emerald-700: #14532d;
+  --color-emerald-800: #14532d;
+  --color-emerald-900: #052e16;
+  --color-emerald-950: #dcfce7;
+  --color-red-300: #b91c1c;
+  --color-red-400: #b91c1c;
+  --color-red-500: #dc2626;
+  --color-red-600: #dc2626;
+  --color-red-700: #b91c1c;
+  --color-red-950: #fee2e2;
+  --color-amber-950: #fef3c7;
+  --color-sky-950: #e0f2fe;
+  --color-rose-950: #ffe4e6;
+  --color-amber-300: #92400e;
+  --color-amber-400: #92400e;
+  --color-amber-500: #b45309;
+  --color-sky-300: #0369a1;
+  --color-sky-400: #0369a1;
+  --color-sky-500: #0284c7;
+  --color-rose-300: #be123c;
+  --color-rose-400: #be123c;
+  --color-violet-300: #6d28d9;
+  --color-violet-400: #6d28d9;
+}
+
+/* 雪 */
+[data-theme="yuki"] {
+  color-scheme: light;
+  --background: #f4f8fc;
+  --foreground: #1c2a38;
+  --scrollbar-thumb: #c7d8e8;
+  --scrollbar-thumb-hover: #9dbbd6;
+  --editor-text: #22384c;
+  --editor-placeholder: #526b80;
+  --editor-ruby: #075985;
+  --editor-emph: #b45309;
+  --focus-ring: rgba(3,105,161,0.5);
+  --accent: #0369a1;
+  --color-neutral-50: #14222e;
+  --color-neutral-100: #1e3245;
+  --color-neutral-200: #31495e;
+  --color-neutral-300: #435c72;
+  --color-neutral-400: #435c72;
+  --color-neutral-500: #526b80;
+  --color-neutral-600: #526b80;
+  --color-neutral-700: #cbdeee;
+  --color-neutral-800: #ddeaf4;
+  --color-neutral-900: #e6f0f8;
+  --color-neutral-950: #f4f8fc;
+  --color-emerald-50: #f0f9ff;
+  --color-emerald-100: #e0f2fe;
+  --color-emerald-200: #bae6fd;
+  --color-emerald-300: #0369a1;
+  --color-emerald-400: #0369a1;
+  --color-emerald-500: #0369a1;
+  --color-emerald-600: #0369a1;
+  --color-emerald-700: #075985;
+  --color-emerald-800: #075985;
+  --color-emerald-900: #0c4a6e;
+  --color-emerald-950: #e0f2fe;
+  --color-red-300: #b91c1c;
+  --color-red-400: #b91c1c;
+  --color-red-500: #dc2626;
+  --color-red-600: #dc2626;
+  --color-red-700: #b91c1c;
+  --color-red-950: #fee2e2;
+  --color-amber-950: #fef3c7;
+  --color-sky-950: #e0f2fe;
+  --color-rose-950: #ffe4e6;
+  --color-amber-300: #92400e;
+  --color-amber-400: #92400e;
+  --color-amber-500: #b45309;
+  --color-sky-300: #0369a1;
+  --color-sky-400: #0369a1;
+  --color-sky-500: #0284c7;
+  --color-rose-300: #be123c;
+  --color-rose-400: #be123c;
+  --color-violet-300: #6d28d9;
+  --color-violet-400: #6d28d9;
+}
+
+/* 夜空(旧ダーク) */
+[data-theme="yozora"] {
+  color-scheme: dark;
+  --background: #0b1020;
+  --foreground: #e8ecf5;
+  --scrollbar-thumb: #334155;
+  --scrollbar-thumb-hover: #475569;
+  --editor-text: #e2e8f0;
+  --editor-placeholder: #7d8aa0;
+  --editor-ruby: #7dd3fc;
+  --editor-emph: #fbbf24;
+  --focus-ring: rgba(56,189,248,0.55);
+  --accent: #0369a1;
+  --color-neutral-50: #f8fafc;
+  --color-neutral-100: #f1f5f9;
+  --color-neutral-200: #e2e8f0;
+  --color-neutral-300: #cbd5e1;
+  --color-neutral-400: #a8b6c8;
+  --color-neutral-500: #8494ab;
+  --color-neutral-600: #64748f;
+  --color-neutral-700: #334155;
+  --color-neutral-800: #1e293b;
+  --color-neutral-900: #111a2e;
+  --color-neutral-950: #0b1020;
+  --color-emerald-50: #f0f9ff;
+  --color-emerald-100: #e0f2fe;
+  --color-emerald-200: #bae6fd;
+  --color-emerald-300: #7dd3fc;
+  --color-emerald-400: #38bdf8;
+  --color-emerald-500: #0369a1;
+  --color-emerald-600: #0369a1;
+  --color-emerald-700: #075985;
+  --color-emerald-800: #0c4a6e;
+  --color-emerald-900: #082f49;
+  --color-emerald-950: #082f49;
+  --color-red-300: #fca5a5;
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-red-600: #dc2626;
+  --color-red-700: #b91c1c;
+  --color-red-950: #450a0a;
+  --color-amber-950: #451a03;
+  --color-sky-950: #082f49;
+  --color-rose-950: #4c0519;
+  --color-amber-300: #fcd34d;
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #f59e0b;
+  --color-sky-300: #7dd3fc;
+  --color-sky-400: #38bdf8;
+  --color-sky-500: #0ea5e9;
+  --color-rose-300: #fda4af;
+  --color-rose-400: #fb7185;
+  --color-violet-300: #c4b5fd;
+  --color-violet-400: #a78bfa;
+}
+
+/*
+ * フォント着せ替え(テーマと独立)。
+ * 外部 Web フォントは読み込まずシステムフォントスタックで切り替える。
+ * 未選択時は属性なし = UI はゴシック、エディタ本文は従来どおり明朝。
+ */
+:root {
+  --site-font-family: "Yu Gothic UI", "Hiragino Kaku Gothic ProN", "Noto Sans JP",
+    "Meiryo", system-ui, sans-serif;
+}
+
+[data-font="gothic"] {
+  --site-font-family: "Yu Gothic UI", "Hiragino Kaku Gothic ProN", "Noto Sans JP",
+    "Meiryo", system-ui, sans-serif;
+}
+
+[data-font="mincho"] {
+  --site-font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN",
+    "Noto Serif JP", serif;
+}
+
+[data-font="maru"] {
+  --site-font-family: "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c",
+    "Yu Gothic UI", "Noto Sans JP", "Meiryo", system-ui, sans-serif;
+}
+
 
 @theme inline {
   --color-background: var(--background);
@@ -78,19 +395,44 @@ body {
   height: 100%;
 }
 
+/* 初回描画の背景色をテーマ属性だけで決める（CSS変数の解決前でも色がぶれないように） */
+html {
+  background: #faf7f0;
+}
+
+html[data-theme="bunko"] {
+  background: #f6f0dd;
+}
+
+html[data-theme="sakura"] {
+  background: #fdf3f5;
+}
+
+html[data-theme="mori"] {
+  background: #eef4ec;
+}
+
+html[data-theme="yuki"] {
+  background: #f4f8fc;
+}
+
+html[data-theme="yozora"] {
+  background: #0b1020;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  font-family: var(--site-font-family);
 }
 
-/* ロゴは黒インクの透過 PNG。ダークでは白に反転して使う */
+/* ロゴは黒インクの透過 PNG。夜空(暗いテーマ)でのみ白に反転して使う */
 .brand-logo {
-  filter: invert(1);
+  filter: none;
 }
 
-[data-theme="light"] .brand-logo {
-  filter: none;
+[data-theme="yozora"] .brand-logo {
+  filter: invert(1);
 }
 
 /* 薄いスクロールバー */
@@ -113,7 +455,7 @@ body {
 
 input[type="checkbox"],
 input[type="radio"] {
-  accent-color: #059669;
+  accent-color: var(--accent);
 }
 
 /* ---------- AIチャット ---------- */
@@ -145,6 +487,11 @@ input[type="radio"] {
   font-family: "Yu Mincho", "YuMincho", "Noto Serif JP", serif;
   color: var(--editor-text);
   outline: none;
+}
+
+/* フォント着せ替え選択時はエディタ本文も追従する(作品レイアウト側の指定が優先) */
+html[data-font] .novel-editor {
+  font-family: var(--site-font-family);
 }
 
 .novel-editor p {

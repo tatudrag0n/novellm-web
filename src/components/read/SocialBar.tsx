@@ -79,8 +79,8 @@ export function SocialBar({
   const buttonClass = (active: boolean) =>
     `border px-3 py-1.5 text-xs transition-colors disabled:opacity-50 ${
       active
-        ? "border-emerald-600 bg-emerald-950/50 text-emerald-200"
-        : "border-neutral-700 text-neutral-300 hover:border-emerald-700 hover:text-emerald-200"
+        ? "border-emerald-600 bg-emerald-950/50 text-emerald-300"
+        : "border-neutral-700 text-neutral-300 hover:border-emerald-700 hover:text-emerald-300"
     }`;
 
   return (

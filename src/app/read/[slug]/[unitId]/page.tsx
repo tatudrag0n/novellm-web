@@ -78,7 +78,7 @@ export default async function PublicReaderPage({
         {prev ? (
           <Link
             href={`/read/${work.slug}/${prev.id}`}
-            className="border border-neutral-700 px-3 py-2 text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-200"
+            className="border border-neutral-700 px-3 py-2 text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300"
           >
             ← 前の話
           </Link>
@@ -91,7 +91,7 @@ export default async function PublicReaderPage({
         {next ? (
           <Link
             href={`/read/${work.slug}/${next.id}`}
-            className="border border-neutral-700 px-3 py-2 text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-200"
+            className="border border-neutral-700 px-3 py-2 text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300"
           >
             次の話 →
           </Link>

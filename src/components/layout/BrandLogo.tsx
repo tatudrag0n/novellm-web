@@ -14,6 +14,7 @@ export function BrandLogo({ className = "h-6 w-auto" }: { className?: string }) 
       width={600}
       height={152}
       unoptimized
+      priority
       className={`brand-logo ${className}`}
     />
   );

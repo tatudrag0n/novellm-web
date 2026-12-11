@@ -15,7 +15,7 @@ const CATEGORIES: Array<{ title: string; body: string }> = [
   },
   {
     title: "ご意見・ご要望",
-    body: "追加してほしい機能や改善案を歓迎します。実装予定はヘルプと料金ページで案内しています。",
+    body: "追加してほしい機能や改善案を歓迎します。いただいたご要望は今後の開発の参考にします。",
   },
   {
     title: "料金・契約について",
@@ -76,7 +76,7 @@ export default function ContactPage() {
         </p>
       </section>
 
-      <div className="mt-10 flex flex-wrap justify-center gap-4 border-t border-neutral-800 pt-4 text-[10px] text-neutral-600">
+      <div className="mt-10 flex flex-wrap justify-center gap-4 border-t border-neutral-800 pt-4 text-[10px] text-neutral-500">
         <Link href="/terms" className="hover:text-neutral-300">
           利用規約
         </Link>

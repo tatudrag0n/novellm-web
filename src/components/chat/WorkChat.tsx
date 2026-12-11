@@ -243,7 +243,7 @@ const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(function 
         spellCheck={false}
         disabled={loading}
         placeholder={placeholder}
-        className="w-full resize-none border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-base leading-6 text-neutral-100 outline-none placeholder:text-neutral-600 focus:border-emerald-600 disabled:opacity-60"
+        className="w-full resize-none border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-base leading-6 text-neutral-100 outline-none placeholder:text-neutral-500 focus:border-emerald-600 disabled:opacity-60"
       />
       <div className="mt-2 flex items-center gap-3">
         <p className="text-[11px] text-neutral-500">Enterで送信 ・ Shift + Enterで改行</p>
@@ -485,7 +485,7 @@ const ChatMessageItem = React.memo(function ChatMessageItem({
             </div>
           )}
           {message.settingPlan.applied ? (
-            <div className="mt-3 border border-emerald-900 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-200">
+            <div className="mt-3 border border-emerald-900 bg-emerald-950/30 px-3 py-2 text-xs text-emerald-300">
               保存しました。人物 {message.settingPlan.applied.characters}件、世界観{" "}
               {message.settingPlan.applied.worldTerms}件、年表 {message.settingPlan.applied.timeline}件、表現{" "}
               {message.settingPlan.applied.expressions}件を追加しました。
@@ -536,7 +536,6 @@ export function WorkChat({
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const [applyingAssistId, setApplyingAssistId] = useState<string | null>(null);
   const [showAllHistory, setShowAllHistory] = useState(false);
-  const restoredWorkIdRef = useRef<string | null>(null);
   const visibleMessages = showAllHistory ? messages : messages.slice(-HISTORY_DISPLAY_LIMIT);
   const hiddenCount = messages.length - visibleMessages.length;
   const router = useRouter();
@@ -569,21 +568,20 @@ export function WorkChat({
   }, [characters, documents, terms, timeline, units]);
 
   // localStorage から端末ごとの会話履歴を復元
-  // 復元より先に保存 effect が走ると、初期表示の歓迎メッセージで保存済みの履歴を
-  // 上書きしてしまい、リロードのたびに履歴が消える。復元した作品IDを ref に持ち、
-  // 復元が終わるまでは保存しない。
   useEffect(() => {
     queueMicrotask(() => {
       const stored = loadChatHistory(work.id);
-      setMessages(stored && stored.length > 0 ? stored : [welcomeMessage(work.title)]);
-      restoredWorkIdRef.current = work.id;
+      if (stored && stored.length > 0) {
+        setMessages(stored);
+      }
     });
-  }, [work.id, work.title]);
+  }, [work.id]);
 
   // 会話履歴が更新されたら localStorage へ保存
   useEffect(() => {
-    if (restoredWorkIdRef.current !== work.id) return;
-    saveChatHistory(work.id, messages);
+    if (messages.length > 0) {
+      saveChatHistory(work.id, messages);
+    }
   }, [work.id, messages]);
 
   useEffect(() => {

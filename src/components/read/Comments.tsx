@@ -114,7 +114,7 @@ export function Comments({
         <p className="text-[11px] text-neutral-500">
           <span className="text-neutral-300">{item.authorName}</span>
           {item.isWorkAuthor && (
-            <span className="ml-1 bg-emerald-900/60 px-1 text-[9px] text-emerald-200">作者</span>
+            <span className="ml-1 bg-emerald-950 px-1 text-[9px] text-emerald-300">作者</span>
           )}
           <span className="ml-2">{new Date(item.createdAt).toLocaleString("ja-JP")}</span>
         </p>
@@ -130,7 +130,7 @@ export function Comments({
           {canModerate && (
             <button
               type="button"
-              className="text-neutral-600 hover:text-red-300"
+              className="text-neutral-500 hover:text-red-300"
               onClick={() => void hide(item.id)}
             >
               非表示にする
@@ -169,7 +169,7 @@ export function Comments({
           maxLength={1000}
           rows={3}
           placeholder="感想を書く（ログインが必要・1000文字まで）"
-          className="w-full border border-neutral-700 bg-neutral-900 px-3 py-2 text-xs text-neutral-100 placeholder:text-neutral-600 focus:border-emerald-600 focus:outline-none"
+          className="w-full border border-neutral-700 bg-neutral-900 px-3 py-2 text-xs text-neutral-100 placeholder:text-neutral-500 focus:border-emerald-600 focus:outline-none"
         />
         {error && <p className="mt-1 text-[11px] text-red-300">{error}</p>}
         <button

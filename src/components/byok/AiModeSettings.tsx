@@ -117,7 +117,7 @@ export function AiModeSettings({
                 画像: {usage.imageCount} / {limits.imagesPerMonth} 枚
               </p>
             )}
-            <p className="mt-2 text-[10px] text-neutral-600">
+            <p className="mt-2 text-[10px] text-neutral-500">
               月次枠は毎月 1 日(JST)にリセットされます。上限に達すると翌月まで AI を利用できません。
             </p>
           </div>

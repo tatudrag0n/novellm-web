@@ -1,33 +1,98 @@
 export const THEME_STORAGE_KEY = "novellm-theme";
 export const THEME_ATTRIBUTE = "data-theme";
 
-export const THEME_VALUES = ["dark", "light"] as const;
-export type ThemeValue = (typeof THEME_VALUES)[number];
+export const FONT_STORAGE_KEY = "novellm-font";
+export const FONT_ATTRIBUTE = "data-font";
+
+/**
+ * サイト全体の着せ替えプリセット。
+ * - value は data-theme 属性値そのもの（globals.css の [data-theme="..."] と対応）
+ * - background は初回描画前の背景色（FOUC 防止）に使う
+ * - accent はピッカーのスウォッチ表示用（CSS 側の --color-emerald-600 と揃える）
+ */
+export const THEME_PRESETS = [
+  { value: "paper", label: "紙色", scheme: "light", background: "#faf7f0", accent: "#047857" },
+  { value: "bunko", label: "文庫", scheme: "light", background: "#f6f0dd", accent: "#a83a20" },
+  { value: "sakura", label: "桜", scheme: "light", background: "#fdf3f5", accent: "#be123c" },
+  { value: "mori", label: "森", scheme: "light", background: "#eef4ec", accent: "#166534" },
+  { value: "yuki", label: "雪", scheme: "light", background: "#f4f8fc", accent: "#0369a1" },
+  { value: "yozora", label: "夜空", scheme: "dark", background: "#0b1020", accent: "#38bdf8" },
+] as const;
+
+export const THEME_VALUES = THEME_PRESETS.map((preset) => preset.value);
+export type ThemeValue = (typeof THEME_PRESETS)[number]["value"];
+
+/** 未選択時の既定テーマ（紙色） */
+export const DEFAULT_THEME: ThemeValue = "paper";
 
 /**
  * サイト既定テーマ(管理画面のサイト設定で選ぶ値)。
- * "system" は属性を付けず CSS の既定に任せる = この機能が入る前と同じ見え方になる。
- * `SiteSettings["themeDefault"]` と同じ値域だが、zod をクライアントバンドルへ
- * 引き込まないよう、ここでは site-settings に依存させない。
+ * プリセット名に加えて、旧値 "light"/"dark" と "system" も受理する
+ * （保存済み設定や旧クライアントからの入力で壊れないため）。
+ * zod をクライアントバンドルへ引き込まないよう、ここでは site-settings に依存させない。
  */
-export type ThemeDefault = ThemeValue | "system";
+export type ThemeDefault = ThemeValue | "light" | "dark" | "system";
 
+/**
+ * 保存値・設定値をプリセットへ読み替える。
+ * 旧テーマの "light" は紙色、"dark" は夜空に対応させ、見た目が勝手に変わらないようにする。
+ */
 export function parseThemeValue(value: string | null | undefined): ThemeValue | null {
-  return value === "dark" || value === "light" ? value : null;
+  if (value === "light") return "paper";
+  if (value === "dark") return "yozora";
+  return THEME_PRESETS.some((preset) => preset.value === value)
+    ? (value as ThemeValue)
+    : null;
+}
+
+export const FONT_OPTIONS = [
+  { value: "gothic", label: "ゴシック" },
+  { value: "mincho", label: "明朝" },
+  { value: "maru", label: "丸ゴシック" },
+] as const;
+
+export const FONT_VALUES = FONT_OPTIONS.map((option) => option.value);
+export type FontValue = (typeof FONT_OPTIONS)[number]["value"];
+
+/** 未選択時の既定フォント（ゴシック。エディタ本文は従来どおり明朝のまま） */
+export const DEFAULT_FONT: FontValue = "gothic";
+
+export function parseFontValue(value: string | null | undefined): FontValue | null {
+  return FONT_OPTIONS.some((option) => option.value === value)
+    ? (value as FontValue)
+    : null;
 }
 
 /**
- * 初回描画前にテーマを確定させるためのインラインスクリプト。
+ * 初回描画前にテーマとフォントを確定させるためのインラインスクリプト。
  *
- * 優先順位: ユーザーが選んだテーマ(localStorage) > サイト既定テーマ > CSS の既定。
- * 第1引数を省略した場合は従来とまったく同じ文字列を返す（ThemeToggle の保存値が無い
- * 初回訪問時は何もせず、CSS の既定＝ダークのまま）。
+ * 優先順位: ユーザーが選んだテーマ(localStorage) > サイト既定テーマ > CSS の既定（紙色）。
+ * 旧保存値 "light"/"dark" は紙色/夜空へ読み替える。
+ * フォントは保存値があるときだけ属性を付ける（未選択時は従来の見た目を保つため）。
  */
 export function getThemeBootstrapScript(defaultTheme: ThemeDefault = "system"): string {
-  // "system" はデータ属性にできないので、その場合はフォールバックを足さない
   const fallback = parseThemeValue(defaultTheme);
+  const backgrounds = Object.fromEntries(
+    THEME_PRESETS.map((preset) => [preset.value, preset.background]),
+  );
+  const schemes = Object.fromEntries(
+    THEME_PRESETS.map((preset) => [preset.value, preset.scheme]),
+  );
+  const paint = (themeExpr: string) =>
+    `document.documentElement.style.backgroundColor=${JSON.stringify(backgrounds)}[${themeExpr}];document.documentElement.style.colorScheme=${JSON.stringify(schemes)}[${themeExpr}];`;
   const fallbackScript = fallback
-    ? `else{document.documentElement.setAttribute("${THEME_ATTRIBUTE}","${fallback}");}`
+    ? `else{document.documentElement.setAttribute("${THEME_ATTRIBUTE}","${fallback}");${paint(`"${fallback}"`)}}`
     : "";
-  return `(function(){try{var t=localStorage.getItem("${THEME_STORAGE_KEY}");if(t==="light"||t==="dark"){document.documentElement.setAttribute("${THEME_ATTRIBUTE}",t);}${fallbackScript}}catch(e){}})();`;
+  const themeList = THEME_VALUES.map((value) => `"${value}"`).join(",");
+  const fontList = FONT_VALUES.map((value) => `"${value}"`).join(",");
+  return (
+    `(function(){try{` +
+    `var t=localStorage.getItem("${THEME_STORAGE_KEY}");` +
+    `if(t==="light")t="paper";else if(t==="dark")t="yozora";` +
+    `if([${themeList}].indexOf(t)>=0){document.documentElement.setAttribute("${THEME_ATTRIBUTE}",t);${paint("t")}}` +
+    `${fallbackScript}` +
+    `var f=localStorage.getItem("${FONT_STORAGE_KEY}");` +
+    `if([${fontList}].indexOf(f)>=0){document.documentElement.setAttribute("${FONT_ATTRIBUTE}",f)}` +
+    `}catch(e){}})();`
+  );
 }

@@ -205,20 +205,38 @@ export default function SignInPage() {
     else void recover();
   };
 
+  const headingSuffix =
+    mode === "register" ? "に新規登録" : mode === "recover" ? "のパスキー復旧" : "にログイン";
+  const headingLabel = `Novellm ${headingSuffix}`;
+  const description =
+    mode === "register"
+      ? "パスキー(生体認証・PIN)で新規登録します。パスワードは不要です。"
+      : mode === "recover"
+        ? "復旧コードで本人確認し、新しいパスキーを登録します。"
+        : "パスキー(生体認証・PIN)でログインします。パスワードは不要です。";
+
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-16">
       <div className="flex flex-wrap items-center gap-2.5">
         <BrandLogo className="h-8 w-auto" />
-        <h1 aria-label="Novellm にログイン" className="ml-1 text-xl font-semibold">にログイン</h1>
+        <h1 aria-label={headingLabel} className="ml-1 text-xl font-semibold">{headingSuffix}</h1>
         <div className="ml-auto">
           <ThemeToggle />
         </div>
       </div>
-      <p className="mt-2 text-xs leading-relaxed text-neutral-500">
-        パスキー(生体認証・PIN)でログインします。パスワードは不要です。
+      <p className="mt-2 text-xs leading-relaxed text-neutral-500">{description}</p>
+
+      <h2 className="mt-6 text-sm font-semibold">
+        パスキー
+        <span className="ml-2 bg-emerald-950 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+          推奨
+        </span>
+      </h2>
+      <p className="mt-1 text-[10px] leading-relaxed text-neutral-500">
+        指紋・顔認証・PINでログインする方式です。まずはこちらのタブを選んでください。
       </p>
 
-      <div className="mt-5 flex border border-neutral-800 bg-neutral-900/50 p-1">
+      <div className="mt-3 flex border border-neutral-800 bg-neutral-900/50 p-1">
         {TABS.map((tab) => (
           <button
             key={tab.id}
@@ -251,13 +269,13 @@ export default function SignInPage() {
           />
         </label>
         {mode === "login" && (
-          <p className="mt-1 text-[10px] text-neutral-600">
+          <p className="mt-1 text-[10px] text-neutral-500">
             空欄のままでも、この端末に保存されたパスキーでログインできます。
           </p>
         )}
         {mode === "register" && (
           <>
-            <p className="mt-1 text-[10px] leading-relaxed text-neutral-600">
+            <p className="mt-1 text-[10px] leading-relaxed text-neutral-500">
               登録すると、この端末にパスキー(指紋・顔認証・PIN)を作成します。
               メールが送信されることはありません。
             </p>
@@ -307,7 +325,7 @@ export default function SignInPage() {
           type="button"
           onClick={submit}
           disabled={busy}
-          className="mt-4 w-full bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
+          className="mt-4 w-full bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700 disabled:text-neutral-400"
         >
           {busy
             ? "処理中…"
@@ -318,19 +336,19 @@ export default function SignInPage() {
                 : "復旧コードで確認"}
         </button>
 
-        <PasswordAuthForm onError={setError} />
-
         {error && <p className="mt-3 text-[11px] text-red-400">{error}</p>}
       </div>
 
+      <PasswordAuthForm />
+
       {mode === "recover" ? (
-        <p className="mt-4 text-center text-[10px] leading-relaxed text-neutral-600">
+        <p className="mt-4 text-center text-[10px] leading-relaxed text-neutral-500">
           復旧すると、このアカウントの既存のパスキーはすべて削除され、
           新しいパスキーに置き換わります。復旧コードはログイン後に
           「セキュリティ」から発行できます。
         </p>
       ) : (
-        <p className="mt-4 text-center text-[10px] leading-relaxed text-neutral-600">
+        <p className="mt-4 text-center text-[10px] leading-relaxed text-neutral-500">
           パスキーは端末の生体認証(指紋・顔)やPINで保護されます。
           秘密鍵がサーバーに送られることはありません。
         </p>

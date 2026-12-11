@@ -161,7 +161,7 @@ export function PasskeySettings() {
             type="button"
             onClick={() => void addPasskey()}
             disabled={busy}
-            className="ml-auto bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
+            className="ml-auto bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700 disabled:text-neutral-400"
           >
             {busy ? "処理中…" : "この端末のパスキーを追加"}
           </button>
@@ -182,7 +182,7 @@ export function PasskeySettings() {
                 type="button"
                 onClick={() => void remove(c)}
                 disabled={busy || credentials.length <= 1}
-                className="shrink-0 px-2 py-0.5 text-[10px] text-red-400 transition-colors hover:bg-red-950/40 disabled:text-neutral-600"
+                className="shrink-0 px-2 py-0.5 text-[10px] text-red-400 transition-colors hover:bg-red-950/40 disabled:text-neutral-500"
               >
                 削除
               </button>
@@ -206,7 +206,7 @@ export function PasskeySettings() {
             type="button"
             onClick={() => void generate()}
             disabled={busy}
-            className="ml-auto bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
+            className="ml-auto bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700 disabled:text-neutral-400"
           >
             {busy ? "発行中…" : "復旧コードを発行"}
           </button>
@@ -251,7 +251,7 @@ export function PasskeySettings() {
         )}
       </section>
 
-      <p className="text-[10px] leading-relaxed text-neutral-600">
+      <p className="text-[10px] leading-relaxed text-neutral-500">
         復旧コードを使うと、既存のパスキーはすべて削除され、新しいパスキーに置き換わります。
         ログイン画面の「復旧」タブから手続きできます。
       </p>

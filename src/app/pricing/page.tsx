@@ -4,7 +4,8 @@ import { PublicHeader } from "@/components/layout/PublicHeader";
 
 export const metadata = {
   title: "料金",
-  description: "Novellm の料金プラン。AI は BYOK で、料金に AI 利用料は含まれません。",
+  description:
+    "無料プランは作品2件まで。有料プランには運営AIの月間トークンが含まれ、BYOKで使う分の利用料は各プロバイダーへの直接払い。",
   alternates: { canonical: "/pricing" },
 };
 
@@ -16,8 +17,8 @@ export default function PricingPage() {
       <div className="mt-10 text-center">
         <h1 className="text-2xl font-bold">料金プラン</h1>
         <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed text-neutral-400">
-          日本語小説の執筆に必要な機能を、使う分だけ。AI
-          はご自身の API キーで動くため、運営の AI 利用料はかかりません。
+          無料プランは作品2件、保存履歴10件まで。有料プランでは上限が広がり、運営AIの月間トークンが付くので、APIキーがなくてもAIは動く。
+          自分のキー（BYOK）で使う分は、Novellmではなく各プロバイダーへ直接払う料金だ。
         </p>
       </div>
 
@@ -25,7 +26,7 @@ export default function PricingPage() {
         <PricingTable />
       </div>
 
-      <div className="mt-10 flex flex-wrap justify-center gap-4 border-t border-neutral-800 pt-4 text-[10px] text-neutral-600">
+      <div className="mt-10 flex flex-wrap justify-center gap-4 border-t border-neutral-800 pt-4 text-[10px] text-neutral-500">
         <Link href="/terms" className="hover:text-neutral-300">
           利用規約
         </Link>

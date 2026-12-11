@@ -59,7 +59,7 @@ export default async function NotificationsPage() {
                     >
                       {item.message}
                     </span>
-                    <span className="mt-0.5 block text-[10px] text-neutral-600">
+                    <span className="mt-0.5 block text-[10px] text-neutral-500">
                       {new Date(item.createdAt).toLocaleString("ja-JP")}
                     </span>
                   </span>

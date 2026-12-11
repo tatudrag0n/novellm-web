@@ -261,7 +261,7 @@ export function LayoutPanel({ workId, onLayoutChange }: LayoutPanelProps) {
         onClick={() => setOpen((value) => !value)}
         title="レイアウト(縦書き・字詰め・余白・段組)"
         className={`px-2 py-1 text-xs transition-colors max-sm:px-3 max-sm:py-2 ${
-          open ? "bg-neutral-800 text-white" : "text-neutral-300 hover:bg-neutral-800"
+          open ? "bg-neutral-800 text-neutral-100" : "text-neutral-300 hover:bg-neutral-800"
         }`}
       >
         レイアウト

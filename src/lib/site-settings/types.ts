@@ -10,7 +10,19 @@ import { z } from "zod";
 
 export const SITE_SETTINGS_VERSION = 1;
 
-export const SITE_THEME_DEFAULTS = ["dark", "light", "system"] as const;
+/**
+ * 既定テーマとして選べる着せ替えプリセット（+ "system"）。
+ * 旧値 "light"/"dark" は normalizeSiteSettings で紙色/夜空へ読み替える。
+ */
+export const SITE_THEME_DEFAULTS = [
+  "paper",
+  "bunko",
+  "sakura",
+  "mori",
+  "yuki",
+  "yozora",
+  "system",
+] as const;
 export type SiteThemeDefault = (typeof SITE_THEME_DEFAULTS)[number];
 
 /** ヘッダーのナビ項目。key は AppHeader の既存リンクに対応する */
@@ -82,7 +94,7 @@ export const DEFAULT_WORK_TABS: readonly SiteWorkTabItem[] = [
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   version: SITE_SETTINGS_VERSION,
   siteName: "Novellm",
-  themeDefault: "system",
+  themeDefault: "paper",
   headerNav: DEFAULT_HEADER_NAV.map((item) => ({ ...item })),
   workTabs: DEFAULT_WORK_TABS.map((item) => ({ ...item })),
 };
@@ -122,8 +134,15 @@ function normalizeItems<T extends { key: string; label: string; visible: boolean
 export function normalizeSiteSettings(input: unknown): SiteSettings {
   const raw = (input ?? {}) as Partial<Record<keyof SiteSettings, unknown>>;
   const siteNameRaw = typeof raw.siteName === "string" ? raw.siteName.trim() : "";
-  const themeDefault = SITE_THEME_DEFAULTS.includes(raw.themeDefault as SiteThemeDefault)
-    ? (raw.themeDefault as SiteThemeDefault)
+  // 旧値 light/dark は紙色/夜空へ読み替え、保存済み設定をそのまま受理する
+  const rawThemeDefault =
+    raw.themeDefault === "light"
+      ? "paper"
+      : raw.themeDefault === "dark"
+        ? "yozora"
+        : raw.themeDefault;
+  const themeDefault = SITE_THEME_DEFAULTS.includes(rawThemeDefault as SiteThemeDefault)
+    ? (rawThemeDefault as SiteThemeDefault)
     : DEFAULT_SITE_SETTINGS.themeDefault;
 
   const headerNav = normalizeItems(

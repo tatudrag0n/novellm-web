@@ -503,7 +503,7 @@ export function SettingsLibraryManager({
                 />
               </label>
               {form.sourceName && (
-                <p className="mt-1 text-[10px] text-neutral-600">取り込み元: {form.sourceName}</p>
+                <p className="mt-1 text-[10px] text-neutral-500">取り込み元: {form.sourceName}</p>
               )}
               <label className="mt-3 block text-[10px] text-neutral-500">
                 本文
@@ -515,7 +515,7 @@ export function SettingsLibraryManager({
                   className={`${inputClass} mt-1 resize-y leading-relaxed`}
                 />
               </label>
-              <div className="mt-1 flex items-center gap-2 text-[10px] text-neutral-600">
+              <div className="mt-1 flex items-center gap-2 text-[10px] text-neutral-500">
                 <span>{charCount(form.body).toLocaleString()} 字</span>
                 <p className="truncate text-neutral-500" aria-live="polite">
                   {autosave.label}
@@ -525,7 +525,7 @@ export function SettingsLibraryManager({
                     type="button"
                     onClick={() => void remove()}
                     disabled={busy}
-                    className="px-2 py-1 text-red-400 transition-colors hover:bg-red-950/40 disabled:text-neutral-600"
+                    className="px-2 py-1 text-red-400 transition-colors hover:bg-red-950/40 disabled:text-neutral-500"
                   >
                     削除
                   </button>
@@ -533,7 +533,7 @@ export function SettingsLibraryManager({
                     type="button"
                     onClick={() => void save()}
                     disabled={busy}
-                    className="bg-neutral-700 px-3 py-1 text-neutral-100 transition-colors hover:bg-neutral-600 disabled:bg-neutral-800 disabled:text-neutral-500"
+                    className="bg-neutral-700 px-3 py-1 text-neutral-100 transition-colors hover:bg-neutral-800 disabled:bg-neutral-800 disabled:text-neutral-500"
                   >
                     {busy ? "保存中…" : "保存"}
                   </button>
@@ -682,7 +682,7 @@ export function SettingsLibraryManager({
                   保存しました: 人物 {applied.characters} / 用語 {applied.worldTerms} / 年表{" "}
                   {applied.timeline} / 表現 {applied.expressions}
                   {applied.skipped > 0 && `(重複 ${applied.skipped} 件をスキップ)`}
-                  <span className="mt-1 block text-[10px] text-emerald-500/80">
+                  <span className="mt-1 block text-[10px] text-emerald-400">
                     人物設定・世界観・表現集のタブから確認できます。
                   </span>
                 </div>

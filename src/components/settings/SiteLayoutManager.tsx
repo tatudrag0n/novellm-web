@@ -48,8 +48,12 @@ type TrayHover = ListId | "preview";
 const LOCKED_WORK_TAB_KEY = "body";
 
 const THEME_LABEL: Record<SiteThemeDefault, string> = {
-  dark: "ダーク",
-  light: "ライト",
+  paper: "紙色",
+  bunko: "文庫",
+  sakura: "桜",
+  mori: "森",
+  yuki: "雪",
+  yozora: "夜空",
   system: "システム",
 };
 
@@ -58,9 +62,9 @@ const inputClass =
 const segmentClass =
   "border border-neutral-700 px-3 py-1.5 text-xs text-neutral-400 transition-colors hover:bg-neutral-800";
 const activeSegmentClass =
-  "border border-emerald-700 bg-emerald-900/40 px-3 py-1.5 text-xs text-emerald-200";
+  "border border-emerald-700 bg-emerald-950 px-3 py-1.5 text-xs text-emerald-300";
 const primaryButtonClass =
-  "border border-emerald-700 bg-emerald-900/40 px-4 py-2 text-xs font-semibold text-emerald-200 transition-colors hover:bg-emerald-900/70 disabled:opacity-50";
+  "border border-emerald-700 bg-emerald-950 px-4 py-2 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-600 hover:text-white disabled:opacity-50";
 const secondaryButtonClass =
   "border border-neutral-700 px-4 py-2 text-xs text-neutral-300 transition-colors hover:bg-neutral-800 disabled:opacity-50";
 const miniButtonClass =
@@ -434,7 +438,7 @@ export function SiteLayoutManager({
         className={stripClassFor(variant, hoveringBackground)}
       >
         {items.length === 0 ? (
-          <span aria-hidden="true" className="text-[10px] text-neutral-600">
+          <span aria-hidden="true" className="text-[10px] text-neutral-500">
             （表示中の項目なし。下の破線エリアからドラッグで戻せます）
           </span>
         ) : null}
@@ -600,12 +604,12 @@ export function SiteLayoutManager({
       >
         <span
           aria-hidden="true"
-          className="text-[10px] uppercase tracking-wider text-neutral-600"
+          className="text-[10px] uppercase tracking-wider text-neutral-500"
         >
           非表示
         </span>
         {hidden.length === 0 ? (
-          <span aria-hidden="true" className="text-[10px] text-neutral-600">
+          <span aria-hidden="true" className="text-[10px] text-neutral-500">
             ドラッグしてここに置くと非表示になります
           </span>
         ) : null}
@@ -735,7 +739,7 @@ export function SiteLayoutManager({
                 placeholder="Novellm"
               />
             </label>
-            <p className="mt-1 text-right text-[10px] text-neutral-600">
+            <p className="mt-1 text-right text-[10px] text-neutral-500">
               {settings.siteName.length} / {SITE_LABEL_MAX}
             </p>
           </div>
@@ -761,8 +765,8 @@ export function SiteLayoutManager({
                 </button>
               ))}
             </div>
-            <p className="mt-1 text-[10px] text-neutral-600">
-              初回訪問時のテーマです。読者がヘッダーの切り替えで上書きできます。
+            <p className="mt-1 text-[10px] text-neutral-500">
+              初回訪問時の着せ替えテーマです。読者がヘッダーの着せ替えで上書きできます。
             </p>
           </div>
 
@@ -806,14 +810,14 @@ export function SiteLayoutManager({
               {previewSiteName}
             </span>
             {renderStrip("headerNav", previewNav, "preview-header")}
-            <span className="ml-auto text-[10px] text-neutral-600">
+            <span className="ml-auto text-[10px] text-neutral-500">
               テーマ: {THEME_LABEL[settings.themeDefault]}
             </span>
           </div>
         </div>
 
         <div className="mt-3 border border-neutral-800 bg-neutral-950 px-4 py-3">
-          <p className="text-[10px] text-neutral-600">作品ページのタブ</p>
+          <p className="text-[10px] text-neutral-500">作品ページのタブ</p>
           <div className="mt-2">
             {renderStrip("workTabs", previewTabs, "preview-tabs")}
           </div>
@@ -824,10 +828,10 @@ export function SiteLayoutManager({
           onDrop={onPreviewTrayDrop}
           className={trayTarget === "preview" ? trayActiveClass : trayClass}
         >
-          <span className="text-[10px] uppercase tracking-wider text-neutral-600">
+          <span className="text-[10px] uppercase tracking-wider text-neutral-500">
             非表示
           </span>
-          <span className="text-[10px] text-neutral-600">
+          <span className="text-[10px] text-neutral-500">
             帯やプレビューのチップをここにドロップすると非表示になります
           </span>
         </div>
@@ -850,7 +854,7 @@ export function SiteLayoutManager({
         </p>
       ) : null}
 
-      <p className="text-[10px] text-neutral-600">
+      <p className="text-[10px] text-neutral-500">
         「初期に戻す」は入力内容を既定値に戻すだけで、保存するまでサイトには反映されません。
       </p>
 

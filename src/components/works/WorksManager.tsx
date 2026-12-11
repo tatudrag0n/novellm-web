@@ -94,7 +94,7 @@ export function WorksManager({ initialWorks }: { initialWorks: WorkRow[] }) {
           <button
             type="submit"
             disabled={busy}
-            className="self-end bg-emerald-600 px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700"
+            className="self-end bg-emerald-600 px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-700 disabled:text-neutral-400"
           >
             {busy ? "処理中…" : "作成"}
           </button>
@@ -113,7 +113,7 @@ export function WorksManager({ initialWorks }: { initialWorks: WorkRow[] }) {
           <a
             href="/api/works/backup"
             download
-            className="border border-emerald-700 bg-emerald-900/40 px-3 py-2 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-900/70"
+            className="border border-emerald-700 bg-emerald-950 px-3 py-2 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-600 hover:text-white"
           >
             バックアップ書き出し
           </a>
@@ -161,13 +161,13 @@ export function WorksManager({ initialWorks }: { initialWorks: WorkRow[] }) {
               <div className="absolute bottom-3 right-3 flex gap-1">
                 <Link
                   href={`/works/${work.id}/dialogue`}
-                  className="px-2 py-2 text-xs text-neutral-400 transition-all hover:bg-neutral-800 hover:text-emerald-300"
+                  className="px-2 py-2 text-xs text-neutral-400 transition-all hover:bg-emerald-950 hover:text-emerald-300"
                 >
                   対話シム →
                 </Link>
                 <Link
                   href={`/works/${work.id}/analytics`}
-                  className="px-2 py-2 text-xs text-neutral-400 transition-all hover:bg-neutral-800 hover:text-emerald-300"
+                  className="px-2 py-2 text-xs text-neutral-400 transition-all hover:bg-emerald-950 hover:text-emerald-300"
                 >
                   解析・公開管理 →
                 </Link>

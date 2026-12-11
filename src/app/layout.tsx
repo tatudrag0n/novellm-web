@@ -5,9 +5,9 @@ import "./globals.css";
 import { getSiteSettings } from "@/lib/site-settings/store";
 import { getThemeBootstrapScript } from "@/lib/theme";
 
-const TITLE = "Novellm — 日本語小説の執筆環境";
+const TITLE = "Novellm — 新時代のAI小説執筆支援&投稿サイト";
 const DESCRIPTION =
-  "ルビ・圏点の本文エディタ、人物設定、世界観、表現集、設定資料の AI 自動振り分けをひとつに。AI は BYOK で、使うモデルと費用を選べます。";
+  "AIはエディタの中で直接動く小説執筆支援&投稿サイト。設定資料は貼ればAIが人物・用語・年表に分け、本文の設定矛盾をAIが拾う。キャラクター同士の会話シミュレーション、レイアウト編集と着せ替え、制作記録に基づくAI生成度の判定つき。AIはBYOKで7つのプロバイダーに対応。12月12日ベータ版公開。";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://novellm.mct-official.com"),
@@ -23,11 +23,20 @@ export const metadata: Metadata = {
     siteName: "Novellm",
     title: TITLE,
     description: DESCRIPTION,
+    images: [
+      {
+        url: "/og.png",
+        width: 1200,
+        height: 630,
+        alt: "Novellm — 新時代のAI小説執筆支援&投稿サイト",
+      },
+    ],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: TITLE,
     description: DESCRIPTION,
+    images: ["/og.png"],
   },
   verification: {
     google: "E3iiQAN9i7dKmejVcbTKu6jdO44FIRnxZBj8HHJiQys",
@@ -46,6 +55,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         {/* ユーザーが選んだテーマ(localStorage)が最優先。未選択のときだけサイト既定テーマを使う */}
         <script
           dangerouslySetInnerHTML={{ __html: getThemeBootstrapScript(settings.themeDefault) }}
+        />
+        {/* Cloudflare Web Analytics（type="module" は仕様上 deferred 実行される） */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script
+          type="module"
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon={'{"token": "2ebbe5653b6d48cbb2184d3127fb109c"}'}
         />
       </head>
       <body

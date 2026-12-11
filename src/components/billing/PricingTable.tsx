@@ -81,9 +81,10 @@ export function PricingTable() {
         })}
       </div>
 
-      <p className="mt-4 text-center text-[10px] leading-relaxed text-neutral-600">
-        AI は BYOK(ご自身の API キー)です。料金に AI
-        利用料は含まれません。購入にはログインが必要です。年払いは 2
+      <p className="mt-4 text-center text-[10px] leading-relaxed text-neutral-500">
+        有料プランには運営 AI の月間トークンが含まれます。BYOK(ご自身の API
+        キー)で使う分の利用料は、各プロバイダーへ直接お支払いください。
+        購入にはログインが必要です。年払いは 2
         か月分お得です。有料プランは解約しない限り選択した周期で自動更新され、
         解約は契約管理画面からいつでも行えます。詳細は
         <Link href="/legal" className="underline decoration-dotted underline-offset-2 hover:text-neutral-300">
@@ -91,7 +92,7 @@ export function PricingTable() {
         </Link>
         をご確認ください。
       </p>
-      <p className="mx-auto mt-2 max-w-2xl text-center text-[10px] leading-relaxed text-neutral-600">
+      <p className="mx-auto mt-2 max-w-2xl text-center text-[10px] leading-relaxed text-neutral-500">
         「運営 AI」は、API キーを登録しなくても使える Novellm 内蔵の AI
         です。利用量はトークン(AI が読み書きする文章量の単位)で数え、プランごとに
         月の上限があります。BYOK(ご自身のキー)で使う分は、この上限を消費しません。

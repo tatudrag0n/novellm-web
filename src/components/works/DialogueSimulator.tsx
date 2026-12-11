@@ -184,7 +184,7 @@ export function DialogueSimulator({
                   onClick={() => openSession(session)}
                   className={`min-w-0 flex-1 px-2 py-1.5 text-left text-xs transition-colors ${
                     current?.id === session.id
-                      ? "bg-emerald-950 text-emerald-200"
+                      ? "bg-emerald-950 font-medium text-emerald-300"
                       : "text-neutral-300 hover:bg-neutral-800"
                   }`}
                 >
@@ -197,7 +197,7 @@ export function DialogueSimulator({
                 <button
                   type="button"
                   onClick={() => void removeSession(session)}
-                  className="px-2 py-2 text-[10px] text-neutral-600 transition-colors hover:text-rose-300"
+                  className="px-2 py-2 text-[10px] text-neutral-500 transition-colors hover:text-rose-300"
                   aria-label="セッションを削除"
                 >
                   削除
@@ -205,7 +205,7 @@ export function DialogueSimulator({
               </li>
             ))}
             {sessions.length === 0 && (
-              <li className="px-2 py-1.5 text-[11px] text-neutral-600">まだありません</li>
+              <li className="px-2 py-1.5 text-[11px] text-neutral-500">まだありません</li>
             )}
           </ul>
         </section>
@@ -229,9 +229,9 @@ export function DialogueSimulator({
                   onClick={() => toggleCharacter(character.id)}
                   className={`flex items-center gap-1.5 border px-2.5 py-1.5 text-xs transition-colors ${
                     active
-                      ? "border-emerald-700 bg-emerald-950 text-emerald-100"
+                      ? "border-emerald-700 bg-emerald-950 font-medium text-emerald-300"
                       : "border-neutral-700 text-neutral-400 hover:border-neutral-500"
-                  } ${current ? "cursor-default opacity-80" : ""}`}
+                  } ${current ? "cursor-default" : ""}`}
                 >
                   <span
                     className={`h-2 w-2 rounded-full ${colorBySpeaker.get(character.id)}`}
@@ -254,14 +254,14 @@ export function DialogueSimulator({
             onChange={(e) => setSituation(e.target.value)}
             rows={3}
             placeholder="例: 任務帰りの酒場。拾った財宝の分け前について、表向きは穏やかに、腹の内では牽制し合っている"
-            className="mt-1 w-full border border-neutral-700 bg-neutral-900 px-3 py-2 text-base text-neutral-100 placeholder:text-neutral-600 focus:border-emerald-600 focus:outline-none disabled:opacity-70"
+            className="mt-1 w-full border border-neutral-700 bg-neutral-900 px-3 py-2 text-base text-neutral-100 placeholder:text-neutral-500 focus:border-emerald-600 focus:outline-none disabled:opacity-70"
           />
           {!current && (
             <input
               value={goal}
               onChange={(e) => setGoal(e.target.value)}
               placeholder="この会話の目的・終わり方（任意）: 例 相手から行き先を聞き出す / 最後は決裂する"
-              className="mt-2 w-full border border-neutral-700 bg-neutral-900 px-3 py-2 text-xs text-neutral-100 placeholder:text-neutral-600 focus:border-emerald-600 focus:outline-none"
+              className="mt-2 w-full border border-neutral-700 bg-neutral-900 px-3 py-2 text-xs text-neutral-100 placeholder:text-neutral-500 focus:border-emerald-600 focus:outline-none"
             />
           )}
           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -294,7 +294,7 @@ export function DialogueSimulator({
                   value={direction}
                   onChange={(e) => setDirection(e.target.value)}
                   placeholder="続きへの指示（任意）: 例 ここで正体がばれそうになる"
-                  className="min-w-0 flex-1 border border-neutral-700 bg-neutral-900 px-3 py-2 text-xs text-neutral-100 placeholder:text-neutral-600 focus:border-emerald-600 focus:outline-none"
+                  className="min-w-0 flex-1 border border-neutral-700 bg-neutral-900 px-3 py-2 text-xs text-neutral-100 placeholder:text-neutral-500 focus:border-emerald-600 focus:outline-none"
                 />
                 <button
                   type="button"
@@ -359,7 +359,7 @@ export function DialogueSimulator({
                               .then(() => setNotice("1行コピーしました"))
                               .catch(() => setError("コピーに失敗しました"));
                           }}
-                          className="text-[10px] font-normal text-neutral-600 opacity-0 transition-opacity hover:text-emerald-300 group-hover:opacity-100"
+                          className="text-[10px] font-normal text-neutral-500 opacity-0 transition-opacity hover:text-emerald-300 group-hover:opacity-100"
                         >
                           コピー
                         </button>

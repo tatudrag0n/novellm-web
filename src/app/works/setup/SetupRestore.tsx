@@ -314,7 +314,7 @@ export function SetupRestore() {
           )}
           <Link
             href="/works"
-            className="mt-3 inline-block border border-emerald-700 bg-emerald-900/40 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-900/70"
+            className="mt-3 inline-block border border-emerald-700 bg-emerald-950 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-600 hover:text-white"
           >
             作品一覧へ
           </Link>
@@ -339,7 +339,7 @@ export function SetupRestore() {
             type="button"
             onClick={() => setShowConfirm(true)}
             disabled={!canRestore || !confirmed}
-            className="mt-3 border border-emerald-700 bg-emerald-900/40 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-900/70 disabled:opacity-40"
+            className="mt-3 border border-emerald-700 bg-emerald-950 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-600 hover:text-white disabled:opacity-40"
           >
             復元する
           </button>
@@ -373,8 +373,8 @@ export function SetupRestore() {
                 disabled={busy}
                 className={
                   mode === "overwrite"
-                    ? "border border-red-800 bg-red-950/50 px-3 py-1.5 text-xs font-semibold text-red-200 transition-colors hover:bg-red-950 disabled:opacity-40"
-                    : "border border-emerald-700 bg-emerald-900/40 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-900/70 disabled:opacity-40"
+                    ? "border border-red-800 bg-red-950/50 px-3 py-1.5 text-xs font-semibold text-red-300 transition-colors hover:bg-red-950 disabled:opacity-40"
+                    : "border border-emerald-700 bg-emerald-950 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-600 hover:text-white disabled:opacity-40"
                 }
               >
                 {busy ? "復元中…" : mode === "overwrite" ? "上書きで復元する" : "新規として復元する"}

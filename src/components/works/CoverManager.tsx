@@ -134,13 +134,13 @@ export function CoverManager({
                 type="button"
                 onClick={() => void remove()}
                 disabled={busy}
-                className="ml-auto px-2 py-1 text-[10px] text-red-400 transition-colors hover:bg-red-950/40 disabled:text-neutral-600"
+                className="ml-auto px-2 py-1 text-[10px] text-red-400 transition-colors hover:bg-red-950/40 disabled:text-neutral-500"
               >
                 削除
               </button>
             )}
           </div>
-          <p className="mt-2 text-[10px] text-neutral-600">
+          <p className="mt-2 text-[10px] text-neutral-500">
             画像生成には「画像」用のプロバイダーが必要です(AI設定で追加)。
           </p>
           {error && <p className="mt-2 text-[11px] text-red-400">{error}</p>}

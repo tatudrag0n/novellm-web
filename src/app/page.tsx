@@ -8,7 +8,7 @@ import { listPublicWorks } from "@/lib/works/publishing";
 
 export const metadata = {
   description:
-    "ルビ・圏点の本文エディタ、人物設定、世界観、表現集、設定資料の AI 自動振り分けをひとつに。AI は BYOK で、使うモデルと費用を選べます。作品の公開、感想・フォロー・予約投稿・作者解析と、AI生成度の証明にも対応。",
+    "AIはエディタの中で直接動く。設定資料は貼ればAIが人物・用語・年表に分け、本文の設定矛盾をAIが拾う。キャラクター同士の会話シミュレーション、縦書き・段組のレイアウト編集と着せ替え、制作記録に基づくAI生成度の判定つき。12月12日ベータ版公開。",
   alternates: { canonical: "/" },
 };
 
@@ -20,7 +20,7 @@ const jsonLd = {
   applicationCategory: "BusinessApplication",
   operatingSystem: "Web",
   description:
-    "日本語小説の執筆環境。ルビ・圏点の本文エディタ、人物設定、世界観、表現集、設定資料の AI 自動振り分けをひとつに。",
+    "新時代のAI小説執筆支援&投稿サイト。AIはエディタの中で本文と設定を知った状態で動き、設定資料の振り分け、設定矛盾のチェック、キャラクター同士の会話シミュレーションを行う。レイアウト編集と着せ替え、制作記録に基づくAI生成度の判定つき。",
   offers: {
     "@type": "Offer",
     price: "0",
@@ -31,47 +31,47 @@ const jsonLd = {
 
 const WRITE_FEATURES = [
   {
-    title: "ルビ・圏点の本文エディタ",
-    body: "日本語小説に必要なルビと圏点に対応。2 秒ごとの自動保存と履歴で、書きながら安心して進められます。",
+    title: "AIはエディタの中で動く",
+    body: "外のチャットで生成して貼り付けるのとは違う。本文も人物も設定も知った状態で、校正も生成も整理も作品の画面から直接頼める。ルビ・圏点対応の本文に、入力が止まって約2秒で自動保存。",
   },
   {
-    title: "人物・世界観・表現集",
-    body: "人物プロフィール、用語集、年表、表現の引き出しを作品ごとに整理。書いた本文と設定を往復できます。",
+    title: "引っ越しは、設定資料を貼るだけ",
+    body: "手元の人物メモや世界観の走り書きを貼れば、AIが人物・用語・年表・表現の4種に分けてくれる。確認してからまとめて保存。書き出しはMarkdown・平文・カクヨム記法・なろう記法、履歴は10分間隔で残って前の版に戻せる。入るのも出るのも、閉じ込めない。",
   },
   {
-    title: "設定集と AI 自動振り分け",
-    body: "設定資料のテキストを投下すると、AI が人物・用語・年表・表現に分類。確認してからまとめて保存できます。",
+    title: "設定の矛盾を減らす",
+    body: "誤字や表記ゆれだけでなく、人物・用語・年表と照らして本文の矛盾をAIが指摘する。直すかどうかは1件ずつ決め、採用した分だけが本文に反映される。",
   },
   {
-    title: "AI 校正・設定チェック",
-    body: "誤字・誤用・表記ゆれ・設定矛盾を指摘。採用すると本文に反映されます。",
+    title: "キャラクター同士に話させる",
+    body: "人物設定をもとに、登場人物同士の会話をAIがセリフ形式で生成する対話シミュレーション。口調や関係性の確認、場面の下書きに。結果はセッションとして残り、設定資料へ保存もできる。",
   },
   {
-    title: "BYOK で AI を選べる",
-    body: "OpenCode Go / Sarashina / OpenAI / Anthropic / OpenRouter / LM Studio / Ollama を自分のキーで利用。",
+    title: "書き場は、自分の好みに",
+    body: "縦書き・字詰め・余白・段組まで組めるレイアウト編集。サイトの見た目はテーマ6種（紙色・文庫・桜・森・雪・夜空）とフォント3種の着せ替えで変えられる。",
   },
   {
-    title: "エクスポート",
-    body: "Markdown・平文・カクヨム記法・なろう記法で出力。書いたものを閉じ込めません。",
+    title: "AI生成度は、記録で判定する",
+    body: "文章を読んで当てる推定ではなく、Novellm内の制作記録と本文ハッシュで固定する判定。ただし正確なのは、エディタ内だけで編集された本文。外からコピペした文章が混ざると、その分の正確性は落ちる。その前提ごと表示する。",
   },
 ];
 
 const READ_FEATURES = [
   {
-    title: "公開と発見",
-    body: "書いた作品はそのまま公開。ジャンル・タグ・キーワード検索と、新着・更新・人気の並び替えで読者に届きます。新人・新作バッジつき。",
+    title: "書いたら、公開",
+    body: "下書きを公開に切り替えるだけ。一覧にはジャンル・タグ検索と、新着・更新・人気順で載る。新人・新作のバッジも付く。",
   },
   {
-    title: "感想・いいね・フォロー",
-    body: "話ごと・作品ごとの感想（返信つき）、いいね、ブックマーク、作者フォロー。更新はフォロワーへ通知されます。",
+    title: "感想は話ごとに届く",
+    body: "作品全体への感想と、話ごとの感想。返信も付く。更新の通知は、作者をフォローした人へ届く仕組みだ。",
   },
   {
-    title: "予約投稿",
-    body: "話ごとに公開日時を分単位で予約できます。連載の更新ペースを崩さずに書き溜められます。",
+    title: "予約投稿は分単位",
+    body: "次の話を書き溜めて、公開日時を分まで指定する。",
   },
   {
-    title: "作者ダッシュボード",
-    body: "総PV・日別PV・話別PVと到達率、いいね・ブックマーク・フォロワー数をいつでも確認できます。",
+    title: "数字で見る作者画面",
+    body: "総PV、日別PV、話別の到達率。いいね、ブックマーク、フォロワー数も同じ画面に並ぶ。",
   },
 ];
 
@@ -86,7 +86,7 @@ function SectionHeading({
 }) {
   return (
     <div>
-      <p className="text-[11px] tracking-[0.2em] text-emerald-500">{label}</p>
+      <p className="text-[11px] tracking-[0.2em] text-emerald-400">{label}</p>
       <h2 className="mt-1 text-xl font-bold">{title}</h2>
       <p className="mt-1 text-xs leading-relaxed text-neutral-400">{body}</p>
     </div>
@@ -122,20 +122,18 @@ export default async function Home() {
       <PublicHeader />
 
       <section className="py-14 text-center sm:py-20">
-        <p className="text-[11px] tracking-[0.2em] text-emerald-500">
-          JAPANESE NOVEL WRITING
+        <p className="text-[11px] tracking-[0.2em] text-emerald-400">
+          2026年12月12日 ベータ版公開
         </p>
         <h1 className="mt-3 text-3xl font-bold leading-tight sm:text-4xl">
-          書く・整える・溜めるを、
-          <br className="sm:hidden" />
-          ひとつに。
+          新時代のAI小説
+          <br />
+          執筆支援&投稿サイト
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-neutral-400">
-          ルビと圏点の本文エディタ、人物設定、世界観、表現集。
-          設定資料は AI が自動で振り分けます。AI は BYOK
-          なので、使うモデルと費用はあなたが選べます。
-          書いた作品はそのまま公開でき、感想とフォローで読者とつながり、
-          AI生成度の内訳も証明つきで示せます。
+          AIは、エディタの中で直接動く。
+          本文も設定も知った状態で校正し、矛盾を拾い、キャラクター同士の会話まで試せる。
+          書き場のレイアウトも見た目も、自分の好みに合わせられる。
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <Link
@@ -151,8 +149,8 @@ export default async function Home() {
             料金を見る
           </Link>
         </div>
-        <p className="mt-3 text-[10px] text-neutral-600">
-          パスキーでログイン。クレジットカード不要で無料プランから。
+        <p className="mt-3 text-[10px] text-neutral-500">
+          ベータ参加者募集中。無料プランはカード登録なし。ログインはパスキーか、メールアドレスとパスワードで。
         </p>
         <p className="mt-2 text-xs text-neutral-400">
           読むだけなら{" "}
@@ -173,8 +171,7 @@ export default async function Home() {
             className="h-auto w-full"
           />
           <figcaption className="px-2 py-2 text-center text-[11px] text-neutral-500">
-            執筆画面：ルビ・圏点対応の本文エディタ。左下には制作記録から算出する
-            AI生成度メーターを常時表示します。
+            実際の執筆画面。ルビ付き本文の左下に、制作記録から計算するAI生成度メーターが出る。
           </figcaption>
         </figure>
       </section>
@@ -183,9 +180,9 @@ export default async function Home() {
         <section className="pb-16">
           <div className="flex items-end justify-between gap-3">
             <SectionHeading
-              label="NOW PUBLISHING"
+              label="公開中"
               title="公開中の作品"
-              body="Novellm で書かれ、公開されている作品です。AI生成度は制作記録に基づく来歴表示です。"
+              body="ここで書かれて、公開された作品。AI生成度の内訳は、各作品の制作記録から出している。"
             />
             <Link
               href="/explore"
@@ -238,27 +235,27 @@ export default async function Home() {
 
       <section className="pb-16">
         <SectionHeading
-          label="WRITE"
-          title="書くための道具が、全部入り"
-          body="エディタと設定管理と AI をひとつの作品スペースに。書くものと設定を往復しながら進められます。"
+          label="執筆"
+          title="AIが、エディタの中にいる"
+          body="外のチャットと本文を行き来しない。設定も人物も知った状態でAIが動き、書き場の見た目まで自分に合わせられる。"
         />
         <FeatureGrid items={WRITE_FEATURES} />
       </section>
 
       <section className="pb-16">
         <SectionHeading
-          label="PUBLISH & CONNECT"
-          title="公開すれば、読者とつながる"
-          body="公開した作品は検索と並び替えで見つけてもらえ、反応は通知とダッシュボードに届きます。"
+          label="投稿"
+          title="投稿サイトとしての基本も"
+          body="公開、感想、予約投稿、作者画面。書き終えたら別サイトへ移す作業はなく、感想とPVは作者画面に戻ってくる。"
         />
         <FeatureGrid items={READ_FEATURES} />
       </section>
 
       <section className="pb-16">
         <SectionHeading
-          label="PROVENANCE"
-          title="AI とどう書いたか、証明できる"
-          body="AI生成度は外部テキストへの推定判定ではなく、Novellm 内の制作記録に基づく来歴です。公開時点の内訳と本文ハッシュを固定し、誰でも検証できます。"
+          label="来歴"
+          title="AI生成度は、推定ではなく記録"
+          body="外から文章を読んで当てる判定ではない。Novellmの中で、いつ、どの部分にAIを使ったか。その記録と本文ハッシュを公開時点で固定する。正確に判定できるのは、エディタ内だけで編集された本文で、外からコピペした文章が混ざると正確性は落ちる。後から本文を書き換えれば、証明とは一致しなくなる。"
         />
         <div className="mt-5 grid items-start gap-3 sm:grid-cols-2">
           <figure className="border border-neutral-800 bg-neutral-900/60 p-2">
@@ -272,7 +269,7 @@ export default async function Home() {
               className="h-auto w-full"
             />
             <figcaption className="px-2 py-2 text-center text-[11px] text-neutral-500">
-              公開証明ページ：公開時点の内訳と本文ハッシュを、誰でも検証できます。
+              公開証明のページ。本文ハッシュとAI生成度の内訳が並び、リンクを知っていれば誰でも同じ値を確かめられる。
             </figcaption>
           </figure>
           <figure className="border border-neutral-800 bg-neutral-900/60 p-2">
@@ -286,17 +283,17 @@ export default async function Home() {
               className="h-auto w-full"
             />
             <figcaption className="px-2 py-2 text-center text-[11px] text-neutral-500">
-              公開作品ページ：AI生成度の内訳を読者にそのまま示せます。
+              作品ページの上部には内訳バー。読者は、読み始める前にAIの関わり方が分かる。
             </figcaption>
           </figure>
         </div>
       </section>
 
       <section className="mb-12 border border-neutral-800 bg-neutral-900/40 p-6 text-center">
-        <h2 className="text-sm font-semibold">AI の費用は、あなたのキーで。</h2>
+        <h2 className="text-sm font-semibold">AIの請求は、Novellmを通らない</h2>
         <p className="mx-auto mt-1 max-w-2xl text-[11px] leading-relaxed text-neutral-400">
-          本文や設定は、あなたが登録した AI プロバイダーへ送信されます。
-          運営が AI を再販することはありません。使った分だけ、プロバイダーとの契約に従って支払います。
+          BYOKで使う本文と設定は、登録したプロバイダーへ直接送られる。払うのは各社の利用料だけで、Novellmが上乗せして売ることはない。
+          有料プランに付く運営AIトークンの分は、プラン料金に含まれている。
         </p>
       </section>
 

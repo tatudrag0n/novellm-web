@@ -20,7 +20,7 @@ export default async function BillingPage() {
         <div className="mb-4">
           <h1 className="text-lg font-bold">プランとお支払い</h1>
           <p className="mt-1 text-[11px] text-neutral-500">
-            AI は BYOK(ご自身の API キー)です。料金に AI 利用料は含まれません。
+            有料プランには運営 AI の月間トークンが含まれます。BYOK(ご自身の API キー)で使う分の利用料は各プロバイダーへの直接のお支払いです。
           </p>
         </div>
         <BillingManager
@@ -28,7 +28,7 @@ export default async function BillingPage() {
           subscription={subscription}
           stripeReady={isStripeConfigured()}
         />
-        <div className="mt-6 flex gap-3 text-[10px] text-neutral-600">
+        <div className="mt-6 flex gap-3 text-[10px] text-neutral-500">
           <a href="/terms" className="hover:text-neutral-300">
             利用規約
           </a>

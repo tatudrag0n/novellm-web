@@ -80,10 +80,12 @@ describe("normalizeSiteSettings", () => {
     expect(normalizeSiteSettings({ siteName: "あ".repeat(40) }).siteName).toHaveLength(SITE_LABEL_MAX);
   });
 
-  it("themeDefault が不正なら system にフォールバックする", () => {
-    expect(normalizeSiteSettings({ themeDefault: "neon" }).themeDefault).toBe("system");
-    expect(normalizeSiteSettings({ themeDefault: "dark" }).themeDefault).toBe("dark");
-    expect(normalizeSiteSettings({ themeDefault: "light" }).themeDefault).toBe("light");
+  it("themeDefault が不正なら紙色にフォールバックし、旧値は読み替える", () => {
+    expect(normalizeSiteSettings({ themeDefault: "neon" }).themeDefault).toBe("paper");
+    expect(normalizeSiteSettings({ themeDefault: "dark" }).themeDefault).toBe("yozora");
+    expect(normalizeSiteSettings({ themeDefault: "light" }).themeDefault).toBe("paper");
+    expect(normalizeSiteSettings({ themeDefault: "sakura" }).themeDefault).toBe("sakura");
+    expect(normalizeSiteSettings({ themeDefault: "system" }).themeDefault).toBe("system");
   });
 
   it("version は常に現行値で、schema を通る形になる", () => {

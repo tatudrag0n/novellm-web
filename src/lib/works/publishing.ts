@@ -281,8 +281,8 @@ export interface ListPublicWorksOptions {
   genre?: string;
   tag?: string;
   status?: string;
-  /** low = AI生成+AI編集の割合が半分未満の作品だけ */
-  aiFilter?: "low";
+  /** low = AI生成+AI編集の割合が半分未満の作品だけ / high = 半分以上の作品だけ */
+  aiFilter?: "low" | "high";
   sort?: "new" | "updated" | "popular" | "liked";
 }
 
@@ -357,11 +357,11 @@ export async function listPublicWorks(
   if (options.genre) views = views.filter((view) => view.genre === options.genre);
   if (options.tag) views = views.filter((view) => view.tags.includes(options.tag!));
   if (options.status) views = views.filter((view) => view.status === options.status);
-  if (options.aiFilter === "low") {
+  if (options.aiFilter === "low" || options.aiFilter === "high") {
     views = views.filter((view) => {
       const breakdown = view.snapshot?.breakdown;
-      if (!breakdown || breakdown.total === 0) return true;
-      return breakdown.aiRate < 0.5;
+      if (!breakdown || breakdown.total === 0) return options.aiFilter === "low";
+      return options.aiFilter === "low" ? breakdown.aiRate < 0.5 : breakdown.aiRate >= 0.5;
     });
   }
   const sort = options.sort ?? "new";

@@ -120,7 +120,7 @@ export default async function PublicWorkPage({
           {work.genre && (
             <Link
               href={`/explore?genre=${encodeURIComponent(work.genre)}`}
-              className="bg-emerald-950 px-2 py-0.5 text-emerald-200 transition-colors hover:bg-emerald-900"
+              className="bg-emerald-950 px-2 py-0.5 text-emerald-300 transition-colors hover:bg-emerald-600 hover:text-white"
             >
               {work.genre}
             </Link>
@@ -179,13 +179,13 @@ export default async function PublicWorkPage({
           const isContainer = unit.kind === "volume" || unit.kind === "chapter";
           const inner = (
             <span className="flex items-center gap-2" style={{ paddingLeft: `${depth * 16}px` }}>
-              <span className="shrink-0 bg-neutral-800 px-1 py-0 text-[9px] text-neutral-500">
+              <span className="shrink-0 bg-neutral-800 px-1 py-0 text-[9px] text-neutral-400">
                 {KIND_LABEL[unit.kind]}
               </span>
               <span className={`min-w-0 flex-1 truncate ${isContainer ? "font-semibold text-neutral-200" : ""}`}>
                 {unit.title || "(無題)"}
               </span>
-              <span className="shrink-0 text-[10px] text-neutral-600">
+              <span className="shrink-0 text-[10px] text-neutral-500">
                 {unit.charCount.toLocaleString()} 字
               </span>
             </span>
@@ -197,7 +197,7 @@ export default async function PublicWorkPage({
               ) : (
                 <Link
                   href={`/read/${work.slug}/${unit.id}`}
-                  className="block px-3 py-2.5 text-xs text-neutral-300 transition-colors hover:bg-neutral-800/70 hover:text-emerald-200"
+                  className="block px-3 py-2.5 text-xs text-neutral-300 transition-colors hover:bg-emerald-950 hover:text-emerald-300"
                 >
                   {inner}
                 </Link>

@@ -50,7 +50,7 @@ export default async function WorkAnalyticsPage({
           <Link href="/works" className="text-neutral-400 hover:text-emerald-300">
             ← 作品一覧
           </Link>
-          <span className="mx-2 text-neutral-600">/</span>
+          <span className="mx-2 text-neutral-500">/</span>
           <Link href={`/works/${work.id}`} className="text-neutral-400 hover:text-emerald-300">
             エディタ
           </Link>

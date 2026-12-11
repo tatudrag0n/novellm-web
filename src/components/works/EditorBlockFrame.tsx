@@ -109,13 +109,13 @@ export function EditorBlockFrame({
             ⠿
           </span>
           <span className="font-semibold">{label}</span>
-          <span className="bg-emerald-900/60 px-1 text-[9px] text-emerald-200">{LANE_LABELS[lane]}</span>
+          <span className="bg-emerald-950 px-1 text-[9px] text-emerald-300">{LANE_LABELS[lane]}</span>
           <div className="ml-auto flex items-center gap-0.5">
             {headerAction && (
               <button
                 type="button"
                 onClick={headerAction.onClick}
-                className="mr-1 border border-emerald-700 px-1.5 py-0.5 text-[10px] text-emerald-200 transition-colors hover:bg-emerald-900/60 max-sm:px-2.5 max-sm:py-1.5"
+                className="mr-1 border border-emerald-700 px-1.5 py-0.5 text-[10px] text-emerald-300 transition-colors hover:bg-emerald-600 hover:text-white max-sm:px-2.5 max-sm:py-1.5"
               >
                 {headerAction.label}
               </button>

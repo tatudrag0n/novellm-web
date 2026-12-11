@@ -9,6 +9,13 @@ import { WorkCover } from "@/components/read/WorkCover";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  title: "公開作品を探す",
+  description:
+    "Novellmで書かれ、公開された作品の一覧。ジャンル・タグ・キーワードと、制作記録に基づくAI生成度で絞り込める。",
+  alternates: { canonical: "/explore" },
+};
+
 const SORTS = [
   { key: "new", label: "新着" },
   { key: "updated", label: "更新順" },
@@ -35,7 +42,7 @@ export default async function ExplorePage({
     genre: params.genre,
     tag: params.tag,
     status: params.status,
-    aiFilter: params.ai === "low" ? "low" : undefined,
+    aiFilter: params.ai === "low" ? "low" : params.ai === "high" ? "high" : undefined,
     sort,
     limit: 60,
   });
@@ -65,8 +72,7 @@ export default async function ExplorePage({
 
       <h1 className="mt-10 text-xl font-bold text-neutral-50">公開作品</h1>
       <p className="mt-1 text-xs leading-relaxed text-neutral-400">
-        Novellm で執筆され、作者が公開した作品です。AI生成度は、外部の文章への推定判定ではなく、
-        Novellm 内の制作記録に基づく来歴表示です。
+        ここに並ぶのは、Novellmのエディタで書いて公開された作品。AI生成度は文章からの推定ではなく、制作記録に基づく数値だ。
       </p>
 
       <form method="get" action="/explore" className="mt-5 flex flex-wrap gap-2">
@@ -75,7 +81,7 @@ export default async function ExplorePage({
           name="q"
           defaultValue={params.q ?? ""}
           placeholder="タイトル・作者・あらすじ・タグで検索"
-          className="min-w-0 flex-1 border border-neutral-700 bg-neutral-900 px-3 py-2 text-xs text-neutral-100 placeholder:text-neutral-600 focus:border-emerald-600 focus:outline-none"
+          className="min-w-0 flex-1 border border-neutral-700 bg-neutral-900 px-3 py-2 text-xs text-neutral-100 placeholder:text-neutral-500 focus:border-emerald-600 focus:outline-none"
         />
         <select
           name="genre"
@@ -105,6 +111,7 @@ export default async function ExplorePage({
         >
           <option value="">AI度すべて</option>
           <option value="low">人力中心（AI度50%未満）</option>
+          <option value="high">AI中心（AI度50%以上）</option>
         </select>
         {sort !== "new" && <input type="hidden" name="sort" value={sort} />}
         <button
@@ -122,7 +129,7 @@ export default async function ExplorePage({
             href={buildHref({ sort: item.key === "new" ? undefined : item.key })}
             className={`px-3 py-1.5 transition-colors ${
               sort === item.key
-                ? "bg-emerald-950 text-emerald-200"
+                ? "bg-emerald-950 text-emerald-300"
                 : "text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200"
             }`}
           >
@@ -147,13 +154,22 @@ export default async function ExplorePage({
           <p className="mx-auto mt-2 max-w-md text-[11px] leading-relaxed text-neutral-500">
             Novellm で執筆した作品は、作者が公開設定にするとここに並びます。
             公開した作品には、制作記録に基づく AI生成度の内訳と証明が付きます。
+            あなたが最初の公開作品の作者になれます。
           </p>
-          <Link
-            href="/signin"
-            className="mt-4 inline-block bg-emerald-600 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
-          >
-            最初の作品を公開する
-          </Link>
+          <div className="mt-4 flex flex-wrap justify-center gap-3">
+            <Link
+              href="/signin"
+              className="inline-block bg-emerald-600 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
+            >
+              無料で始める
+            </Link>
+            <Link
+              href="/pricing"
+              className="inline-block border border-neutral-700 bg-neutral-900 px-4 py-2 text-xs text-neutral-300 transition-colors hover:bg-neutral-800"
+            >
+              料金プランを見る
+            </Link>
+          </div>
         </div>
       ) : (
         <ul className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -189,7 +205,7 @@ export default async function ExplorePage({
                   </div>
                   {(work.genre || work.tags.length > 0) && (
                     <div className="mt-1.5 flex flex-wrap gap-1 text-[10px] text-neutral-400">
-                      {work.genre && <span className="bg-emerald-950 px-1.5 py-0.5 text-emerald-200">{work.genre}</span>}
+                      {work.genre && <span className="bg-emerald-950 px-1.5 py-0.5 text-emerald-300">{work.genre}</span>}
                       <span className="bg-neutral-800 px-1.5 py-0.5">
                         {work.status === "completed" ? "完結" : "連載中"}
                       </span>

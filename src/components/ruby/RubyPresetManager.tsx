@@ -298,7 +298,7 @@ export function RubyPresetManager({
                     onClick={() => selectPreset(preset)}
                     className={`w-full border-b border-neutral-900 px-3 py-2 text-left transition-colors ${
                       active
-                        ? "bg-emerald-600/10 text-emerald-200"
+                        ? "bg-emerald-950 text-emerald-300"
                         : "text-neutral-300 hover:bg-neutral-900"
                     }`}
                   >
