@@ -607,7 +607,7 @@ body {
   font-family: var(--site-font-family);
 }
 
-/* ロゴのペン先アイコンは黒インクの透過 PNG。暗いテーマでのみ白に反転して使う */
+/* ロゴ画像は黒インクの透過 PNG。暗いテーマでのみ白に反転して使う */
 .brand-logo {
   filter: none;
 }
@@ -617,13 +617,6 @@ body {
   filter: invert(1);
 }
 
-/* ロゴのサイト名テキスト。小さいサイズでも読める太めのセリフ体（外部フォントなし） */
-.brand-wordmark {
-  font-family: Georgia, "Yu Mincho", "YuMincho", "Hiragino Mincho ProN",
-    "Noto Serif JP", serif;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-}
 
 /*
  * テーマごとの枠の形・装飾。
