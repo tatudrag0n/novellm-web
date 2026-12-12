@@ -21,6 +21,8 @@ export const SITE_THEME_DEFAULTS = [
   "mori",
   "yuki",
   "yozora",
+  "neko",
+  "umi",
   "system",
 ] as const;
 export type SiteThemeDefault = (typeof SITE_THEME_DEFAULTS)[number];

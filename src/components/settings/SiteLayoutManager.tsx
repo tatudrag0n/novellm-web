@@ -54,6 +54,8 @@ const THEME_LABEL: Record<SiteThemeDefault, string> = {
   mori: "森",
   yuki: "雪",
   yozora: "夜空",
+  neko: "猫",
+  umi: "海",
   system: "システム",
 };
 

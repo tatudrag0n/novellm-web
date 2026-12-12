@@ -15,6 +15,16 @@ describe("parseThemeValue", () => {
     }
   });
 
+  it("猫・海テーマを許可する", () => {
+    expect(parseThemeValue("neko")).toBe("neko");
+    expect(parseThemeValue("umi")).toBe("umi");
+    const script = getThemeBootstrapScript();
+    expect(script).toContain('"neko"');
+    expect(script).toContain('"umi"');
+    expect(script).toContain('"neko":"#fff6ea"');
+    expect(script).toContain('"umi":"#eaf6f5"');
+  });
+
   it("旧値 light/dark を紙色/夜空へ読み替える", () => {
     expect(parseThemeValue("light")).toBe("paper");
     expect(parseThemeValue("dark")).toBe("yozora");

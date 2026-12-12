@@ -17,6 +17,8 @@ export const THEME_PRESETS = [
   { value: "mori", label: "森", scheme: "light", background: "#eef4ec", accent: "#166534" },
   { value: "yuki", label: "雪", scheme: "light", background: "#f4f8fc", accent: "#0369a1" },
   { value: "yozora", label: "夜空", scheme: "dark", background: "#0b1020", accent: "#38bdf8" },
+  { value: "neko", label: "猫", scheme: "light", background: "#fff6ea", accent: "#8a4b2a" },
+  { value: "umi", label: "海", scheme: "light", background: "#eaf6f5", accent: "#036d7a" },
   // ベータテスター限定（深い藍＋金）。対象判定はサーバー側（src/lib/beta.ts）
   { value: "beta", label: "ベータ", scheme: "dark", background: "#12102b", accent: "#d4a017" },
 ] as const;

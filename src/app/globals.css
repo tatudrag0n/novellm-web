@@ -405,6 +405,119 @@
   --color-violet-400: #a78bfa;
 }
 
+
+/* 猫(クリーム＋茶＋肉球ピンク) */
+[data-theme="neko"] {
+  color-scheme: light;
+  --background: #fff6ea;
+  --foreground: #3d2b1f;
+  --scrollbar-thumb: #e6cdb0;
+  --scrollbar-thumb-hover: #d3ae85;
+  --editor-text: #43301f;
+  --editor-placeholder: #7a5c48;
+  --editor-ruby: #b03a68;
+  --editor-emph: #b45309;
+  --focus-ring: rgba(138,75,42,0.5);
+  --accent: #8a4b2a;
+  --color-neutral-50: #2e2016;
+  --color-neutral-100: #3d2b1f;
+  --color-neutral-200: #553d2c;
+  --color-neutral-300: #6b4e38;
+  --color-neutral-400: #6b4e38;
+  --color-neutral-500: #7a5c48;
+  --color-neutral-600: #7a5c48;
+  --color-neutral-700: #ecd9c3;
+  --color-neutral-800: #f3e4d0;
+  --color-neutral-900: #f9ecd9;
+  --color-neutral-950: #fff6ea;
+  --color-emerald-50: #fdf3e7;
+  --color-emerald-100: #f7e3cc;
+  --color-emerald-200: #ecc39c;
+  --color-emerald-300: #8a4b2a;
+  --color-emerald-400: #8a4b2a;
+  --color-emerald-500: #8a4b2a;
+  --color-emerald-600: #8a4b2a;
+  --color-emerald-700: #74401f;
+  --color-emerald-800: #5f351a;
+  --color-emerald-900: #4a2a14;
+  --color-emerald-950: #f7e8d8;
+  --color-red-300: #b91c1c;
+  --color-red-400: #b91c1c;
+  --color-red-500: #dc2626;
+  --color-red-600: #dc2626;
+  --color-red-700: #b91c1c;
+  --color-red-950: #fee2e2;
+  --color-amber-950: #fef3c7;
+  --color-sky-950: #e0f2fe;
+  --color-rose-950: #ffe4e6;
+  --color-amber-300: #92400e;
+  --color-amber-400: #92400e;
+  --color-amber-500: #b45309;
+  --color-sky-300: #0369a1;
+  --color-sky-400: #0369a1;
+  --color-sky-500: #0284c7;
+  --color-rose-300: #be123c;
+  --color-rose-400: #be123c;
+  --color-violet-300: #6d28d9;
+  --color-violet-400: #6d28d9;
+}
+
+/* 海(淡い青緑＋深いティール) */
+[data-theme="umi"] {
+  color-scheme: light;
+  --background: #eaf6f5;
+  --foreground: #16323a;
+  --scrollbar-thumb: #b5d8d4;
+  --scrollbar-thumb-hover: #8fbfba;
+  --editor-text: #1b3d47;
+  --editor-placeholder: #40626b;
+  --editor-ruby: #0369a1;
+  --editor-emph: #c2410c;
+  --focus-ring: rgba(3,109,122,0.5);
+  --accent: #036d7a;
+  --color-neutral-50: #0f262d;
+  --color-neutral-100: #16323a;
+  --color-neutral-200: #274b55;
+  --color-neutral-300: #33565f;
+  --color-neutral-400: #33565f;
+  --color-neutral-500: #40626b;
+  --color-neutral-600: #40626b;
+  --color-neutral-700: #bcdcd8;
+  --color-neutral-800: #cfe8e5;
+  --color-neutral-900: #ddefec;
+  --color-neutral-950: #eaf6f5;
+  --color-emerald-50: #ecf8f7;
+  --color-emerald-100: #d3efec;
+  --color-emerald-200: #a8ded9;
+  --color-emerald-300: #036d7a;
+  --color-emerald-400: #036d7a;
+  --color-emerald-500: #036d7a;
+  --color-emerald-600: #036d7a;
+  --color-emerald-700: #055863;
+  --color-emerald-800: #06454e;
+  --color-emerald-900: #07363d;
+  --color-emerald-950: #d9f0ee;
+  --color-red-300: #b91c1c;
+  --color-red-400: #b91c1c;
+  --color-red-500: #dc2626;
+  --color-red-600: #dc2626;
+  --color-red-700: #b91c1c;
+  --color-red-950: #fee2e2;
+  --color-amber-950: #fef3c7;
+  --color-sky-950: #e0f2fe;
+  --color-rose-950: #ffe4e6;
+  --color-amber-300: #92400e;
+  --color-amber-400: #92400e;
+  --color-amber-500: #b45309;
+  --color-sky-300: #0369a1;
+  --color-sky-400: #0369a1;
+  --color-sky-500: #0284c7;
+  --color-rose-300: #be123c;
+  --color-rose-400: #be123c;
+  --color-violet-300: #6d28d9;
+  --color-violet-400: #6d28d9;
+}
+
 /*
  * フォント着せ替え(テーマと独立)。
  * 外部 Web フォントは読み込まずシステムフォントスタックで切り替える。
@@ -480,6 +593,14 @@ html[data-theme="beta"] {
   background: #12102b;
 }
 
+html[data-theme="neko"] {
+  background: #fff6ea;
+}
+
+html[data-theme="umi"] {
+  background: #eaf6f5;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
@@ -502,6 +623,139 @@ body {
     "Noto Serif JP", serif;
   font-weight: 700;
   letter-spacing: 0.01em;
+}
+
+/*
+ * テーマごとの枠の形・装飾。
+ * コンポーネントは Tailwind の `border` トークンで枠を付けているため、
+ * [class~="border"] を対象に角丸・影・内側の二重線・角装飾をテーマ変数で差し替える。
+ * - border-b 等の一辺だけの罫は対象外（ヘッダーや区切り線は従来どおり）
+ * - shadow-* を持つ要素（ドロップダウン・モーダル）の影は上書きしない
+ * - 角装飾は背景画像なので文字の下に敷かれ、可読性を落とさない
+ * - フォーカスリングは装飾の outline より優先する（下の :focus-visible）
+ */
+:root,
+[data-theme="paper"] {
+  --frame-radius: 3px;
+  --frame-radius-sm: 2px;
+  --frame-shadow: none;
+  --frame-outline: none;
+  --frame-ornament: none;
+}
+
+[data-theme="bunko"] {
+  --frame-radius: 0px;
+  --frame-radius-sm: 0px;
+  --frame-shadow: none;
+  --frame-outline: 1px solid rgba(168, 58, 32, 0.45);
+  --frame-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M27 1H1v26' fill='none' stroke='%23a83a20' stroke-opacity='.55' stroke-width='2'/%3E%3Cpath d='M27 6H6v21' fill='none' stroke='%23a83a20' stroke-opacity='.35'/%3E%3C/svg%3E");
+  --frame-ornament-size: 26px;
+  --frame-ornament-position: top 3px left 3px;
+}
+
+[data-theme="sakura"] {
+  --frame-radius: 18px 6px 18px 6px;
+  --frame-radius-sm: 10px 4px 10px 4px;
+  --frame-shadow: 0 2px 10px rgba(190, 18, 60, 0.1);
+  --frame-outline: none;
+  --frame-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg transform='rotate(35 12 12)'%3E%3Cpath d='M12 1c5.5 5.5 5.5 13 0 22-5.5-9-5.5-16.5 0-22z' fill='%23f472b6' fill-opacity='.5'/%3E%3C/g%3E%3C/svg%3E");
+  --frame-ornament-size: 20px;
+  --frame-ornament-position: top 4px right 5px;
+}
+
+[data-theme="mori"] {
+  --frame-radius: 4px 20px 4px 20px;
+  --frame-radius-sm: 3px 12px 3px 12px;
+  --frame-shadow: 0 2px 8px rgba(22, 101, 52, 0.12);
+  --frame-outline: none;
+  --frame-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M21 3C11 3 4 10 3 21c11-1 18-8 18-18z' fill='%2322c55e' fill-opacity='.45'/%3E%3Cpath d='M4 20C8 14 14 8 20 4' fill='none' stroke='%23166534' stroke-opacity='.5'/%3E%3C/svg%3E");
+  --frame-ornament-size: 20px;
+  --frame-ornament-position: top 4px right 5px;
+}
+
+[data-theme="yuki"] {
+  --frame-radius: 6px;
+  --frame-radius-sm: 4px;
+  --frame-shadow: 0 1px 8px rgba(3, 105, 161, 0.14);
+  --frame-outline: none;
+  --frame-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='%2338bdf8' stroke-opacity='.65' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17'/%3E%3Cpath d='M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3' fill='none'/%3E%3C/g%3E%3C/svg%3E");
+  --frame-ornament-size: 18px;
+  --frame-ornament-position: top 4px right 5px;
+}
+
+[data-theme="yozora"] {
+  --frame-radius: 12px;
+  --frame-radius-sm: 8px;
+  --frame-shadow: 0 0 0 1px rgba(56, 189, 248, 0.18), 0 0 14px rgba(56, 189, 248, 0.1);
+  --frame-outline: none;
+  --frame-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z' fill='%23fde68a' fill-opacity='.75'/%3E%3C/svg%3E");
+  --frame-ornament-size: 16px;
+  --frame-ornament-position: top 5px right 6px;
+}
+
+[data-theme="neko"] {
+  --frame-radius: 16px;
+  --frame-radius-sm: 12px;
+  --frame-shadow: 0 2px 0 rgba(138, 75, 42, 0.22);
+  --frame-outline: none;
+  --frame-ornament:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpolygon points='3,20 7,2 20,20' fill='%238a4b2a' fill-opacity='.5'/%3E%3Cpolygon points='8,18 10,8 16,18' fill='%23f9a8c9' fill-opacity='.65'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpolygon points='21,20 17,2 4,20' fill='%238a4b2a' fill-opacity='.5'/%3E%3Cpolygon points='16,18 14,8 8,18' fill='%23f9a8c9' fill-opacity='.65'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23e58bb1' fill-opacity='.55'%3E%3Cellipse cx='12' cy='16' rx='5.2' ry='4.2'/%3E%3Cellipse cx='4.6' cy='10.5' rx='2.1' ry='2.8' transform='rotate(-18 4.6 10.5)'/%3E%3Cellipse cx='9' cy='7.2' rx='2.2' ry='3' transform='rotate(-6 9 7.2)'/%3E%3Cellipse cx='15' cy='7.2' rx='2.2' ry='3' transform='rotate(6 15 7.2)'/%3E%3Cellipse cx='19.4' cy='10.5' rx='2.1' ry='2.8' transform='rotate(18 19.4 10.5)'/%3E%3C/g%3E%3C/svg%3E");
+  --frame-ornament-size: 19px 15px, 19px 15px, 20px;
+  --frame-ornament-position: top 1px left 8px, top 1px right 8px, bottom 4px right 6px;
+}
+
+[data-theme="umi"] {
+  --frame-radius: 6px 6px 18px 18px;
+  --frame-radius-sm: 4px 4px 12px 12px;
+  --frame-shadow: 0 3px 10px rgba(3, 109, 122, 0.14);
+  --frame-outline: none;
+  --frame-ornament:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 10'%3E%3Cpath d='M0 6Q7 0 14 6T28 6' fill='none' stroke='%23036d7a' stroke-opacity='.5' stroke-width='1.8'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%230ea5b7' stroke-opacity='.55' stroke-width='1.6'%3E%3Ccircle cx='15' cy='9' r='5.5'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3C/g%3E%3C/svg%3E");
+  --frame-ornament-size: 28px 10px, 20px;
+  --frame-ornament-position: bottom 2px left 0, top 4px right 5px;
+  --frame-ornament-repeat: repeat-x, no-repeat;
+}
+
+[data-theme="beta"] {
+  --frame-radius: 2px;
+  --frame-radius-sm: 2px;
+  --frame-shadow: 0 0 12px rgba(212, 160, 23, 0.12);
+  --frame-outline: 1px solid rgba(212, 160, 23, 0.55);
+  --frame-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M27 1H1v26' fill='none' stroke='%23d4a017' stroke-opacity='.7' stroke-width='2'/%3E%3Crect x='3.5' y='3.5' width='5' height='5' transform='rotate(45 6 6)' fill='%23d4a017' fill-opacity='.8'/%3E%3C/svg%3E");
+  --frame-ornament-size: 26px;
+  --frame-ornament-position: top 3px left 3px;
+}
+
+:where(div, section, article, aside, form, fieldset, figure, li, p, a)[class~="border"]:not([class*="rounded-full"]) {
+  border-radius: var(--frame-radius, 0);
+  outline: var(--frame-outline, none);
+  outline-offset: -4px;
+}
+
+:where(button, input, textarea, select)[class~="border"]:not([class*="rounded-full"]) {
+  border-radius: var(--frame-radius-sm, 0);
+  outline: var(--frame-outline, none);
+  outline-offset: -4px;
+}
+
+:where(div, section, article, aside, form, fieldset, figure, li, p, a, button, input, textarea, select)[class~="border"]:not([class*="shadow"]) {
+  box-shadow: var(--frame-shadow, none);
+}
+
+:where(div, section, article, aside, form, figure, li)[class~="border"] {
+  background-image: var(--frame-ornament, none);
+  background-size: var(--frame-ornament-size, auto);
+  background-position: var(--frame-ornament-position, top right);
+  background-repeat: var(--frame-ornament-repeat, no-repeat);
+}
+
+/* フォーカスリングは枠装飾の outline より優先する */
+:where(button, a, select, input, textarea, [tabindex])[class~="border"]:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
 }
 
 /* 薄いスクロールバー */
