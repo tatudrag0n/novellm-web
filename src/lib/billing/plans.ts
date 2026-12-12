@@ -62,7 +62,6 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
       "作品数・保存履歴が無制限",
       "設定集 + AI 自動振り分け",
       "音声入力",
-      "運営 AI 20万トークン/月",
     ],
   },
   medium: {
@@ -81,7 +80,6 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     highlights: [
       "Light のすべて",
       "AI 本文生成",
-      "AI 80万トークン + 画像5枚/月",
     ],
   },
   heavy: {
@@ -101,7 +99,6 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
       "Medium のすべて",
       "表紙絵の AI 生成",
       "キャラクター画像の AI 生成",
-      "AI 200万トークン + 画像20枚/月",
     ],
   },
   nova: {
@@ -119,7 +116,6 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
     tagline: "大容量・優先サポート",
     highlights: [
       "Heavy のすべて",
-      "AI 500万トークン + 画像50枚/月",
       "大容量・優先サポート",
     ],
   },

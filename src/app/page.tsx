@@ -293,7 +293,7 @@ export default async function Home() {
         <h2 className="text-sm font-semibold">AIの請求は、Novellmを通らない</h2>
         <p className="mx-auto mt-1 max-w-2xl text-[11px] leading-relaxed text-neutral-400">
           BYOKで使う本文と設定は、登録したプロバイダーへ直接送られる。払うのは各社の利用料だけで、Novellmが上乗せして売ることはない。
-          有料プランに付く運営AIトークンの分は、プラン料金に含まれている。
+          ベータ期間中はこのBYOKのみで、APIキー不要の運営AIは提供していない。
         </p>
       </section>
 

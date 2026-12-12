@@ -53,7 +53,7 @@ export function AiModeSettings({
       <section className="border border-neutral-800 bg-neutral-900/60 p-4">
         <h2 className="text-sm font-semibold">AI の使い方</h2>
         <p className="mt-1 text-[11px] text-neutral-500">
-          運営 AI は API キーの登録なしですぐ使えます。上級者は自分のキーに切り替えられます。
+          ベータ期間中は、AI は自分の API キー(BYOK)のみで使えます。運営 AI は提供していません。
         </p>
 
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -79,7 +79,7 @@ export function AiModeSettings({
             </span>
             <span className="mt-1 block text-[10px] leading-relaxed text-neutral-500">
               {isFree
-                ? "Free プランでは利用できません。"
+                ? "ベータ期間中は提供していません。"
                 : `API キー不要。${PLANS[plan].name} プランの月次枠内で利用できます。`}
             </span>
           </button>
@@ -124,7 +124,7 @@ export function AiModeSettings({
         )}
         {isFree && (
           <p className="mt-4 text-[10px] leading-relaxed text-neutral-500">
-            Free プランでは運営 AI は利用できません。BYOK(自分の API キー)で AI 機能を利用できます。
+            ベータ期間中は運営 AI を提供していません。BYOK(自分の API キー)で AI 機能を利用できます。
           </p>
         )}
 

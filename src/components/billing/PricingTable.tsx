@@ -66,36 +66,35 @@ export function PricingTable() {
                   <li key={h}>・{h}</li>
                 ))}
               </ul>
-              <Link
-                href="/signin"
-                className={`mt-3 px-3 py-1.5 text-center text-[11px] font-medium transition-colors ${
-                  isFree
-                    ? "bg-neutral-800 text-neutral-200 hover:bg-neutral-700"
-                    : "bg-emerald-600 text-white hover:bg-emerald-500"
-                }`}
-              >
-                {isFree ? "無料で始める" : "このプランで始める"}
-              </Link>
+              {isFree ? (
+                <Link
+                  href="/signin"
+                  className="mt-3 bg-emerald-600 px-3 py-1.5 text-center text-[11px] font-medium text-white transition-colors hover:bg-emerald-500"
+                >
+                  無料で始める
+                </Link>
+              ) : (
+                <span className="mt-3 bg-neutral-800 px-3 py-1.5 text-center text-[11px] font-medium text-neutral-400">
+                  準備中
+                </span>
+              )}
             </section>
           );
         })}
       </div>
 
       <p className="mt-4 text-center text-[10px] leading-relaxed text-neutral-500">
-        有料プランには運営 AI の月間トークンが含まれます。BYOK(ご自身の API
-        キー)で使う分の利用料は、各プロバイダーへ直接お支払いください。
-        購入にはログインが必要です。年払いは 2
-        か月分お得です。有料プランは解約しない限り選択した周期で自動更新され、
-        解約は契約管理画面からいつでも行えます。詳細は
+        ベータ期間中は有料プランを販売しておらず、無料プランのみ提供しています。
+        AI は BYOK(ご自身の API キー)でのみ使え、その利用料は各プロバイダーへ直接お支払いください。
+        有料プランの内容と価格は準備中の予定で、変更される場合があります。詳細は
         <Link href="/legal" className="underline decoration-dotted underline-offset-2 hover:text-neutral-300">
           特定商取引法に基づく表記
         </Link>
         をご確認ください。
       </p>
       <p className="mx-auto mt-2 max-w-2xl text-center text-[10px] leading-relaxed text-neutral-500">
-        「運営 AI」は、API キーを登録しなくても使える Novellm 内蔵の AI
-        です。利用量はトークン(AI が読み書きする文章量の単位)で数え、プランごとに
-        月の上限があります。BYOK(ご自身のキー)で使う分は、この上限を消費しません。
+        API キーを登録しなくても使える運営 AI は、ベータ期間中は提供していません。
+        AI 機能を使うには、AI 設定からご自身の API キーを登録してください。
       </p>
     </div>
   );

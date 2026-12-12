@@ -33,7 +33,7 @@ export default function LegalPage() {
         </p>
       </LegalSection>
       <LegalSection title="販売価格">
-        <p>各プランの料金は次のとおりです(すべて税込)。</p>
+        <p>ベータ期間中は有料プランの販売を行っておらず、無料プランのみ提供しています。有料プランの料金は次のとおり予定しています(すべて税込)。</p>
         <table className="mt-2 w-full max-w-md text-left">
           <thead>
             <tr className="border-b border-neutral-700">

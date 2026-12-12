@@ -20,7 +20,7 @@ export default async function BillingPage() {
         <div className="mb-4">
           <h1 className="text-lg font-bold">プランとお支払い</h1>
           <p className="mt-1 text-[11px] text-neutral-500">
-            有料プランには運営 AI の月間トークンが含まれます。BYOK(ご自身の API キー)で使う分の利用料は各プロバイダーへの直接のお支払いです。
+            ベータ期間中は無料プランのみ提供しています。AI は BYOK(ご自身の API キー)で使い、その利用料は各プロバイダーへの直接のお支払いです。有料プランは準備中です。
           </p>
         </div>
         <BillingManager
