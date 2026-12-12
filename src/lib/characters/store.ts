@@ -2,6 +2,10 @@ import { and, asc, eq } from "drizzle-orm";
 import { getDb, type AppDb } from "@/lib/db";
 import { characters, works } from "@/lib/db/schema";
 import type { CharacterInput, CharacterRow } from "./types";
+import {
+  collectImageKeysForCharacter,
+  deleteImagesBestEffort,
+} from "@/lib/images/cleanup";
 
 export type { CharacterInput, CharacterRow } from "./types";
 
@@ -134,5 +138,8 @@ export async function updateCharacter(
 export async function deleteCharacter(userId: string, characterId: string): Promise<void> {
   const db = await getDb();
   await assertCharacterOwned(db, userId, characterId);
+  // 人物画像の行は CASCADE で消えるが KV 実体は残るため、後で消す
+  const imageKeys = await collectImageKeysForCharacter(characterId);
   await db.delete(characters).where(eq(characters.id, characterId));
+  await deleteImagesBestEffort(imageKeys);
 }

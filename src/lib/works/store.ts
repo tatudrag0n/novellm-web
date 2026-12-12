@@ -6,6 +6,10 @@ import { docRevisions, unitDocs, units, works } from "@/lib/db/schema";
 import { countChars, docToPlainText, type PMNode } from "@/lib/docText";
 import { buildProvenanceUpsert, type ProvenanceHints } from "./provenance";
 import { parseTags } from "./tags";
+import {
+  collectImageKeysForWork,
+  deleteImagesBestEffort,
+} from "@/lib/images/cleanup";
 import type {
   DocState,
   RevisionReason,
@@ -116,7 +120,11 @@ export async function updateWork(
 export async function deleteWork(userId: string, workId: string): Promise<boolean> {
   const db = await getDb();
   await assertWorkOwned(db, userId, workId);
+  // 画像行は CASCADE で消えるが KV 実体は残るため、キーを先に集めて後で消す。
+  // AI バックアップの退避画像は復元用に意図して残す(アカウント削除では消える)。
+  const imageKeys = await collectImageKeysForWork(workId);
   await db.delete(works).where(and(eq(works.id, workId), eq(works.userId, userId)));
+  await deleteImagesBestEffort(imageKeys);
   return true;
 }
 
