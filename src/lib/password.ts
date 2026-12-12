@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { userPasswords, users, webauthnCredentials } from "@/lib/db/schema";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { betaTesterFlagForNewUser } from "@/lib/beta";
 
 /**
  * メールアドレス + パスワードでの登録・ログイン。
@@ -267,7 +268,16 @@ export async function registerWithPassword(input: {
       email,
       name,
       termsAcceptedAt: new Date(),
+      isBetaTester: betaTesterFlagForNewUser(),
     });
+  }
+
+  if (mode === "create" && existing) {
+    // 登録が中断された行の再利用も新規登録として扱い、ベータ期間中なら付与する
+    await db
+      .update(users)
+      .set({ isBetaTester: betaTesterFlagForNewUser() })
+      .where(eq(users.id, userId));
   }
 
   await setPassword(userId, input.password);

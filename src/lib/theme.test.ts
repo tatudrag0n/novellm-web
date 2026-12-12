@@ -50,10 +50,30 @@ describe("getThemeBootstrapScript", () => {
     // 旧保存値の読み替え
     expect(script).toContain('t==="light")t="paper"');
     expect(script).toContain('t==="dark")t="yozora"');
-    // 全プリセットが許可リストに入っている
+    // 限定テーマ以外の全プリセットが許可リストに入っている
     for (const preset of THEME_PRESETS) {
+      if (preset.value === "beta") continue;
       expect(script).toContain(`"${preset.value}"`);
     }
+  });
+
+  it("ベータテスター限定テーマは対象外では許可リストに入らない", () => {
+    const script = getThemeBootstrapScript("system");
+    expect(script).not.toContain('"beta"');
+    expect(script).toContain('setAttribute("data-beta-tester","0")');
+    // サイト既定に限定テーマが入っていても対象外では紙色へ倒す
+    expect(getThemeBootstrapScript("beta" as never)).toContain(
+      'setAttribute("data-theme","paper")',
+    );
+  });
+
+  it("ベータテスターには限定テーマも許可する", () => {
+    const script = getThemeBootstrapScript("system", { betaTester: true });
+    expect(script).toContain('"beta"');
+    expect(script).toContain('setAttribute("data-beta-tester","1")');
+    // 背景色・color-scheme の対応表にも入っている
+    expect(script).toContain('"beta":"#12102b"');
+    expect(script).toContain('"beta":"dark"');
   });
 
   it("サイト既定テーマをフォールバックとして埋め込む", () => {

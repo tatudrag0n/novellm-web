@@ -17,7 +17,12 @@ export const THEME_PRESETS = [
   { value: "mori", label: "森", scheme: "light", background: "#eef4ec", accent: "#166534" },
   { value: "yuki", label: "雪", scheme: "light", background: "#f4f8fc", accent: "#0369a1" },
   { value: "yozora", label: "夜空", scheme: "dark", background: "#0b1020", accent: "#38bdf8" },
+  // ベータテスター限定（深い藍＋金）。対象判定はサーバー側（src/lib/beta.ts）
+  { value: "beta", label: "ベータ", scheme: "dark", background: "#12102b", accent: "#d4a017" },
 ] as const;
+
+/** ベータテスター限定テーマの値。対象外にはピッカーで鍵付き表示し、適用もしない */
+export const BETA_THEME_VALUE = "beta";
 
 export const THEME_VALUES = THEME_PRESETS.map((preset) => preset.value);
 export type ThemeValue = (typeof THEME_PRESETS)[number]["value"];
@@ -69,24 +74,43 @@ export function parseFontValue(value: string | null | undefined): FontValue | nu
  * 優先順位: ユーザーが選んだテーマ(localStorage) > サイト既定テーマ > CSS の既定（紙色）。
  * 旧保存値 "light"/"dark" は紙色/夜空へ読み替える。
  * フォントは保存値があるときだけ属性を付ける（未選択時は従来の見た目を保つため）。
+ *
+ * ベータテスター限定テーマは、サーバー側で判定済みのとき（betaTester=true）だけ
+ * 許可リストへ入れる。対象外の端末では localStorage に手で値を入れても適用されず、
+ * サイト既定テーマへフォールバックする。判定結果は data-beta-tester 属性でも渡し、
+ * 着せ替えピッカーの鍵付き表示に使う。
  */
-export function getThemeBootstrapScript(defaultTheme: ThemeDefault = "system"): string {
-  const fallback = parseThemeValue(defaultTheme);
+export function getThemeBootstrapScript(
+  defaultTheme: ThemeDefault = "system",
+  options: { betaTester?: boolean } = {},
+): string {
+  const betaTester = options.betaTester === true;
+  const parsedFallback = parseThemeValue(defaultTheme);
+  const fallback =
+    parsedFallback === BETA_THEME_VALUE && !betaTester ? DEFAULT_THEME : parsedFallback;
+  const allowedPresets = THEME_PRESETS.filter(
+    (preset) => betaTester || preset.value !== BETA_THEME_VALUE,
+  );
   const backgrounds = Object.fromEntries(
-    THEME_PRESETS.map((preset) => [preset.value, preset.background]),
+    allowedPresets.map((preset) => [preset.value, preset.background]),
   );
   const schemes = Object.fromEntries(
-    THEME_PRESETS.map((preset) => [preset.value, preset.scheme]),
+    allowedPresets.map((preset) => [preset.value, preset.scheme]),
   );
   const paint = (themeExpr: string) =>
     `document.documentElement.style.backgroundColor=${JSON.stringify(backgrounds)}[${themeExpr}];document.documentElement.style.colorScheme=${JSON.stringify(schemes)}[${themeExpr}];`;
   const fallbackScript = fallback
     ? `else{document.documentElement.setAttribute("${THEME_ATTRIBUTE}","${fallback}");${paint(`"${fallback}"`)}}`
     : "";
-  const themeList = THEME_VALUES.map((value) => `"${value}"`).join(",");
+  const themeList = THEME_VALUES.filter(
+    (value) => betaTester || value !== BETA_THEME_VALUE,
+  )
+    .map((value) => `"${value}"`)
+    .join(",");
   const fontList = FONT_VALUES.map((value) => `"${value}"`).join(",");
   return (
     `(function(){try{` +
+    `document.documentElement.setAttribute("data-beta-tester","${betaTester ? "1" : "0"}");` +
     `var t=localStorage.getItem("${THEME_STORAGE_KEY}");` +
     `if(t==="light")t="paper";else if(t==="dark")t="yozora";` +
     `if([${themeList}].indexOf(t)>=0){document.documentElement.setAttribute("${THEME_ATTRIBUTE}",t);${paint("t")}}` +

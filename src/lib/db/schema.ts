@@ -26,6 +26,8 @@ export const users = sqliteTable("users", {
   name: text("name"),
   termsAcceptedAt: integer("terms_accepted_at", { mode: "timestamp" }),
   aiMode: text("ai_mode", { enum: ["operator", "byok"] }).notNull().default("operator"),
+  /** ベータ期間中に登録したユーザー（限定着せ替えの対象）。正式版後も保持する */
+  isBetaTester: integer("is_beta_tester").notNull().default(0),
   createdAt: createdAt(),
 });
 

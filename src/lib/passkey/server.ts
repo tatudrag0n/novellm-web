@@ -13,6 +13,7 @@ import { normalizeTransports, parseStoredTransports } from "@/lib/passkey/client
 import { getDb } from "@/lib/db";
 import { passkeyLoginTokens, users, webauthnCredentials } from "@/lib/db/schema";
 import { hasPassword } from "@/lib/password";
+import { betaTesterFlagForNewUser } from "@/lib/beta";
 
 const RP_NAME = "Novellm";
 
@@ -74,6 +75,7 @@ async function createUser(email: string, name: string) {
       email: email.trim().toLowerCase(),
       name,
       termsAcceptedAt: new Date(),
+      isBetaTester: betaTesterFlagForNewUser(),
     })
     .returning();
   return row;
@@ -105,6 +107,12 @@ export async function createRegistrationOptions(input: {
     if (existing.length > 0 || (await hasPassword(user.id))) {
       throw new Error("このメールアドレスは既に登録されています。ログインしてください。");
     }
+    // 中断された行の再利用も新規登録として扱い、ベータ期間中なら付与する
+    const db = await getDb();
+    await db
+      .update(users)
+      .set({ isBetaTester: betaTesterFlagForNewUser() })
+      .where(eq(users.id, user.id));
   } else {
     user = await createUser(email, input.name?.trim() || email.split("@")[0]);
   }

@@ -4,6 +4,8 @@ import { connection } from "next/server";
 import "./globals.css";
 import { getSiteSettings } from "@/lib/site-settings/store";
 import { getThemeBootstrapScript } from "@/lib/theme";
+import { auth } from "@/auth";
+import { isBetaTester } from "@/lib/beta";
 
 const TITLE = "Novellm — 新時代のAI小説執筆支援&投稿サイト";
 const DESCRIPTION =
@@ -48,13 +50,17 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // （connection() が無いと、認証を使わないページはビルド時に静的化され、
   //   ビルド時点の設定が焼き付いてしまう）
   await connection();
-  const settings = await getSiteSettings();
+  const [settings, session] = await Promise.all([getSiteSettings(), auth()]);
+  // ベータテスター限定テーマの対象判定はサーバー側で確定させ、bootstrap へ渡す
+  const betaTester = await isBetaTester(session?.user?.id);
   return (
     <html lang="ja" className="h-full antialiased" suppressHydrationWarning>
       <head>
         {/* ユーザーが選んだテーマ(localStorage)が最優先。未選択のときだけサイト既定テーマを使う */}
         <script
-          dangerouslySetInnerHTML={{ __html: getThemeBootstrapScript(settings.themeDefault) }}
+          dangerouslySetInnerHTML={{
+            __html: getThemeBootstrapScript(settings.themeDefault, { betaTester }),
+          }}
         />
         {/* Cloudflare Web Analytics（type="module" は仕様上 deferred 実行される） */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}

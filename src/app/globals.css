@@ -349,6 +349,62 @@
   --color-violet-400: #a78bfa;
 }
 
+/* ベータ(ベータテスター限定・深い藍＋金) */
+[data-theme="beta"] {
+  color-scheme: dark;
+  --background: #12102b;
+  --foreground: #f3ecd9;
+  --scrollbar-thumb: #453d63;
+  --scrollbar-thumb-hover: #5b5180;
+  --editor-text: #f0e6cc;
+  --editor-placeholder: #a99a76;
+  --editor-ruby: #7dd3fc;
+  --editor-emph: #fbbf24;
+  --focus-ring: rgba(251,191,36,0.55);
+  --accent: #b45309;
+  --color-neutral-50: #fdfaf0;
+  --color-neutral-100: #f7f0dc;
+  --color-neutral-200: #eadfc2;
+  --color-neutral-300: #d8c9a3;
+  --color-neutral-400: #c2b28c;
+  --color-neutral-500: #a89468;
+  --color-neutral-600: #7d6f52;
+  --color-neutral-700: #453d63;
+  --color-neutral-800: #2c2750;
+  --color-neutral-900: #1d1a3d;
+  --color-neutral-950: #12102b;
+  --color-emerald-50: #fffbeb;
+  --color-emerald-100: #fef3c7;
+  --color-emerald-200: #fde68a;
+  --color-emerald-300: #fcd34d;
+  --color-emerald-400: #fbbf24;
+  --color-emerald-500: #b45309;
+  --color-emerald-600: #92400e;
+  --color-emerald-700: #78350f;
+  --color-emerald-800: #451a03;
+  --color-emerald-900: #451a03;
+  --color-emerald-950: #2a1e05;
+  --color-red-300: #fca5a5;
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-red-600: #dc2626;
+  --color-red-700: #b91c1c;
+  --color-red-950: #450a0a;
+  --color-amber-950: #451a03;
+  --color-sky-950: #082f49;
+  --color-rose-950: #4c0519;
+  --color-amber-300: #fcd34d;
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #f59e0b;
+  --color-sky-300: #7dd3fc;
+  --color-sky-400: #38bdf8;
+  --color-sky-500: #0ea5e9;
+  --color-rose-300: #fda4af;
+  --color-rose-400: #fb7185;
+  --color-violet-300: #c4b5fd;
+  --color-violet-400: #a78bfa;
+}
+
 /*
  * フォント着せ替え(テーマと独立)。
  * 外部 Web フォントは読み込まずシステムフォントスタックで切り替える。
@@ -420,6 +476,10 @@ html[data-theme="yozora"] {
   background: #0b1020;
 }
 
+html[data-theme="beta"] {
+  background: #12102b;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
@@ -431,7 +491,8 @@ body {
   filter: none;
 }
 
-[data-theme="yozora"] .brand-logo {
+[data-theme="yozora"] .brand-logo,
+[data-theme="beta"] .brand-logo {
   filter: invert(1);
 }
 

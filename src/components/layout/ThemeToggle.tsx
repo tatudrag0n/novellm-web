@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
+  BETA_THEME_VALUE,
   DEFAULT_FONT,
   DEFAULT_THEME,
   FONT_ATTRIBUTE,
@@ -18,10 +19,16 @@ import {
 
 const THEME_CHANGE_EVENT = "novellm-themechange";
 
+/** サーバー判定済みのベータテスターかどうか（bootstrap が data-beta-tester に埋める） */
+function readBetaTester(): boolean {
+  return document.documentElement.getAttribute("data-beta-tester") === "1";
+}
+
 function readActiveTheme(): ThemeValue {
   try {
     const stored = parseThemeValue(localStorage.getItem(THEME_STORAGE_KEY));
-    if (stored) return stored;
+    // 限定テーマは対象外の端末では選択中として扱わない（bootstrap でも適用されない）
+    if (stored && (stored !== BETA_THEME_VALUE || readBetaTester())) return stored;
   } catch {
     // 保存値が読めない環境では属性側（サイト既定）へフォールバックする
   }
@@ -80,6 +87,7 @@ function applyFont(font: FontValue) {
  */
 export function ThemeToggle() {
   const activeTheme = useSyncExternalStore(subscribe, readActiveTheme, () => DEFAULT_THEME);
+  const betaTester = useSyncExternalStore(subscribe, readBetaTester, () => false);
   const activeFont = useSyncExternalStore(subscribe, readActiveFont, () => DEFAULT_FONT);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -134,17 +142,27 @@ export function ThemeToggle() {
           <div className="mt-2 grid grid-cols-3 gap-1.5">
             {THEME_PRESETS.map((preset) => {
               const selected = activeTheme === preset.value;
+              const locked = preset.value === BETA_THEME_VALUE && !betaTester;
               return (
                 <button
                   key={preset.value}
                   type="button"
-                  aria-label={`${preset.label}テーマに切り替え`}
+                  disabled={locked}
+                  aria-label={
+                    locked
+                      ? `${preset.label}テーマ（ベータテスター限定）`
+                      : `${preset.label}テーマに切り替え`
+                  }
                   aria-pressed={selected}
-                  onClick={() => applyTheme(preset.value)}
+                  onClick={() => {
+                    if (!locked) applyTheme(preset.value);
+                  }}
                   className={`border p-1.5 text-left transition-colors ${
-                    selected
-                      ? "border-emerald-600 bg-neutral-900"
-                      : "border-neutral-800 hover:border-neutral-600 hover:bg-neutral-900"
+                    locked
+                      ? "cursor-not-allowed border-neutral-800 opacity-60"
+                      : selected
+                        ? "border-emerald-600 bg-neutral-900"
+                        : "border-neutral-800 hover:border-neutral-600 hover:bg-neutral-900"
                   }`}
                 >
                   <span
@@ -158,6 +176,11 @@ export function ThemeToggle() {
                     {preset.label}
                     {selected ? <span className="text-emerald-400"> ●</span> : null}
                   </span>
+                  {preset.value === BETA_THEME_VALUE ? (
+                    <span className="mt-1 block text-[9px] leading-none text-neutral-500">
+                      {locked ? "🔒 ベータテスター限定" : "ベータテスター限定"}
+                    </span>
+                  ) : null}
                 </button>
               );
             })}

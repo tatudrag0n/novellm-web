@@ -5,6 +5,7 @@ import { users } from "@/lib/db/schema";
 import { consumeLoginToken } from "@/lib/passkey/server";
 import { verifyPasswordLogin } from "@/lib/password";
 import { clientIp } from "@/lib/rate-limit";
+import { betaTesterFlagForNewUser } from "@/lib/beta";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt", maxAge: 90 * 24 * 60 * 60 },
@@ -56,6 +57,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             id: user.id,
             email: user.email,
             name: user.name ?? null,
+            // 行が無い場合の自己修復作成も新規登録として扱う。
+            // 既存行では onConflictDoUpdate 側で触らないため、保持済みフラグは消えない
+            isBetaTester: betaTesterFlagForNewUser(),
           })
           .onConflictDoUpdate({
             target: users.id,

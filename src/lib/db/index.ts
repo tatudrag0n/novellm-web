@@ -19,6 +19,7 @@ export const SCHEMA_STATEMENTS = [
     name text,
     terms_accepted_at integer,
     ai_mode text NOT NULL DEFAULT 'operator',
+    is_beta_tester integer NOT NULL DEFAULT 0,
     created_at integer NOT NULL DEFAULT (unixepoch())
   )`,
   `CREATE TABLE IF NOT EXISTS user_passwords (
@@ -407,6 +408,14 @@ async function ensureSchema(db: AppDb): Promise<void> {
   ];
   for (const [name, ddl] of additions) {
     if (!names.has(name)) await db.run(sql.raw(ddl));
+  }
+  const userColumns = await db.all<{ name: string }>(sql.raw("PRAGMA table_info(users)"));
+  if (!new Set(userColumns.map((c) => c.name)).has("is_beta_tester")) {
+    await db.run(
+      sql.raw("ALTER TABLE users ADD COLUMN is_beta_tester integer NOT NULL DEFAULT 0"),
+    );
+    // 既存ユーザーは全員ベータ期間中の登録者（本番 migration と同じ移行）
+    await db.run(sql.raw("UPDATE users SET is_beta_tester = 1"));
   }
   const unitColumns = await db.all<{ name: string }>(sql.raw("PRAGMA table_info(units)"));
   const unitNames = new Set(unitColumns.map((c) => c.name));

@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS users (
     name text,
     terms_accepted_at integer,
     ai_mode text NOT NULL DEFAULT 'operator',
+    is_beta_tester integer NOT NULL DEFAULT 0,
     created_at integer NOT NULL DEFAULT (unixepoch())
   );
 
