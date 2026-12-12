@@ -104,6 +104,12 @@ export const units = sqliteTable(
     kind: text("kind", { enum: ["volume", "chapter", "episode", "scene"] }).notNull(),
     title: text("title").notNull().default(""),
     sortKey: text("sort_key").notNull(),
+    /** 話ごとの公開状態。作品が公開中でも private の話は公開側に出ない */
+    visibility: text("visibility", { enum: ["private", "public"] })
+      .notNull()
+      .default("private"),
+    /** この話を最初に公開した時刻（非公開に戻しても記録として残す） */
+    publishedAt: integer("published_at", { mode: "timestamp" }),
     /** 予約投稿。NULL は即時公開、未来日時の話は公開側に出ない */
     publishAt: integer("publish_at", { mode: "timestamp" }),
     createdAt: createdAt(),
@@ -523,6 +529,26 @@ export const workLikes = sqliteTable(
     createdAt: createdAt(),
   },
   (table) => [primaryKey({ columns: [table.userId, table.workId] })],
+);
+
+/** 作品への5段階評価（星1〜5）。1ユーザー1作品1評価で、上書き・取り消し可能 */
+export const workRatings = sqliteTable(
+  "work_ratings",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    workId: text("work_id")
+      .notNull()
+      .references(() => works.id, { onDelete: "cascade" }),
+    score: integer("score").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.workId] }),
+    index("idx_work_ratings_work").on(table.workId),
+  ],
 );
 
 export const unitLikes = sqliteTable(

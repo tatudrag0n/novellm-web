@@ -139,6 +139,8 @@ export async function listUnitsForWork(workId: string): Promise<UnitRow[]> {
       kind: units.kind,
       title: units.title,
       sortKey: units.sortKey,
+      visibility: units.visibility,
+      publishedAt: units.publishedAt,
       publishAt: units.publishAt,
       updatedAt: units.updatedAt,
       charCount: unitDocs.charCount,
@@ -156,6 +158,8 @@ export async function listUnitsForWork(workId: string): Promise<UnitRow[]> {
     sortKey: r.sortKey,
     charCount: r.charCount ?? 0,
     docExists: r.docUnitId !== null,
+    visibility: r.visibility === "public" ? "public" : "private",
+    publishedAt: r.publishedAt ? r.publishedAt.toISOString() : null,
     publishAt: r.publishAt ? r.publishAt.toISOString() : null,
     updatedAt: r.updatedAt.toISOString(),
   }));
@@ -187,6 +191,9 @@ export async function createUnit(
       kind: input.kind,
       title: input.title?.trim() ?? "",
       sortKey: await nextSortKey(db, workId, parentId),
+      // 巻・章は器なので公開が既定。話・場面は一話ずつ公開する前提で非公開が既定
+      visibility:
+        input.kind === "volume" || input.kind === "chapter" ? "public" : "private",
     })
     .returning();
   await db.update(works).set({ updatedAt: new Date() }).where(eq(works.id, workId));
@@ -198,6 +205,8 @@ export async function createUnit(
     sortKey: row.sortKey,
     charCount: 0,
     docExists: false,
+    visibility: row.visibility === "public" ? "public" : "private",
+    publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
     publishAt: null,
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -240,19 +249,115 @@ export async function setUnitPublishAt(
 
   const wasFuture = before?.publishAt ? before.publishAt.getTime() > Date.now() : false;
   const isNowVisible = !publishAt || publishAt.getTime() <= Date.now();
-  if (wasFuture && isNowVisible) {
-    const work = (
-      await db
-        .select({ title: works.title, visibility: works.visibility })
-        .from(works)
-        .where(eq(works.id, workId))
-        .limit(1)
-    )[0];
-    if (work?.visibility === "public") {
-      const { notifyFollowersOfUpdate } = await import("@/lib/social/store");
-      await notifyFollowersOfUpdate(userId, workId, work.title, unitId, before?.title ?? "", db);
+  const work = (
+    await db
+      .select({ title: works.title, visibility: works.visibility })
+      .from(works)
+      .where(eq(works.id, workId))
+      .limit(1)
+  )[0];
+  if (work?.visibility === "public") {
+    // 予約の変更で公開対象の話が増減するので、証明スナップショットも追随させる
+    const { refreshPublishedSnapshot } = await import("./publishing");
+    await refreshPublishedSnapshot(db, workId);
+    if (wasFuture && isNowVisible) {
+      const unit = (
+        await db
+          .select({ visibility: units.visibility })
+          .from(units)
+          .where(eq(units.id, unitId))
+          .limit(1)
+      )[0];
+      if (unit?.visibility === "public") {
+        const { notifyFollowersOfUpdate } = await import("@/lib/social/store");
+        await notifyFollowersOfUpdate(userId, workId, work.title, unitId, before?.title ?? "", db);
+      }
     }
   }
+}
+
+/**
+ * 話ごとの公開/非公開を切り替える（一話ずつ公開）。
+ * 公開にすると祖先の巻・章も公開に揃える（器が非公開だと話が出ないため）。
+ * 作品が公開中なら証明スナップショットを更新し、新たに読めるようになった話は
+ * フォロワーへ通知する。作品自体が非公開の間は公開側には出ない。
+ */
+export async function setUnitVisibility(
+  userId: string,
+  unitId: string,
+  visibility: "private" | "public",
+): Promise<{ visibility: "private" | "public"; publishedAt: string | null }> {
+  const db = await getDb();
+  const { workId } = await assertUnitOwned(db, userId, unitId);
+  const before = (
+    await db
+      .select({
+        visibility: units.visibility,
+        publishedAt: units.publishedAt,
+        publishAt: units.publishAt,
+        parentId: units.parentId,
+        title: units.title,
+      })
+      .from(units)
+      .where(eq(units.id, unitId))
+      .limit(1)
+  )[0];
+  if (!before) throw new Error("話が見つかりません");
+  const now = new Date();
+  const publishedAt =
+    visibility === "public" ? (before.publishedAt ?? now) : before.publishedAt;
+  await db
+    .update(units)
+    .set({ visibility, publishedAt, updatedAt: now })
+    .where(eq(units.id, unitId));
+
+  if (visibility === "public") {
+    // 祖先の巻・章を公開に揃える
+    let cursor = before.parentId;
+    const seen = new Set<string>();
+    while (cursor && !seen.has(cursor)) {
+      seen.add(cursor);
+      const parent = (
+        await db
+          .select({ parentId: units.parentId, publishedAt: units.publishedAt })
+          .from(units)
+          .where(eq(units.id, cursor))
+          .limit(1)
+      )[0];
+      if (!parent) break;
+      await db
+        .update(units)
+        .set({
+          visibility: "public",
+          publishedAt: parent.publishedAt ?? now,
+          updatedAt: now,
+        })
+        .where(eq(units.id, cursor));
+      cursor = parent.parentId;
+    }
+  }
+  await db.update(works).set({ updatedAt: now }).where(eq(works.id, workId));
+
+  const work = (
+    await db
+      .select({ title: works.title, visibility: works.visibility })
+      .from(works)
+      .where(eq(works.id, workId))
+      .limit(1)
+  )[0];
+  if (work?.visibility === "public" && before.visibility !== visibility) {
+    const { refreshPublishedSnapshot } = await import("./publishing");
+    await refreshPublishedSnapshot(db, workId);
+    const scheduledFuture = before.publishAt ? before.publishAt.getTime() > Date.now() : false;
+    if (visibility === "public" && !scheduledFuture) {
+      const { notifyFollowersOfUpdate } = await import("@/lib/social/store");
+      await notifyFollowersOfUpdate(userId, workId, work.title, unitId, before.title, db);
+    }
+  }
+  return {
+    visibility,
+    publishedAt: publishedAt ? publishedAt.toISOString() : null,
+  };
 }
 
 /** 話を別の親の下へ移動する(親を外す場合は parentId に null)。末尾に付け直す */

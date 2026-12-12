@@ -2,15 +2,22 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { errorResponse, getUserIdOr401 } from "@/lib/api-helpers";
 import { getCurrentUserId } from "@/lib/auth";
-import { getPublicWork } from "@/lib/works/publishing";
+import {
+  getPublicWork,
+  getPublicWorkById,
+  isUnitPubliclyVisible,
+} from "@/lib/works/publishing";
 import {
   countUnitLikes,
+  getRatingSummary,
   getViewerState,
   getWorkStats,
   hideComment,
   listComments,
   postComment,
+  rateWork,
   recordView,
+  removeRating,
   toggleBookmark,
   toggleFollow,
   toggleUnitLike,
@@ -28,6 +35,7 @@ const Schema = z.object({
     "comment",
     "comment-hide",
     "comments",
+    "rate",
   ]),
   workId: z.string().min(1).max(64),
   unitId: z.string().min(1).max(64).optional(),
@@ -36,6 +44,8 @@ const Schema = z.object({
   parentId: z.string().min(1).max(64).optional(),
   body: z.string().max(1000).optional(),
   slug: z.string().min(1).max(80).optional(),
+  /** 5段階評価。null で取り消し */
+  score: z.number().int().min(1).max(5).nullable().optional(),
 });
 
 /** 読者ループ用 API。view と comments 取得は未ログインでも可、それ以外はログイン必須 */
@@ -46,12 +56,26 @@ export async function POST(request: Request) {
   }
   const action = parsed.data;
   try {
-    // 公開作品かどうかを常に確認する（非公開作品への操作を防ぐ）
+    // 公開作品かどうかを常に確認する（非公開作品への操作を防ぐ）。
+    // 感想の非表示だけは、公開を止めた後でも作者が操作できるよう例外にする
     let workId = action.workId;
-    if (action.slug) {
-      const work = await getPublicWork(action.slug);
+    let authorId = action.authorId;
+    if (action.action !== "comment-hide") {
+      const work = action.slug
+        ? await getPublicWork(action.slug)
+        : await getPublicWorkById(action.workId);
       if (!work) return NextResponse.json({ error: "作品が見つかりません" }, { status: 404 });
       workId = work.id;
+      authorId = work.authorId;
+      // 話単位の操作は、その話自体が公開中（非公開・予約中は不可）のときだけ
+      if (
+        action.unitId &&
+        (action.action === "like-unit" || action.action === "comment" || action.action === "view")
+      ) {
+        if (!(await isUnitPubliclyVisible(workId, action.unitId))) {
+          return NextResponse.json({ error: "話が見つかりません" }, { status: 404 });
+        }
+      }
     }
 
     if (action.action === "view") {
@@ -65,12 +89,20 @@ export async function POST(request: Request) {
     if (action.action === "state") {
       const userId = await getCurrentUserId();
       const stats = await getWorkStats(workId);
+      const rating = await getRatingSummary(workId);
       const unitLikes = action.unitId ? await countUnitLikes(action.unitId) : 0;
       const viewer =
-        userId && action.authorId
-          ? await getViewerState(userId, workId, action.authorId, action.unitId)
-          : { liked: false, bookmarked: false, following: false, unitLiked: false };
-      return NextResponse.json({ stats, unitLikes, viewer, loggedIn: Boolean(userId) });
+        userId && authorId
+          ? await getViewerState(userId, workId, authorId, action.unitId)
+          : { liked: false, bookmarked: false, following: false, unitLiked: false, rating: null };
+      return NextResponse.json({
+        stats,
+        rating,
+        unitLikes,
+        viewer,
+        loggedIn: Boolean(userId),
+        isAuthor: Boolean(userId && authorId && userId === authorId),
+      });
     }
 
     const auth = await getUserIdOr401();
@@ -86,8 +118,16 @@ export async function POST(request: Request) {
       case "bookmark":
         return NextResponse.json({ bookmarked: await toggleBookmark(userId, workId) });
       case "follow":
-        if (!action.authorId) throw new Error("authorId が必要です");
-        return NextResponse.json({ following: await toggleFollow(userId, action.authorId) });
+        if (!authorId) throw new Error("authorId が必要です");
+        return NextResponse.json({ following: await toggleFollow(userId, authorId) });
+      case "rate": {
+        if (action.score === undefined) throw new Error("score が必要です");
+        const rating =
+          action.score === null
+            ? await removeRating(userId, workId)
+            : await rateWork(userId, workId, action.score);
+        return NextResponse.json({ rating, myRating: action.score });
+      }
       case "comment": {
         if (!action.body) throw new Error("感想が空です");
         const comment = await postComment(userId, {

@@ -118,6 +118,8 @@ const unit1 = {
   sortKey: "10",
   charCount: 100,
   docExists: true,
+  visibility: "private" as const,
+  publishedAt: null,
   publishAt: null,
   updatedAt: "",
 };

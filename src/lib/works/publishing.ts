@@ -9,6 +9,7 @@ import {
   units,
   workImages,
   workLikes,
+  workRatings,
   works,
 } from "@/lib/db/schema";
 import { LAYOUT_DOC_SOURCE } from "@/lib/layout/repository";
@@ -58,6 +59,9 @@ export interface PublicWorkView {
   status: string;
   coverImageId: string | null;
   snapshot: PublishedSnapshotView | null;
+  /** 5段階評価の平均（小数1桁に丸める前の値）。評価が無ければ null */
+  ratingAverage: number | null;
+  ratingCount: number;
 }
 
 export interface PublicUnitView {
@@ -93,18 +97,95 @@ function toSnapshotView(
   };
 }
 
-/** 公開時点の証明スナップショットを作り直す（本文ハッシュ＋来歴の内訳を固定） */
+export interface UnitVisibilityRow {
+  id: string;
+  parentId: string | null;
+  visibility: string;
+  publishAt: Date | null;
+}
+
+/**
+ * 公開側に出てよい話の ID 集合。
+ * 本人が public で、祖先の巻・章も public で、予約投稿の時刻が来ている話だけ。
+ * （作品自体の公開状態は呼び出し側で確認する）
+ */
+export function publiclyVisibleUnitIds(
+  rows: UnitVisibilityRow[],
+  now = new Date(),
+): Set<string> {
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const visible = new Set<string>();
+  for (const row of rows) {
+    let current: UnitVisibilityRow | undefined = row;
+    const seen = new Set<string>();
+    let ok = true;
+    while (current) {
+      if (seen.has(current.id)) {
+        ok = false;
+        break;
+      }
+      seen.add(current.id);
+      if (current.visibility !== "public") {
+        ok = false;
+        break;
+      }
+      if (current.publishAt && current.publishAt > now) {
+        ok = false;
+        break;
+      }
+      current = current.parentId ? byId.get(current.parentId) : undefined;
+      // 親が同作品内に見つからない場合はルート扱い（壊れた参照で全滅させない）
+      if (current === undefined) break;
+    }
+    if (ok) visible.add(row.id);
+  }
+  return visible;
+}
+
+async function loadUnitVisibilityRows(
+  db: AppDb,
+  workId: string,
+): Promise<UnitVisibilityRow[]> {
+  return db
+    .select({
+      id: units.id,
+      parentId: units.parentId,
+      visibility: units.visibility,
+      publishAt: units.publishAt,
+    })
+    .from(units)
+    .where(eq(units.workId, workId));
+}
+
+/** その話が公開側に出てよい状態か（作品の公開状態は別途確認すること） */
+export async function isUnitPubliclyVisible(
+  workId: string,
+  unitId: string,
+  db?: AppDb,
+): Promise<boolean> {
+  const database = db ?? (await getDb());
+  const rows = await loadUnitVisibilityRows(database, workId);
+  return publiclyVisibleUnitIds(rows).has(unitId);
+}
+
+/**
+ * 公開時点の証明スナップショットを作り直す（本文ハッシュ＋来歴の内訳を固定）。
+ * 対象は公開側に出ている話だけ。非公開・予約中の話の本文はハッシュにも内訳にも入れない。
+ */
 export async function refreshPublishedSnapshot(db: AppDb, workId: string): Promise<void> {
+  const visibleIds = publiclyVisibleUnitIds(await loadUnitVisibilityRows(db, workId));
   const unitRows = await db
-    .select({ plainText: unitDocs.plainText })
+    .select({ id: units.id, plainText: unitDocs.plainText })
     .from(units)
     .innerJoin(unitDocs, eq(unitDocs.unitId, units.id))
     .where(eq(units.workId, workId))
     .orderBy(asc(units.sortKey));
   const hash = createHash("sha256");
-  for (const row of unitRows) hash.update(row.plainText);
+  for (const row of unitRows) {
+    if (visibleIds.has(row.id)) hash.update(row.plainText);
+  }
   hash.update(workId);
-  const provenance = await getWorkProvenance(db, workId);
+  const provenance = await getWorkProvenance(db, workId, [...visibleIds]);
   const now = new Date();
   const values = {
     workId,
@@ -186,6 +267,16 @@ export async function updateWorkPublishing(
 
   await db.update(works).set(patch).where(eq(works.id, workId));
   if (patch.visibility === "public") {
+    if (!current.publishedAt) {
+      // 初めて作品を公開するときは、既存の話も公開に揃える
+      // （従来の「作品を公開すれば全部読める」挙動を初回だけ維持する。
+      //   以後に書く話は非公開が既定で、一話ずつ公開する）
+      const now = new Date();
+      await db
+        .update(units)
+        .set({ visibility: "public", publishedAt: now, updatedAt: now })
+        .where(and(eq(units.workId, workId), eq(units.visibility, "private")));
+    }
     await refreshPublishedSnapshot(db, workId);
   }
   const updated = await getWork(userId, workId);
@@ -193,17 +284,55 @@ export async function updateWorkPublishing(
   return updated;
 }
 
+/** 公開側に出ている話だけの総文字数（非公開の話の分量は漏らさない） */
 async function totalCharsFor(db: AppDb, workId: string): Promise<number> {
-  const row = (
-    await db
-      .select({
-        total: sql<number>`COALESCE(SUM(${unitDocs.charCount}), 0)`,
-      })
-      .from(units)
-      .leftJoin(unitDocs, eq(unitDocs.unitId, units.id))
-      .where(eq(units.workId, workId))
-  )[0];
-  return row?.total ?? 0;
+  const visibleIds = publiclyVisibleUnitIds(await loadUnitVisibilityRows(db, workId));
+  if (visibleIds.size === 0) return 0;
+  const rows = await db
+    .select({
+      id: units.id,
+      charCount: sql<number>`COALESCE(${unitDocs.charCount}, 0)`,
+    })
+    .from(units)
+    .leftJoin(unitDocs, eq(unitDocs.unitId, units.id))
+    .where(eq(units.workId, workId));
+  return rows
+    .filter((row) => visibleIds.has(row.id))
+    .reduce((sum, row) => sum + Number(row.charCount), 0);
+}
+
+/** 作品群の評価集計（平均と件数）をまとめて引く */
+async function ratingsFor(
+  db: AppDb,
+  workIds: string[],
+): Promise<Map<string, { average: number; count: number }>> {
+  const map = new Map<string, { average: number; count: number }>();
+  if (workIds.length === 0) return map;
+  const rows = await db
+    .select({
+      workId: workRatings.workId,
+      average: sql<number>`avg(${workRatings.score})`,
+      n: sql<number>`count(*)`,
+    })
+    .from(workRatings)
+    .where(inArray(workRatings.workId, workIds))
+    .groupBy(workRatings.workId);
+  for (const row of rows) {
+    map.set(row.workId, { average: Number(row.average), count: Number(row.n) });
+  }
+  return map;
+}
+
+function withRating(
+  view: PublicWorkView,
+  ratings: Map<string, { average: number; count: number }>,
+): PublicWorkView {
+  const rating = ratings.get(view.id);
+  return {
+    ...view,
+    ratingAverage: rating ? rating.average : null,
+    ratingCount: rating ? rating.count : 0,
+  };
 }
 
 function toPublicView(
@@ -228,6 +357,8 @@ function toPublicView(
     status: row.status ?? "serializing",
     coverImageId,
     snapshot,
+    ratingAverage: null,
+    ratingCount: 0,
   };
 }
 
@@ -267,11 +398,14 @@ export async function getPublicWork(slug: string): Promise<PublicWorkView | null
       .where(eq(publishedSnapshots.workId, row.id))
       .limit(1)
   )[0];
-  return toPublicView(
-    row,
-    toSnapshotView(snapshotRow ?? null),
-    await totalCharsFor(db, row.id),
-    (await coverIdsFor(db, [row.id])).get(row.id) ?? null,
+  return withRating(
+    toPublicView(
+      row,
+      toSnapshotView(snapshotRow ?? null),
+      await totalCharsFor(db, row.id),
+      (await coverIdsFor(db, [row.id])).get(row.id) ?? null,
+    ),
+    await ratingsFor(db, [row.id]),
   );
 }
 
@@ -283,7 +417,7 @@ export interface ListPublicWorksOptions {
   status?: string;
   /** low = AI生成+AI編集の割合が半分未満の作品だけ / high = 半分以上の作品だけ */
   aiFilter?: "low" | "high";
-  sort?: "new" | "updated" | "popular" | "liked";
+  sort?: "new" | "updated" | "popular" | "liked" | "rated";
 }
 
 /** 公開中の作品を ID で引く（通知リンクの解決用） */
@@ -304,11 +438,14 @@ export async function getPublicWorkById(workId: string): Promise<PublicWorkView 
       .where(eq(publishedSnapshots.workId, row.id))
       .limit(1)
   )[0];
-  return toPublicView(
-    row,
-    toSnapshotView(snapshotRow ?? null),
-    await totalCharsFor(db, row.id),
-    (await coverIdsFor(db, [row.id])).get(row.id) ?? null,
+  return withRating(
+    toPublicView(
+      row,
+      toSnapshotView(snapshotRow ?? null),
+      await totalCharsFor(db, row.id),
+      (await coverIdsFor(db, [row.id])).get(row.id) ?? null,
+    ),
+    await ratingsFor(db, [row.id]),
   );
 }
 
@@ -343,7 +480,13 @@ export async function listPublicWorks(
     db,
     views.map((view) => view.id),
   );
-  views = views.map((view) => ({ ...view, coverImageId: coverIds.get(view.id) ?? null }));
+  const ratings = await ratingsFor(
+    db,
+    views.map((view) => view.id),
+  );
+  views = views.map((view) =>
+    withRating({ ...view, coverImageId: coverIds.get(view.id) ?? null }, ratings),
+  );
   const query = options.query?.trim().toLowerCase();
   if (query) {
     views = views.filter(
@@ -367,6 +510,14 @@ export async function listPublicWorks(
   const sort = options.sort ?? "new";
   if (sort === "updated") {
     views.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  } else if (sort === "rated") {
+    // 評価平均の高い順。同点は評価件数の多い順、評価なしは末尾
+    views.sort((a, b) => {
+      const avgA = a.ratingAverage ?? -1;
+      const avgB = b.ratingAverage ?? -1;
+      if (avgB !== avgA) return avgB - avgA;
+      return b.ratingCount - a.ratingCount;
+    });
   } else if (sort === "popular" || sort === "liked") {
     const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
     const viewRows = await db
@@ -389,10 +540,13 @@ export async function listPublicWorks(
   return views.slice(0, limit);
 }
 
-/** 公開作品の話一覧。予約投稿で未来日時の話は出さない */
+/**
+ * 公開作品の話一覧。
+ * 話ごとに公開設定があり、非公開・予約投稿で未来日時の話は出さない。
+ * 巻・章は、公開中の子孫を持つ場合に目次の見出しとして出す。
+ */
 export async function listPublicUnits(workId: string): Promise<PublicUnitView[]> {
   const db = await getDb();
-  const now = new Date();
   const rows = await db
     .select({
       id: units.id,
@@ -400,6 +554,7 @@ export async function listPublicUnits(workId: string): Promise<PublicUnitView[]>
       kind: units.kind,
       title: units.title,
       sortKey: units.sortKey,
+      visibility: units.visibility,
       publishAt: units.publishAt,
       charCount: sql<number>`COALESCE(${unitDocs.charCount}, 0)`,
     })
@@ -407,15 +562,29 @@ export async function listPublicUnits(workId: string): Promise<PublicUnitView[]>
     .leftJoin(unitDocs, eq(unitDocs.unitId, units.id))
     .where(eq(units.workId, workId))
     .orderBy(asc(units.sortKey));
+  const visibleIds = publiclyVisibleUnitIds(rows);
+  // 公開中の話を持つ巻・章は見出しとして残す
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const containerIds = new Set<string>();
+  for (const row of rows) {
+    if (!visibleIds.has(row.id)) continue;
+    let cursor = row.parentId;
+    const seen = new Set<string>();
+    while (cursor && byId.has(cursor) && !seen.has(cursor)) {
+      seen.add(cursor);
+      containerIds.add(cursor);
+      cursor = byId.get(cursor)!.parentId;
+    }
+  }
   return rows
-    .filter((row) => !row.publishAt || row.publishAt <= now)
+    .filter((row) => visibleIds.has(row.id) || containerIds.has(row.id))
     .map((row) => ({
       id: row.id,
       parentId: row.parentId,
       kind: row.kind as UnitKind,
       title: row.title,
       sortKey: row.sortKey,
-      charCount: row.charCount,
+      charCount: visibleIds.has(row.id) ? row.charCount : 0,
     }));
 }
 
@@ -435,12 +604,24 @@ export async function getPublicWorkLayout(workId: string): Promise<WorkLayout> {
   return row ? parseLayoutJson(row.body) : { ...DEFAULT_LAYOUT };
 }
 
-/** 公開作品の本文（作品が公開中でない場合は null） */
+/**
+ * 公開作品の本文。
+ * 作品が公開中で、かつその話自体も公開中（祖先含む・予約時刻到達済み）でなければ null。
+ */
 export async function getPublicUnitDoc(
   workId: string,
   unitId: string,
 ): Promise<{ docJson: string; plainText: string; charCount: number } | null> {
   const db = await getDb();
+  const work = (
+    await db
+      .select({ visibility: works.visibility })
+      .from(works)
+      .where(eq(works.id, workId))
+      .limit(1)
+  )[0];
+  if (!work || work.visibility !== "public") return null;
+  if (!(await isUnitPubliclyVisible(workId, unitId, db))) return null;
   const row = (
     await db
       .select({
@@ -450,16 +631,7 @@ export async function getPublicUnitDoc(
       })
       .from(unitDocs)
       .innerJoin(units, eq(unitDocs.unitId, units.id))
-      .innerJoin(works, eq(units.workId, works.id))
-      .where(
-        and(
-          eq(unitDocs.unitId, unitId),
-          eq(units.workId, workId),
-          eq(works.visibility, "public"),
-          // 予約投稿: 公開時刻が未来の話は本文を出さない
-          sql`(${units.publishAt} is null or ${units.publishAt} <= unixepoch())`,
-        ),
-      )
+      .where(and(eq(unitDocs.unitId, unitId), eq(units.workId, workId)))
       .limit(1)
   )[0];
   return row ?? null;

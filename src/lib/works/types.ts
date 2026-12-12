@@ -25,6 +25,10 @@ export interface UnitRow {
   sortKey: string;
   charCount: number;
   docExists: boolean;
+  /** 話ごとの公開状態。作品が公開中でも private の話は公開側に出ない */
+  visibility: "private" | "public";
+  /** この話を最初に公開した時刻（ISO文字列）。未公開は null */
+  publishedAt: string | null;
   /** 予約投稿の公開時刻（ISO文字列）。null は即時公開 */
   publishAt: string | null;
   updatedAt: string;

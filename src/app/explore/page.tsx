@@ -21,6 +21,7 @@ const SORTS = [
   { key: "updated", label: "更新順" },
   { key: "popular", label: "人気（30日PV）" },
   { key: "liked", label: "いいね順" },
+  { key: "rated", label: "評価順" },
 ] as const;
 
 type SortKey = (typeof SORTS)[number]["key"];
@@ -221,12 +222,14 @@ export default async function ExplorePage({
                       {work.description}
                     </p>
                   )}
-                  {workStats && (workStats.views > 0 || workStats.likes > 0) && (
-                    <p className="mt-2 text-[10px] text-neutral-500">
-                      {workStats.views.toLocaleString()} PV ・ ♥ {workStats.likes} ・ ブクマ{" "}
-                      {workStats.bookmarks}
-                    </p>
-                  )}
+                  <p className="mt-2 text-[10px] text-neutral-500">
+                    {work.ratingAverage === null
+                      ? "評価なし"
+                      : `★ ${work.ratingAverage.toFixed(1)}（${work.ratingCount}件）`}
+                    {workStats && (workStats.views > 0 || workStats.likes > 0)
+                      ? ` ・ ${workStats.views.toLocaleString()} PV ・ ♥ ${workStats.likes} ・ ブクマ ${workStats.bookmarks}`
+                      : ""}
+                  </p>
                   {work.showProvenance && work.snapshot && work.snapshot.breakdown.total > 0 && (
                     <div className="mt-3">
                       <div className="flex items-baseline justify-between text-[11px] text-neutral-400">

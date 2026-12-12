@@ -7,6 +7,7 @@ import { getWork, listUnits } from "@/lib/works/store";
 import {
   countFollowers,
   getDailyViews,
+  getRatingSummary,
   getUnitViewCounts,
   getWorkStats,
   listActivityForWork,
@@ -29,13 +30,14 @@ export default async function WorkAnalyticsPage({
   const work = await getWork(userId, id);
   if (!work) notFound();
 
-  const [units, stats, unitViews, daily, followers, activity] = await Promise.all([
+  const [units, stats, unitViews, daily, followers, activity, rating] = await Promise.all([
     listUnits(userId, id),
     getWorkStats(id),
     getUnitViewCounts(id),
     getDailyViews(id, 30),
     countFollowers(userId),
     listActivityForWork(id),
+    getRatingSummary(id),
   ]);
 
   const leaves = units.filter((unit) => unit.kind === "episode" || unit.kind === "scene");
@@ -60,16 +62,23 @@ export default async function WorkAnalyticsPage({
           <span className="ml-2 text-xs font-normal text-neutral-500">解析・公開管理</span>
         </h1>
 
-        <section className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <section className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
           {[
-            { label: "総PV", value: stats.views },
-            { label: "いいね", value: stats.likes },
-            { label: "ブックマーク", value: stats.bookmarks },
-            { label: "フォロワー", value: followers },
+            { label: "総PV", value: stats.views.toLocaleString() },
+            { label: "いいね", value: stats.likes.toLocaleString() },
+            { label: "ブックマーク", value: stats.bookmarks.toLocaleString() },
+            { label: "フォロワー", value: followers.toLocaleString() },
+            {
+              label: "評価（5段階）",
+              value:
+                rating.average === null
+                  ? "評価なし"
+                  : `★ ${rating.average.toFixed(1)}（${rating.count}件）`,
+            },
           ].map((item) => (
             <div key={item.label} className="border border-neutral-800 bg-neutral-900 px-4 py-3">
               <p className="text-[11px] text-neutral-500">{item.label}</p>
-              <p className="mt-1 text-xl font-bold text-neutral-50">{item.value.toLocaleString()}</p>
+              <p className="mt-1 text-xl font-bold text-neutral-50">{item.value}</p>
             </div>
           ))}
         </section>
@@ -119,6 +128,9 @@ export default async function WorkAnalyticsPage({
                       <td className="py-2 pr-3 text-neutral-200">
                         {index + 1}. {unit.title || "(無題)"}
                       </td>
+                      <td className="py-2 pr-3 text-neutral-300">
+                        {unit.visibility === "public" ? "公開中" : "非公開"}
+                      </td>
                       <td className="py-2 pr-3 text-neutral-300">{views.toLocaleString()}</td>
                       <td className="py-2 text-neutral-300">{rate === null ? "—" : `${rate}%`}</td>
                     </tr>
@@ -131,9 +143,11 @@ export default async function WorkAnalyticsPage({
 
         <AuthorHub
           workId={work.id}
+          workVisibility={work.visibility}
           units={leaves.map((unit) => ({
             id: unit.id,
             title: unit.title,
+            visibility: unit.visibility,
             publishAt: unit.publishAt,
           }))}
           initialActivity={activity.map((post) => ({

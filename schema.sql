@@ -59,6 +59,8 @@ CREATE TABLE IF NOT EXISTS units (
     kind text NOT NULL,
     title text NOT NULL DEFAULT '',
     sort_key text NOT NULL,
+    visibility text NOT NULL DEFAULT 'private',
+    published_at integer,
     publish_at integer,
     created_at integer NOT NULL DEFAULT (unixepoch()),
     updated_at integer NOT NULL DEFAULT (unixepoch())
@@ -339,6 +341,17 @@ CREATE TABLE IF NOT EXISTS work_likes (
     created_at integer NOT NULL DEFAULT (unixepoch()),
     PRIMARY KEY (user_id, work_id)
   );
+
+CREATE TABLE IF NOT EXISTS work_ratings (
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    work_id text NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+    score integer NOT NULL,
+    created_at integer NOT NULL DEFAULT (unixepoch()),
+    updated_at integer NOT NULL DEFAULT (unixepoch()),
+    PRIMARY KEY (user_id, work_id)
+  );
+
+CREATE INDEX IF NOT EXISTS idx_work_ratings_work ON work_ratings (work_id);
 
 CREATE TABLE IF NOT EXISTS unit_likes (
     user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,

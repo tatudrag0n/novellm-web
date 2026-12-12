@@ -11,6 +11,7 @@ import {
   units,
   users,
   workLikes,
+  workRatings,
   works,
 } from "@/lib/db/schema";
 
@@ -134,6 +135,8 @@ export interface ViewerState {
   bookmarked: boolean;
   following: boolean;
   unitLiked: boolean;
+  /** 自分が付けた5段階評価。未評価は null */
+  rating: number | null;
 }
 
 export async function getViewerState(
@@ -144,7 +147,7 @@ export async function getViewerState(
   db?: AppDb,
 ): Promise<ViewerState> {
   const database = db ?? (await getDb());
-  const [like, bookmark, follow, unitLike] = await Promise.all([
+  const [like, bookmark, follow, unitLike, rating] = await Promise.all([
     database
       .select({ userId: workLikes.userId })
       .from(workLikes)
@@ -167,12 +170,18 @@ export async function getViewerState(
           .where(and(eq(unitLikes.userId, userId), eq(unitLikes.unitId, unitId)))
           .limit(1)
       : Promise.resolve([]),
+    database
+      .select({ score: workRatings.score })
+      .from(workRatings)
+      .where(and(eq(workRatings.userId, userId), eq(workRatings.workId, workId)))
+      .limit(1),
   ]);
   return {
     liked: like.length > 0,
     bookmarked: bookmark.length > 0,
     following: follow.length > 0,
     unitLiked: unitLike.length > 0,
+    rating: rating[0]?.score ?? null,
   };
 }
 
@@ -253,6 +262,86 @@ export async function toggleBookmark(userId: string, workId: string, db?: AppDb)
   }
   await database.insert(bookmarks).values({ userId, workId });
   return true;
+}
+
+export interface RatingSummary {
+  /** 平均評価（丸め前の値）。評価が無ければ null */
+  average: number | null;
+  count: number;
+}
+
+export async function getRatingSummary(workId: string, db?: AppDb): Promise<RatingSummary> {
+  const database = db ?? (await getDb());
+  const rows = await database
+    .select({
+      average: sql<number | null>`avg(${workRatings.score})`,
+      n: count(),
+    })
+    .from(workRatings)
+    .where(eq(workRatings.workId, workId));
+  const n = rows[0]?.n ?? 0;
+  return { average: n > 0 ? Number(rows[0]!.average) : null, count: n };
+}
+
+/**
+ * 作品に5段階評価を付ける（上書き可能）。
+ * 公開中の作品のみ、自分の作品は評価できない。
+ */
+export async function rateWork(
+  userId: string,
+  workId: string,
+  score: number,
+  db?: AppDb,
+): Promise<RatingSummary> {
+  if (!Number.isInteger(score) || score < 1 || score > 5) {
+    throw new Error("評価は1〜5の整数で指定してください");
+  }
+  const database = db ?? (await getDb());
+  const work = (
+    await database
+      .select({ userId: works.userId, title: works.title, visibility: works.visibility })
+      .from(works)
+      .where(eq(works.id, workId))
+      .limit(1)
+  )[0];
+  if (!work || work.visibility !== "public") throw new Error("作品が見つかりません");
+  if (work.userId === userId) throw new Error("自分の作品は評価できません");
+  const existing = await database
+    .select({ score: workRatings.score })
+    .from(workRatings)
+    .where(and(eq(workRatings.userId, userId), eq(workRatings.workId, workId)))
+    .limit(1);
+  const now = new Date();
+  await database
+    .insert(workRatings)
+    .values({ userId, workId, score, createdAt: now, updatedAt: now })
+    .onConflictDoUpdate({
+      target: [workRatings.userId, workRatings.workId],
+      set: { score, updatedAt: now },
+    });
+  if (existing.length === 0) {
+    const name = await displayName(database, userId);
+    await notify(database, {
+      userId: work.userId,
+      kind: "rating",
+      workId,
+      message: `${name} さんが「${work.title}」に星${score}の評価を付けました`,
+    });
+  }
+  return getRatingSummary(workId, database);
+}
+
+/** 自分の評価を取り消す */
+export async function removeRating(
+  userId: string,
+  workId: string,
+  db?: AppDb,
+): Promise<RatingSummary> {
+  const database = db ?? (await getDb());
+  await database
+    .delete(workRatings)
+    .where(and(eq(workRatings.userId, userId), eq(workRatings.workId, workId)));
+  return getRatingSummary(workId, database);
 }
 
 export async function toggleFollow(userId: string, authorId: string, db?: AppDb): Promise<boolean> {

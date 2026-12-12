@@ -68,6 +68,8 @@ export const SCHEMA_STATEMENTS = [
     kind text NOT NULL,
     title text NOT NULL DEFAULT '',
     sort_key text NOT NULL,
+    visibility text NOT NULL DEFAULT 'private',
+    published_at integer,
     publish_at integer,
     created_at integer NOT NULL DEFAULT (unixepoch()),
     updated_at integer NOT NULL DEFAULT (unixepoch())
@@ -309,6 +311,15 @@ export const SCHEMA_STATEMENTS = [
     created_at integer NOT NULL DEFAULT (unixepoch()),
     PRIMARY KEY (user_id, work_id)
   )`,
+  `CREATE TABLE IF NOT EXISTS work_ratings (
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    work_id text NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+    score integer NOT NULL,
+    created_at integer NOT NULL DEFAULT (unixepoch()),
+    updated_at integer NOT NULL DEFAULT (unixepoch()),
+    PRIMARY KEY (user_id, work_id)
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_work_ratings_work ON work_ratings (work_id)`,
   `CREATE TABLE IF NOT EXISTS unit_likes (
     user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     unit_id text NOT NULL REFERENCES units(id) ON DELETE CASCADE,
@@ -401,6 +412,21 @@ async function ensureSchema(db: AppDb): Promise<void> {
   const unitNames = new Set(unitColumns.map((c) => c.name));
   if (!unitNames.has("publish_at")) {
     await db.run(sql.raw("ALTER TABLE units ADD COLUMN publish_at integer"));
+  }
+  if (!unitNames.has("published_at")) {
+    await db.run(sql.raw("ALTER TABLE units ADD COLUMN published_at integer"));
+  }
+  if (!unitNames.has("visibility")) {
+    await db.run(
+      sql.raw("ALTER TABLE units ADD COLUMN visibility text NOT NULL DEFAULT 'private'"),
+    );
+    // 既存の公開中作品の話は公開として引き継ぐ（本番 migration と同じ移行）
+    await db.run(
+      sql.raw(
+        "UPDATE units SET visibility = 'public', published_at = COALESCE(published_at, unixepoch()) " +
+          "WHERE work_id IN (SELECT id FROM works WHERE visibility = 'public')",
+      ),
+    );
   }
 }
 

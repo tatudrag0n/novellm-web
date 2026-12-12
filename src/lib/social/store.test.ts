@@ -76,7 +76,13 @@ describe("social store (実 DB)", () => {
     expect(await toggleFollow(READER, AUTHOR)).toBe(true);
 
     const state = await getViewerState(READER, workId, AUTHOR, unitId);
-    expect(state).toEqual({ liked: true, bookmarked: true, following: true, unitLiked: true });
+    expect(state).toEqual({
+      liked: true,
+      bookmarked: true,
+      following: true,
+      unitLiked: true,
+      rating: null,
+    });
 
     const stats = await getWorkStats(workId);
     expect(stats.likes).toBe(1);

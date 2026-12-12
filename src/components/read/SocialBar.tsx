@@ -5,9 +5,17 @@ import { useCallback, useEffect, useState } from "react";
 
 interface SocialState {
   stats: { views: number; likes: number; bookmarks: number };
+  rating: { average: number | null; count: number };
   unitLikes: number;
-  viewer: { liked: boolean; bookmarked: boolean; following: boolean; unitLiked: boolean };
+  viewer: {
+    liked: boolean;
+    bookmarked: boolean;
+    following: boolean;
+    unitLiked: boolean;
+    rating: number | null;
+  };
   loggedIn: boolean;
+  isAuthor: boolean;
 }
 
 /**
@@ -53,14 +61,14 @@ export function SocialBar({
     };
   }, [slug, workId, authorId, unitId]);
 
-  const act = async (action: string) => {
+  const act = async (action: string, extra?: Record<string, unknown>) => {
     if (busy) return;
     setBusy(true);
     try {
       const res = await fetch("/api/social", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, slug, workId, authorId, unitId }),
+        body: JSON.stringify({ action, slug, workId, authorId, unitId, ...extra }),
       });
       if (res.status === 401) {
         window.location.href = "/signin";
@@ -132,6 +140,57 @@ export function SocialBar({
         <Link href="/signin" className="text-[11px] text-neutral-500 underline underline-offset-2 hover:text-neutral-300">
           ログインすると反応できます
         </Link>
+      )}
+      {!unitId && (
+        <div className="flex w-full flex-wrap items-center gap-2 pt-1">
+          <span className="text-[11px] text-neutral-500">
+            評価{" "}
+            {state.rating.average === null
+              ? "まだ評価がありません"
+              : `★ ${state.rating.average.toFixed(1)}（${state.rating.count}件）`}
+          </span>
+          {state.isAuthor ? (
+            <span className="text-[11px] text-neutral-500">自分の作品は評価できません</span>
+          ) : (
+            <>
+              <span className="flex items-center gap-0.5" role="radiogroup" aria-label="この作品を評価する">
+                {[1, 2, 3, 4, 5].map((score) => (
+                  <button
+                    key={score}
+                    type="button"
+                    role="radio"
+                    aria-checked={state.viewer.rating === score}
+                    aria-label={`星${score}`}
+                    disabled={busy}
+                    onClick={() => void act("rate", { score })}
+                    className={`px-0.5 text-base leading-none transition-colors disabled:opacity-50 ${
+                      state.viewer.rating !== null && score <= state.viewer.rating
+                        ? "text-amber-400"
+                        : "text-neutral-600 hover:text-amber-300"
+                    }`}
+                  >
+                    ★
+                  </button>
+                ))}
+              </span>
+              {state.viewer.rating !== null && (
+                <>
+                  <span className="text-[11px] text-neutral-500">
+                    あなたの評価: 星{state.viewer.rating}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void act("rate", { score: null })}
+                    className="text-[11px] text-neutral-500 underline underline-offset-2 hover:text-neutral-300 disabled:opacity-50"
+                  >
+                    取り消す
+                  </button>
+                </>
+              )}
+            </>
+          )}
+        </div>
       )}
     </div>
   );

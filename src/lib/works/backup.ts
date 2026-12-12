@@ -63,6 +63,8 @@ export interface BackupUnit {
   kind: UnitKind;
   title: string;
   sortKey: string;
+  visibility?: "private" | "public";
+  publishedAt?: string;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -180,6 +182,8 @@ const unitSchema = z.object({
   kind: z.enum(["volume", "chapter", "episode", "scene"]).catch("episode"),
   title: z.string().max(500).default(""),
   sortKey: z.string().min(1).max(50).catch("10"),
+  visibility: z.enum(["private", "public"]).catch("private").optional(),
+  publishedAt: isoString.optional(),
   createdAt: isoString.optional(),
   updatedAt: isoString.optional(),
 });
@@ -319,6 +323,8 @@ function normalizeBundle(bundle: ParsedBundle): BackupWorkBundle {
       kind: unit.kind as UnitKind,
       title: unit.title,
       sortKey: unit.sortKey === "" ? String((index + 1) * 10) : unit.sortKey,
+      visibility: unit.visibility,
+      publishedAt: unit.publishedAt,
       createdAt: unit.createdAt,
       updatedAt: unit.updatedAt,
     })),
@@ -583,6 +589,8 @@ async function loadBundles(db: AppDb, userId: string, workIds: string[]): Promis
         kind: unit.kind as UnitKind,
         title: unit.title,
         sortKey: unit.sortKey,
+        visibility: unit.visibility === "public" ? "public" : "private",
+        publishedAt: unit.publishedAt?.toISOString(),
         createdAt: unit.createdAt.toISOString(),
         updatedAt: unit.updatedAt.toISOString(),
       })),
@@ -770,6 +778,8 @@ async function importBundle(
       kind: unit.kind,
       title: unit.title,
       sortKey: unit.sortKey,
+      visibility: unit.visibility ?? "private",
+      publishedAt: unit.publishedAt ? toDate(unit.publishedAt, now) : null,
       createdAt: toDate(unit.createdAt, now),
       updatedAt: toDate(unit.updatedAt, now),
     });

@@ -104,13 +104,21 @@ export interface WorkProvenance {
   units: UnitProvenance[];
 }
 
-/** 作品内の全話の来歴を集計する（所有者確認は呼び出し側で行う） */
-export async function getWorkProvenance(db: AppDb, workId: string): Promise<WorkProvenance> {
+/**
+ * 作品内の話の来歴を集計する（所有者確認は呼び出し側で行う）。
+ * onlyUnitIds を渡すとその話だけに絞る（公開証明では公開中の話だけを対象にする）。
+ */
+export async function getWorkProvenance(
+  db: AppDb,
+  workId: string,
+  onlyUnitIds?: string[],
+): Promise<WorkProvenance> {
   const unitRows = await db
     .select({ id: units.id })
     .from(units)
     .where(eq(units.workId, workId));
-  const unitIds = unitRows.map((u) => u.id);
+  const allowed = onlyUnitIds ? new Set(onlyUnitIds) : null;
+  const unitIds = unitRows.map((u) => u.id).filter((id) => !allowed || allowed.has(id));
   const provRows =
     unitIds.length > 0
       ? await db

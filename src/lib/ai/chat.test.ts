@@ -122,7 +122,9 @@ beforeEach(() => {
       sortKey: "001",
       charCount: 3000,
       docExists: true,
-      publishAt: null,
+      visibility: "private" as const,
+  publishedAt: null,
+  publishAt: null,
       updatedAt: "",
     },
   ]);

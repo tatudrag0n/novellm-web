@@ -87,6 +87,12 @@ export function PublishPanel({
         </div>
 
         <div className="mt-4 space-y-4">
+          <p className="border border-neutral-800 bg-neutral-800/50 px-3 py-2 text-[11px] leading-relaxed text-neutral-400">
+            話ごとの公開/非公開は、作品の「解析・公開管理」ページで一話ずつ切り替えられます。
+            初めて作品を公開するときは既存の話も公開になりますが、以後書く話は非公開が既定です。
+            非公開の話は目次・本文・証明の対象から外れます。
+          </p>
+
           <div>
             <span className="text-xs font-medium text-neutral-300">公開状態</span>
             <div className="mt-1.5 flex gap-2">
