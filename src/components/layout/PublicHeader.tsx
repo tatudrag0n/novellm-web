@@ -27,7 +27,7 @@ export function PublicHeader() {
   return (
     <header className="flex flex-wrap items-center gap-2">
       <Link href="/" className="flex items-center gap-2" aria-label="Novellm トップ">
-        <BrandLogo className="h-7 w-auto sm:h-8" />
+        <BrandLogo className="h-7 sm:h-8" />
       </Link>
       <nav className="ml-auto hidden items-center gap-1 text-xs sm:flex">
         <NavLinks />

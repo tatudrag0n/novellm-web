@@ -218,7 +218,7 @@ export default function SignInPage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-16">
       <div className="flex flex-wrap items-center gap-2.5">
-        <BrandLogo className="h-8 w-auto" />
+        <BrandLogo className="h-8" />
         <h1 aria-label={headingLabel} className="ml-1 text-xl font-semibold">{headingSuffix}</h1>
         <div className="ml-auto">
           <ThemeToggle />

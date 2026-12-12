@@ -3,7 +3,6 @@ import { BrandLogo } from "@/components/layout/BrandLogo";
 import { auth, signOut } from "@/auth";
 import { getSiteSettings } from "@/lib/site-settings/store";
 import {
-  DEFAULT_SITE_SETTINGS,
   HEADER_NAV_HREF,
   visibleHeaderNav,
 } from "@/lib/site-settings/types";
@@ -25,17 +24,12 @@ export async function AppHeader() {
   const isOwner = userId ? await isSiteOwner(userId).catch(() => false) : false;
   const unread = userId ? await countUnreadNotifications(userId).catch(() => 0) : 0;
   const navItems = visibleHeaderNav(settings);
-  // ロゴ画像自体が「Novellm」の文字を描いているため、既定名のときは文字を重ねない。
-  // 管理画面でサイト名を変えたときだけ、ロゴの横にテキストで出す。
-  const showSiteName = settings.siteName !== DEFAULT_SITE_SETTINGS.siteName;
 
   return (
     <header className="flex flex-wrap items-center gap-3 border-b border-neutral-800 px-4 py-2.5 sm:px-6">
       <Link href="/works" aria-label={settings.siteName} className="flex items-center gap-2">
-        <BrandLogo className="h-7 w-auto" />
-        {showSiteName ? (
-          <span className="text-sm font-semibold tracking-wide">{settings.siteName}</span>
-        ) : null}
+        {/* サイト名はロゴ内テキストで出す。管理画面で変えた名前もそのまま反映される */}
+        <BrandLogo className="h-7" name={settings.siteName} />
       </Link>
       <nav className="order-3 flex w-full gap-1 overflow-x-auto text-xs sm:order-none sm:w-auto sm:overflow-visible">
         {navItems.map((item) => (
