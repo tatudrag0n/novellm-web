@@ -6,8 +6,7 @@ import {
   getPublicWorkLayout,
   listPublicUnits,
 } from "@/lib/works/publishing";
-import { buildLayoutStyleSheet, layoutDataAttributes } from "@/lib/layout/css";
-import { DocRenderer } from "@/components/read/DocRenderer";
+import { ReaderBody } from "@/components/read/ReaderBody";
 import { Comments } from "@/components/read/Comments";
 import { SaveReadPosition } from "@/components/read/ReadProgress";
 import { SocialBar } from "@/components/read/SocialBar";
@@ -40,12 +39,9 @@ export default async function PublicReaderPage({
   const prev = index > 0 ? leafUnits[index - 1] : null;
   const next = index >= 0 && index < leafUnits.length - 1 ? leafUnits[index + 1] : null;
 
-  const attrs = layoutDataAttributes(layout);
-  const isVertical = layout.direction === "vertical";
-
   return (
     <main className="mx-auto min-h-screen w-full max-w-3xl px-4 py-8">
-      <header className="flex items-center justify-between text-xs">
+      <header className="flex items-center justify-between text-sm">
         <Link
           href={`/read/${work.slug}`}
           className="text-neutral-400 transition-colors hover:text-emerald-300"
@@ -57,28 +53,18 @@ export default async function PublicReaderPage({
         </Link>
       </header>
 
-      <h1 className="mt-6 text-lg font-bold text-neutral-50">{unit.title || "(無題)"}</h1>
-      <p className="mt-0.5 text-[11px] text-neutral-500">
+      <h1 className="mt-6 text-xl font-bold leading-snug text-neutral-50 sm:text-2xl">{unit.title || "(無題)"}</h1>
+      <p className="mt-1 text-xs text-neutral-500">
         {work.title} ・ {doc.charCount.toLocaleString()} 字
       </p>
 
-      <style>{buildLayoutStyleSheet(layout)}</style>
-      <div
-        className={`novel-editor-container mt-4 border border-neutral-800 ${
-          isVertical ? "max-h-[75vh] overflow-auto" : ""
-        }`}
-        {...attrs}
-      >
-        <div className="novel-editor">
-          <DocRenderer docJson={doc.docJson} />
-        </div>
-      </div>
+      <ReaderBody docJson={doc.docJson} authorLayout={layout} />
 
-      <nav className="mt-6 flex items-center justify-between text-xs">
+      <nav className="mt-6 flex items-center justify-between gap-3 text-sm">
         {prev ? (
           <Link
             href={`/read/${work.slug}/${prev.id}`}
-            className="border border-neutral-700 px-3 py-2 text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300"
+            className="border border-neutral-700 px-4 py-2.5 text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300"
           >
             ← 前の話
           </Link>
@@ -91,7 +77,7 @@ export default async function PublicReaderPage({
         {next ? (
           <Link
             href={`/read/${work.slug}/${next.id}`}
-            className="border border-neutral-700 px-3 py-2 text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300"
+            className="border border-neutral-700 px-4 py-2.5 text-neutral-300 transition-colors hover:border-emerald-600 hover:text-emerald-300"
           >
             次の話 →
           </Link>

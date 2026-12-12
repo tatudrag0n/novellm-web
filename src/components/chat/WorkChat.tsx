@@ -30,6 +30,7 @@ import type { CharacterRow } from "@/lib/characters/types";
 import type { SettingDocumentRow } from "@/lib/settings/types";
 import type { UnitRow, WorkRow } from "@/lib/works/types";
 import type { TimelinePointRow, WorldTermRow } from "@/lib/world/types";
+import { ChatMarkdown } from "./ChatMarkdown";
 
 function messageId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -315,23 +316,23 @@ const ChatMessageItem = React.memo(function ChatMessageItem({
 }: ChatMessageItemProps) {
   return (
     <article
-      className={`chat-history-item ${message.role === "user" ? "ml-auto max-w-[88%]" : "max-w-[94%]"}`}
+      className={`chat-history-item ${message.role === "user" ? "ml-auto max-w-[92%] sm:max-w-[78%]" : "max-w-full sm:max-w-[94%]"}`}
     >
       <p
-        className={`mb-1 text-[10px] font-semibold ${
+        className={`mb-1.5 text-[11px] font-semibold tracking-wide ${
           message.role === "user" ? "text-right text-neutral-500" : "text-emerald-400"
         }`}
       >
         {message.role === "user" ? "あなた" : "AIアシスタント"}
       </p>
       <div
-        className={`whitespace-pre-wrap border px-4 py-3 text-sm leading-7 ${
+        className={`border px-4 py-3.5 text-[15px] leading-[1.85] sm:px-5 ${
           message.role === "user"
-            ? "border-emerald-800 bg-emerald-950 text-neutral-100"
+            ? "whitespace-pre-wrap border-emerald-800 bg-emerald-950 text-neutral-100 [overflow-wrap:anywhere]"
             : "border-neutral-800 bg-neutral-900 text-neutral-200"
         }`}
       >
-        {message.text}
+        {message.role === "user" ? message.text : <ChatMarkdown text={message.text} />}
       </div>
 
       {message.settingsApplied && message.settingsApplied.length > 0 && (
@@ -382,7 +383,7 @@ const ChatMessageItem = React.memo(function ChatMessageItem({
           {message.findings.items.length > 0 ? (
             <ul className="mt-2 space-y-2">
               {message.findings.items.slice(0, 8).map((finding) => (
-                <li key={finding.id} className="border-l-2 border-emerald-700 pl-3 text-xs">
+                <li key={finding.id} className="border-l-2 border-emerald-700 pl-3 text-[13px] leading-relaxed">
                   <p className="text-neutral-200">
                     <span className="text-emerald-400">{finding.kind}</span>　{finding.quoteText}
                     {finding.suggestion ? <span className="text-neutral-500"> → {finding.suggestion}</span> : null}
@@ -397,7 +398,7 @@ const ChatMessageItem = React.memo(function ChatMessageItem({
 
       {message.generated && (
         <div className="border-x border-b border-neutral-800 bg-neutral-950 px-4 py-3">
-          <p className="whitespace-pre-wrap text-sm leading-7 text-neutral-200">{message.generated.text}</p>
+          <p className="whitespace-pre-wrap text-[15px] leading-[1.9] text-neutral-200 [overflow-wrap:anywhere]">{message.generated.text}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
@@ -418,7 +419,7 @@ const ChatMessageItem = React.memo(function ChatMessageItem({
 
       {message.assist && (
         <div className="border-x border-b border-neutral-800 bg-neutral-950 px-4 py-3">
-          <p className="whitespace-pre-wrap text-sm leading-7 text-neutral-200">{message.assist.text}</p>
+          <p className="whitespace-pre-wrap text-[15px] leading-[1.9] text-neutral-200 [overflow-wrap:anywhere]">{message.assist.text}</p>
           {message.assist.applied ? (
             <p className="mt-3 text-xs text-emerald-300">本文へ適用しました。</p>
           ) : (
@@ -908,9 +909,9 @@ export function WorkChat({
 
       <div
         ref={scrollRef}
-        className="min-h-0 flex-1 overflow-y-auto border border-neutral-800 bg-neutral-950 px-4 py-5 sm:px-7"
+        className="min-h-0 flex-1 overflow-y-auto border border-neutral-800 bg-neutral-950 px-3 py-5 sm:px-7"
       >
-        <div className="space-y-5">
+        <div className="space-y-6">
           {hiddenCount > 0 && (
             <button
               type="button"
@@ -932,9 +933,9 @@ export function WorkChat({
             />
           ))}
           {loading && (
-            <div className="max-w-[94%]">
-              <p className="mb-1 text-[10px] font-semibold text-emerald-400">AIアシスタント</p>
-              <div className="border border-neutral-800 bg-neutral-900 px-4 py-3 text-sm text-neutral-500">
+            <div className="max-w-full sm:max-w-[94%]">
+              <p className="mb-1.5 text-[11px] font-semibold tracking-wide text-emerald-400">AIアシスタント</p>
+              <div className="border border-neutral-800 bg-neutral-900 px-4 py-3.5 text-[15px] text-neutral-500">
                 考えています…
               </div>
             </div>

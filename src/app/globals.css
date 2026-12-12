@@ -714,3 +714,45 @@ html[data-font] .novel-editor {
   outline-offset: -1px;
   box-shadow: var(--novel-page-shadow, none);
 }
+
+/* ---------- 公開読書ページ(読者が向き・文字サイズを選べる) ---------- */
+/*
+ * エディタ用レイアウトCSSを流用しつつ、読書用に上書きする。
+ * - 横書き: 1ページ分の最小高さと下部の大きな余白(エディタのスクロール用)を外す
+ * - 縦書き: 画面高に収まる高さで右から左へ横スクロール。行の長さは高さで決まる
+ */
+.novel-editor-container.reader-body-container[data-layout] .novel-editor {
+  min-block-size: 0;
+  padding: 32px 28px 56px;
+}
+
+.novel-editor-container.reader-body-container[data-layout][data-direction="vertical"] {
+  /* writing-mode: vertical-rl では width:auto が内容幅に引っ張られるため明示する */
+  width: 100%;
+  height: min(76vh, 860px);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.novel-editor-container.reader-body-container[data-layout][data-direction="vertical"] .novel-editor {
+  height: 100%;
+  width: max-content;
+  min-width: 100%;
+  max-inline-size: none;
+  box-sizing: border-box;
+  padding: 28px 36px 28px 56px;
+}
+
+@media (max-width: 640px) {
+  .novel-editor-container.reader-body-container[data-layout] .novel-editor {
+    padding: 24px 18px 48px;
+  }
+
+  .novel-editor-container.reader-body-container[data-layout][data-direction="vertical"] {
+    height: min(72vh, 860px);
+  }
+
+  .novel-editor-container.reader-body-container[data-layout][data-direction="vertical"] .novel-editor {
+    padding: 20px 22px 20px 40px;
+  }
+}

@@ -29,7 +29,8 @@ function renderInline(node: PMNode, key: number): ReactNode {
         </ruby>
       );
     } else if (mark.type === "emph") {
-      content = <span style={{ textEmphasis: "filled dot", WebkitTextEmphasis: "filled dot" }}>{content}</span>;
+      // data-emph を付け、globals.css の圏点位置（縦書きでは右側）の指定を効かせる
+      content = <span data-emph="dot">{content}</span>;
     }
   }
   return <span key={key}>{content}</span>;

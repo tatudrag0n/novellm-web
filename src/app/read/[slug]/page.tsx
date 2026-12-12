@@ -101,7 +101,7 @@ export default async function PublicWorkPage({
           <h1 className="font-serif text-2xl font-bold leading-snug text-neutral-50 sm:text-3xl">
             {work.title}
           </h1>
-          <p className="mt-1.5 text-xs text-neutral-500">
+          <p className="mt-2 text-sm text-neutral-500">
             {work.author || "作者未設定"} ・ 全 {work.totalChars.toLocaleString()} 字
             {work.publishedAt && ` ・ ${new Date(work.publishedAt).toLocaleDateString("ja-JP")} 公開`}
           </p>
@@ -116,23 +116,23 @@ export default async function PublicWorkPage({
         </div>
       </div>
       {(work.genre || work.tags.length > 0 || work.status === "completed") && (
-        <p className="mt-3 flex flex-wrap gap-1.5 text-[10px]">
+        <p className="mt-3 flex flex-wrap gap-1.5 text-xs">
           {work.genre && (
             <Link
               href={`/explore?genre=${encodeURIComponent(work.genre)}`}
-              className="bg-emerald-950 px-2 py-0.5 text-emerald-300 transition-colors hover:bg-emerald-600 hover:text-white"
+              className="bg-emerald-950 px-2.5 py-1 text-emerald-300 transition-colors hover:bg-emerald-600 hover:text-white"
             >
               {work.genre}
             </Link>
           )}
-          <span className="bg-neutral-800 px-2 py-0.5 text-neutral-300">
+          <span className="bg-neutral-800 px-2.5 py-1 text-neutral-300">
             {work.status === "completed" ? "完結" : "連載中"}
           </span>
           {work.tags.map((tag) => (
             <Link
               key={tag}
               href={`/explore?tag=${encodeURIComponent(tag)}`}
-              className="bg-neutral-800 px-2 py-0.5 text-neutral-300 transition-colors hover:bg-neutral-700"
+              className="bg-neutral-800 px-2.5 py-1 text-neutral-300 transition-colors hover:bg-neutral-700"
             >
               #{tag}
             </Link>
@@ -140,7 +140,7 @@ export default async function PublicWorkPage({
         </p>
       )}
       {work.description && (
-        <p className="mt-4 whitespace-pre-wrap border border-neutral-800 bg-neutral-900 px-4 py-3 text-sm leading-relaxed text-neutral-300">
+        <p className="mt-4 whitespace-pre-wrap border border-neutral-800 bg-neutral-900 px-5 py-4 text-[15px] leading-[1.9] text-neutral-300">
           {work.description}
         </p>
       )}
@@ -151,7 +151,7 @@ export default async function PublicWorkPage({
       {snapshot && snapshot.breakdown.total > 0 && (
         <section className="mt-4 border border-neutral-800 bg-neutral-900/60 px-4 py-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-xs font-semibold text-neutral-100">
+            <h2 className="text-sm font-semibold text-neutral-100">
               AI生成度 {aiRatePercent(snapshot.breakdown)}%
               <span className="ml-2 font-normal text-neutral-500">公開時点の制作記録</span>
             </h2>
@@ -165,27 +165,27 @@ export default async function PublicWorkPage({
           <div className="mt-2">
             <ProvenanceBar totals={snapshot.breakdown} />
           </div>
-          <p className="mt-2 text-[10px] leading-relaxed text-neutral-500">
+          <p className="mt-2 text-xs leading-relaxed text-neutral-500">
             この数値は外部テキストへの AI 判定ではなく、Novellm 内で記録された制作過程（AI
             生成・手入力・貼り付け）に基づきます。公開後に執筆が進んだ分は含まれません。
           </p>
         </section>
       )}
 
-      <h2 className="mt-8 text-sm font-semibold text-neutral-200">目次</h2>
+      <h2 className="mt-8 text-base font-semibold text-neutral-200">目次</h2>
       <ul className="mt-2 divide-y divide-neutral-800 border border-neutral-800">
         {units.map((unit) => {
           const depth = depthOf(unit, byId);
           const isContainer = unit.kind === "volume" || unit.kind === "chapter";
           const inner = (
             <span className="flex items-center gap-2" style={{ paddingLeft: `${depth * 16}px` }}>
-              <span className="shrink-0 bg-neutral-800 px-1 py-0 text-[9px] text-neutral-400">
+              <span className="shrink-0 bg-neutral-800 px-1.5 py-0.5 text-[10px] text-neutral-400">
                 {KIND_LABEL[unit.kind]}
               </span>
               <span className={`min-w-0 flex-1 truncate ${isContainer ? "font-semibold text-neutral-200" : ""}`}>
                 {unit.title || "(無題)"}
               </span>
-              <span className="shrink-0 text-[10px] text-neutral-500">
+              <span className="shrink-0 text-xs text-neutral-500">
                 {unit.charCount.toLocaleString()} 字
               </span>
             </span>
@@ -193,11 +193,11 @@ export default async function PublicWorkPage({
           return (
             <li key={unit.id}>
               {isContainer ? (
-                <div className="bg-neutral-900/60 px-3 py-2.5 text-xs">{inner}</div>
+                <div className="bg-neutral-900/60 px-4 py-3 text-sm">{inner}</div>
               ) : (
                 <Link
                   href={`/read/${work.slug}/${unit.id}`}
-                  className="block px-3 py-2.5 text-xs text-neutral-300 transition-colors hover:bg-emerald-950 hover:text-emerald-300"
+                  className="block px-4 py-3.5 text-[15px] leading-relaxed text-neutral-300 transition-colors hover:bg-emerald-950 hover:text-emerald-300"
                 >
                   {inner}
                 </Link>
@@ -206,18 +206,18 @@ export default async function PublicWorkPage({
           );
         })}
         {units.length === 0 && (
-          <li className="px-3 py-6 text-center text-xs text-neutral-500">まだ話がありません</li>
+          <li className="px-4 py-6 text-center text-sm text-neutral-500">まだ話がありません</li>
         )}
       </ul>
 
       {activity.length > 0 && (
         <section className="mt-8">
-          <h2 className="text-sm font-semibold text-neutral-200">作者の近況</h2>
+          <h2 className="text-base font-semibold text-neutral-200">作者の近況</h2>
           <ul className="mt-2 space-y-2">
             {activity.map((post) => (
               <li key={post.id} className="border border-neutral-800 bg-neutral-900 px-4 py-3">
-                <p className="whitespace-pre-wrap text-xs leading-relaxed text-neutral-200">{post.body}</p>
-                <p className="mt-1 text-[10px] text-neutral-500">
+                <p className="whitespace-pre-wrap text-sm leading-[1.85] text-neutral-200">{post.body}</p>
+                <p className="mt-1.5 text-xs text-neutral-500">
                   {new Date(post.createdAt).toLocaleString("ja-JP")}
                 </p>
               </li>
