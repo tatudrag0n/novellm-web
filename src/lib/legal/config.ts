@@ -10,7 +10,7 @@ export const LEGAL_CONFIG = {
   address: process.env.LEGAL_ADDRESS ?? "",
   phone: process.env.LEGAL_PHONE ?? "",
   email: process.env.LEGAL_EMAIL ?? "",
-  updatedAt: process.env.LEGAL_UPDATED_AT ?? "2026-11-24",
+  updatedAt: process.env.LEGAL_UPDATED_AT ?? "2026-12-12",
 };
 
 /** 未設定の事業者情報を表示するときの文言(個人事業者の開示請求方式) */
