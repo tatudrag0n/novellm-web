@@ -52,10 +52,44 @@ export function parseThemeValue(value: string | null | undefined): ThemeValue | 
     : null;
 }
 
+/**
+ * フォント着せ替えの選択肢。
+ * - group "device": 端末のシステムフォント（外部読み込みなし・軽い）
+ * - group "web": Google Fonts の Web フォント（SIL OFL 1.1）。
+ *   選んだフォントだけを遅延読み込みする（cssUrl は unicode-range で
+ *   サブセット分割された CSS で、display=swap により文字が消える時間はない）
+ */
 export const FONT_OPTIONS = [
-  { value: "gothic", label: "ゴシック" },
-  { value: "mincho", label: "明朝" },
-  { value: "maru", label: "丸ゴシック" },
+  { value: "gothic", label: "ゴシック", group: "device", cssUrl: null },
+  { value: "mincho", label: "明朝", group: "device", cssUrl: null },
+  { value: "maru", label: "丸ゴシック", group: "device", cssUrl: null },
+  {
+    value: "zen-kaku",
+    label: "Zen角ゴシック",
+    group: "web",
+    cssUrl:
+      "https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap",
+  },
+  {
+    value: "hina-mincho",
+    label: "ひな明朝",
+    group: "web",
+    cssUrl: "https://fonts.googleapis.com/css2?family=Hina+Mincho&display=swap",
+  },
+  {
+    value: "zen-maru",
+    label: "Zen丸ゴシック",
+    group: "web",
+    cssUrl:
+      "https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap",
+  },
+  {
+    value: "kiwi-maru",
+    label: "キウイ丸",
+    group: "web",
+    cssUrl:
+      "https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@400;500&display=swap",
+  },
 ] as const;
 
 export const FONT_VALUES = FONT_OPTIONS.map((option) => option.value);
@@ -68,6 +102,11 @@ export function parseFontValue(value: string | null | undefined): FontValue | nu
   return FONT_OPTIONS.some((option) => option.value === value)
     ? (value as FontValue)
     : null;
+}
+
+/** Web フォントの CSS URL（端末フォントは null）。選んだ分だけ読み込むために使う */
+export function webFontCssUrl(value: FontValue): string | null {
+  return FONT_OPTIONS.find((option) => option.value === value)?.cssUrl ?? null;
 }
 
 /**
@@ -110,6 +149,14 @@ export function getThemeBootstrapScript(
     .map((value) => `"${value}"`)
     .join(",");
   const fontList = FONT_VALUES.map((value) => `"${value}"`).join(",");
+  // Web フォントを選んでいる端末では、初回描画前にそのフォントの CSS だけを差し込む。
+  // display=swap なので、読み込み中も代替フォントで文字は表示される。
+  const webFontUrls = Object.fromEntries(
+    FONT_OPTIONS.filter((option) => option.cssUrl).map((option) => [
+      option.value,
+      option.cssUrl,
+    ]),
+  );
   return (
     `(function(){try{` +
     `document.documentElement.setAttribute("data-beta-tester","${betaTester ? "1" : "0"}");` +
@@ -118,7 +165,10 @@ export function getThemeBootstrapScript(
     `if([${themeList}].indexOf(t)>=0){document.documentElement.setAttribute("${THEME_ATTRIBUTE}",t);${paint("t")}}` +
     `${fallbackScript}` +
     `var f=localStorage.getItem("${FONT_STORAGE_KEY}");` +
-    `if([${fontList}].indexOf(f)>=0){document.documentElement.setAttribute("${FONT_ATTRIBUTE}",f)}` +
+    `if([${fontList}].indexOf(f)>=0){document.documentElement.setAttribute("${FONT_ATTRIBUTE}",f);` +
+    `var u=${JSON.stringify(webFontUrls)}[f];` +
+    `if(u){var p=document.createElement("link");p.rel="preconnect";p.href="https://fonts.gstatic.com";p.crossOrigin="anonymous";document.head.appendChild(p);` +
+    `var l=document.createElement("link");l.rel="stylesheet";l.href=u;l.setAttribute("data-novellm-webfont",f);document.head.appendChild(l)}}` +
     `}catch(e){}})();`
   );
 }

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  FONT_OPTIONS,
   FONT_STORAGE_KEY,
   getThemeBootstrapScript,
   parseFontValue,
   parseThemeValue,
   THEME_PRESETS,
   THEME_STORAGE_KEY,
+  webFontCssUrl,
 } from "./theme";
 
 describe("parseThemeValue", () => {
@@ -40,12 +42,38 @@ describe("parseThemeValue", () => {
 });
 
 describe("parseFontValue", () => {
-  it("ゴシック/明朝/丸ゴシックのみを許可する", () => {
+  it("端末フォント3種と Web フォント4種を許可する", () => {
     expect(parseFontValue("gothic")).toBe("gothic");
     expect(parseFontValue("mincho")).toBe("mincho");
     expect(parseFontValue("maru")).toBe("maru");
+    expect(parseFontValue("zen-kaku")).toBe("zen-kaku");
+    expect(parseFontValue("hina-mincho")).toBe("hina-mincho");
+    expect(parseFontValue("zen-maru")).toBe("zen-maru");
+    expect(parseFontValue("kiwi-maru")).toBe("kiwi-maru");
     expect(parseFontValue("serif")).toBeNull();
     expect(parseFontValue(null)).toBeNull();
+  });
+
+  it("Web フォントだけ Google Fonts の CSS URL を持つ", () => {
+    for (const option of FONT_OPTIONS) {
+      const url = webFontCssUrl(option.value);
+      if (option.group === "web") {
+        expect(url).toContain("https://fonts.googleapis.com/css2?family=");
+        expect(url).toContain("display=swap");
+      } else {
+        expect(url).toBeNull();
+      }
+    }
+  });
+
+  it("bootstrap は Web フォント選択時にその CSS だけを差し込む", () => {
+    const script = getThemeBootstrapScript();
+    for (const option of FONT_OPTIONS) {
+      expect(script).toContain(`"${option.value}"`);
+      if (option.cssUrl) expect(script).toContain(option.cssUrl);
+    }
+    expect(script).toContain("data-novellm-webfont");
+    expect(script).toContain("https://fonts.gstatic.com");
   });
 });
 

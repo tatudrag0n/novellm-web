@@ -4,9 +4,11 @@ import Link from "next/link";
 export function PublicFooter() {
   return (
     <footer className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-neutral-800 pt-4 text-[11px] text-neutral-500">
-      <span>© Novellm</span>
+      <Link href="/" className="hover:text-neutral-300" aria-label="Novellm トップ">
+        © Novellm
+      </Link>
       <Link href="/explore" className="hover:text-neutral-300">
-        公開作品
+        Novellmの公開作品
       </Link>
       <Link href="/pricing" className="hover:text-neutral-300">
         料金

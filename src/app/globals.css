@@ -520,7 +520,8 @@
 
 /*
  * フォント着せ替え(テーマと独立)。
- * 外部 Web フォントは読み込まずシステムフォントスタックで切り替える。
+ * 端末フォント3種はシステムフォントスタック、Web フォント4種は
+ * Google Fonts から選んだ分だけ遅延読み込みする（src/lib/theme.ts）。
  * 未選択時は属性なし = UI はゴシック、エディタ本文は従来どおり明朝。
  */
 :root {
@@ -540,6 +541,26 @@
 
 [data-font="maru"] {
   --site-font-family: "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c",
+    "Yu Gothic UI", "Noto Sans JP", "Meiryo", system-ui, sans-serif;
+}
+
+[data-font="zen-kaku"] {
+  --site-font-family: "Zen Kaku Gothic New", "Yu Gothic UI",
+    "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Meiryo", system-ui, sans-serif;
+}
+
+[data-font="hina-mincho"] {
+  --site-font-family: "Hina Mincho", "Yu Mincho", "YuMincho",
+    "Hiragino Mincho ProN", "Noto Serif JP", serif;
+}
+
+[data-font="zen-maru"] {
+  --site-font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN",
+    "Yu Gothic UI", "Noto Sans JP", "Meiryo", system-ui, sans-serif;
+}
+
+[data-font="kiwi-maru"] {
+  --site-font-family: "Kiwi Maru", "Hiragino Maru Gothic ProN",
     "Yu Gothic UI", "Noto Sans JP", "Meiryo", system-ui, sans-serif;
 }
 
@@ -805,8 +826,14 @@ input[type="radio"] {
   outline: none;
 }
 
-/* フォント着せ替え選択時はエディタ本文も追従する(作品レイアウト側の指定が優先) */
-html[data-font] .novel-editor {
+/*
+ * フォント着せ替えを明示的に選んだときは、エディタ本文・読む画面の本文も追従する。
+ * 未選択（属性なし）のときは作者レイアウトのフォントがそのまま効く。
+ * レイアウト適用時の .novel-editor-container[data-layout] .novel-editor より
+ * 詳細度を上げて、選択フォントを優先させる。
+ */
+html[data-font] .novel-editor,
+html[data-font] .novel-editor-container[data-layout] .novel-editor {
   font-family: var(--site-font-family);
 }
 

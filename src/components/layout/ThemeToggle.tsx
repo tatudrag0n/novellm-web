@@ -13,6 +13,7 @@ import {
   THEME_STORAGE_KEY,
   parseFontValue,
   parseThemeValue,
+  webFontCssUrl,
   type FontValue,
   type ThemeValue,
 } from "@/lib/theme";
@@ -71,7 +72,27 @@ function applyTheme(theme: ThemeValue) {
   window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
 }
 
+/** Web フォントは選んだ分だけ Google Fonts から読み込む（読み込み済みなら何もしない） */
+function ensureWebFontLoaded(font: FontValue) {
+  const cssUrl = webFontCssUrl(font);
+  if (!cssUrl) return;
+  if (document.querySelector(`link[data-novellm-webfont="${font}"]`)) return;
+  if (!document.querySelector('link[rel="preconnect"][href="https://fonts.gstatic.com"]')) {
+    const preconnect = document.createElement("link");
+    preconnect.rel = "preconnect";
+    preconnect.href = "https://fonts.gstatic.com";
+    preconnect.crossOrigin = "anonymous";
+    document.head.appendChild(preconnect);
+  }
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = cssUrl;
+  link.setAttribute("data-novellm-webfont", font);
+  document.head.appendChild(link);
+}
+
 function applyFont(font: FontValue) {
+  ensureWebFontLoaded(font);
   document.documentElement.setAttribute(FONT_ATTRIBUTE, font);
   try {
     localStorage.setItem(FONT_STORAGE_KEY, font);
@@ -187,29 +208,41 @@ export function ThemeToggle() {
           </div>
 
           <p className="mt-3 text-[11px] font-semibold text-neutral-300">フォント</p>
-          <div className="mt-2 flex gap-1.5">
-            {FONT_OPTIONS.map((option) => {
-              const selected = activeFont === option.value;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  aria-label={`${option.label}フォントに切り替え`}
-                  aria-pressed={selected}
-                  onClick={() => applyFont(option.value)}
-                  className={`flex-1 whitespace-nowrap border px-2 py-2 text-xs leading-none transition-colors ${
-                    selected
-                      ? "border-emerald-600 bg-emerald-600 text-white"
-                      : "border-neutral-800 text-neutral-300 hover:bg-neutral-900 hover:text-neutral-100"
-                  }`}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
+          {(
+            [
+              { group: "device", heading: "端末のフォント" },
+              { group: "web", heading: "Webフォント" },
+            ] as const
+          ).map(({ group, heading }) => (
+            <div key={group}>
+              <p className="mt-2 text-[10px] text-neutral-500">{heading}</p>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {FONT_OPTIONS.filter((option) => option.group === group).map(
+                  (option) => {
+                    const selected = activeFont === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        aria-label={`${option.label}フォントに切り替え`}
+                        aria-pressed={selected}
+                        onClick={() => applyFont(option.value)}
+                        className={`whitespace-nowrap border px-2 py-2 text-xs leading-none transition-colors ${
+                          selected
+                            ? "border-emerald-600 bg-emerald-600 text-white"
+                            : "border-neutral-800 text-neutral-300 hover:bg-neutral-900 hover:text-neutral-100"
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  },
+                )}
+              </div>
+            </div>
+          ))}
           <p className="mt-2 text-[10px] leading-relaxed text-neutral-500">
-            選択はこの端末に保存され、次回もそのまま表示されます。
+            Webフォントは選んだ分だけ読み込みます。選択はこの端末に保存され、次回もそのまま表示されます。
           </p>
         </div>
       ) : null}

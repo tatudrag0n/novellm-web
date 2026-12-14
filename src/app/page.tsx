@@ -12,21 +12,40 @@ export const metadata = {
   alternates: { canonical: "/" },
 };
 
+// サイト名「Novellm」が検索エンジンに正しく伝わるよう、WebSite と
+// WebApplication を @id で連携させて出す（Google のサイト名表示は WebSite の
+// name が主な手がかりになる）。
 const jsonLd = {
   "@context": "https://schema.org",
-  "@type": "WebApplication",
-  name: "Novellm",
-  url: "https://novellm.mct-official.com",
-  applicationCategory: "BusinessApplication",
-  operatingSystem: "Web",
-  description:
-    "新時代のAI小説執筆支援&投稿サイト。AIはエディタの中で本文と設定を知った状態で動き、設定資料の振り分け、設定矛盾のチェック、キャラクター同士の会話シミュレーションを行う。レイアウト編集と着せ替え、制作記録に基づくAI生成度の判定つき。",
-  offers: {
-    "@type": "Offer",
-    price: "0",
-    priceCurrency: "JPY",
-    url: "https://novellm.mct-official.com/pricing",
-  },
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://novellm.mct-official.com/#website",
+      name: "Novellm",
+      alternateName: "Novellm — 新時代のAI小説執筆支援&投稿サイト",
+      url: "https://novellm.mct-official.com/",
+      inLanguage: "ja",
+    },
+    {
+      "@type": "WebApplication",
+      "@id": "https://novellm.mct-official.com/#app",
+      name: "Novellm",
+      alternateName: "Novellm — 新時代のAI小説執筆支援&投稿サイト",
+      url: "https://novellm.mct-official.com",
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      inLanguage: "ja",
+      isPartOf: { "@id": "https://novellm.mct-official.com/#website" },
+      description:
+        "新時代のAI小説執筆支援&投稿サイト。AIはエディタの中で本文と設定を知った状態で動き、設定資料の振り分け、設定矛盾のチェック、キャラクター同士の会話シミュレーションを行う。レイアウト編集と着せ替え、制作記録に基づくAI生成度の判定つき。",
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "JPY",
+        url: "https://novellm.mct-official.com/pricing",
+      },
+    },
+  ],
 };
 
 const WRITE_FEATURES = [
@@ -48,7 +67,7 @@ const WRITE_FEATURES = [
   },
   {
     title: "書き場は、自分の好みに",
-    body: "縦書き・字詰め・余白・段組まで組めるレイアウト編集。サイトの見た目はテーマ8種（紙色・文庫・桜・森・雪・夜空・猫・海。枠の形や装飾も変わる）とフォント3種の着せ替えで変えられる。",
+    body: "縦書き・字詰め・余白・段組まで組めるレイアウト編集。サイトの見た目はテーマ8種（紙色・文庫・桜・森・雪・夜空・猫・海。枠の形や装飾も変わる）とフォント7種（端末フォント3種＋Webフォント4種）の着せ替えで変えられる。",
   },
   {
     title: "AI生成度は、記録で判定する",
