@@ -56,6 +56,23 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 
+/**
+ * テーマ・フォント切替の瞬間だけ html に theme-animating を付け、
+ * 色の遷移をなめらかにする。初回描画と reduced-motion ではアニメーションしない。
+ */
+function withThemeTransition(apply: () => void) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    apply();
+    return;
+  }
+  const root = document.documentElement;
+  root.classList.add("theme-animating");
+  // 遷移定義を先に確定させてから値を変える
+  void root.offsetWidth;
+  apply();
+  window.setTimeout(() => root.classList.remove("theme-animating"), 420);
+}
+
 function applyTheme(theme: ThemeValue) {
   const preset = THEME_PRESETS.find((item) => item.value === theme);
   document.documentElement.setAttribute(THEME_ATTRIBUTE, theme);
@@ -152,13 +169,17 @@ export function ThemeToggle() {
           }}
         />
         <span className="whitespace-nowrap">着せ替え</span>
-        <span aria-hidden className="text-[9px] text-neutral-500">
-          {open ? "▲" : "▼"}
+        <span
+          aria-hidden
+          data-open={open}
+          className="motion-chevron text-[9px] text-neutral-500"
+        >
+          ▼
         </span>
       </button>
 
       {open ? (
-        <div className="absolute right-0 top-full z-50 mt-1 w-[min(88vw,20rem)] border border-neutral-700 bg-neutral-950 p-3 shadow-lg">
+        <div className="motion-pop absolute right-0 top-full z-50 mt-1 w-[min(88vw,20rem)] border border-neutral-700 bg-neutral-950 p-3 shadow-lg">
           <p className="text-[11px] font-semibold text-neutral-300">テーマ</p>
           <div className="mt-2 grid grid-cols-3 gap-1.5">
             {THEME_PRESETS.map((preset) => {
@@ -176,7 +197,7 @@ export function ThemeToggle() {
                   }
                   aria-pressed={selected}
                   onClick={() => {
-                    if (!locked) applyTheme(preset.value);
+                    if (!locked) withThemeTransition(() => applyTheme(preset.value));
                   }}
                   className={`border p-1.5 text-left transition-colors ${
                     locked
@@ -226,7 +247,7 @@ export function ThemeToggle() {
                         type="button"
                         aria-label={`${option.label}フォントに切り替え`}
                         aria-pressed={selected}
-                        onClick={() => applyFont(option.value)}
+                        onClick={() => withThemeTransition(() => applyFont(option.value))}
                         className={`whitespace-nowrap border px-2 py-2 text-xs leading-none transition-colors ${
                           selected
                             ? "border-emerald-600 bg-emerald-600 text-white"

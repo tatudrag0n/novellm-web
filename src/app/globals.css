@@ -652,7 +652,7 @@ body {
 [data-theme="paper"] {
   --frame-radius: 3px;
   --frame-radius-sm: 2px;
-  --frame-shadow: none;
+  --frame-shadow: 0 0 0 rgba(0, 0, 0, 0);
   --frame-outline: none;
   --frame-ornament: none;
 }
@@ -660,7 +660,7 @@ body {
 [data-theme="bunko"] {
   --frame-radius: 0px;
   --frame-radius-sm: 0px;
-  --frame-shadow: none;
+  --frame-shadow: 0 0 0 rgba(0, 0, 0, 0);
   --frame-outline: 1px solid rgba(168, 58, 32, 0.45);
   --frame-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M27 1H1v26' fill='none' stroke='%23a83a20' stroke-opacity='.55' stroke-width='2'/%3E%3Cpath d='M27 6H6v21' fill='none' stroke='%23a83a20' stroke-opacity='.35'/%3E%3C/svg%3E");
   --frame-ornament-size: 26px;
@@ -1028,5 +1028,362 @@ html[data-font] .novel-editor-container[data-layout] .novel-editor {
 
   .novel-editor-container.reader-body-container[data-layout][data-direction="vertical"] .novel-editor {
     padding: 20px 22px 20px 40px;
+  }
+}
+
+/* ---------- 動き（モーション） ---------- */
+/*
+ * 全体で一貫した動きの言語にするため、時間とイージングはここで一元管理する。
+ * - transform / opacity 中心でレイアウトを揺らさない
+ * - 本文を読む画面では控えめ（フェードのみ）
+ * - prefers-reduced-motion では最後のブロックで全て止める
+ */
+:root {
+  --motion-fast: 140ms;
+  --motion-base: 240ms;
+  --motion-slow: 460ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes motion-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes motion-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes motion-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes motion-pop-icon {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.45) rotate(-8deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes motion-typing-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes motion-skeleton-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes motion-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ページ遷移（template.tsx が毎回マウントする） */
+.motion-page {
+  animation: motion-fade var(--motion-base) var(--motion-ease) both;
+}
+
+/* トップのヒーローは子要素を順にふわっと入れる */
+.motion-hero > * {
+  animation: motion-rise var(--motion-slow) var(--motion-ease) both;
+}
+.motion-hero > *:nth-child(2) {
+  animation-delay: 70ms;
+}
+.motion-hero > *:nth-child(3) {
+  animation-delay: 140ms;
+}
+.motion-hero > *:nth-child(4) {
+  animation-delay: 210ms;
+}
+.motion-hero > *:nth-child(5) {
+  animation-delay: 280ms;
+}
+.motion-hero > *:nth-child(6) {
+  animation-delay: 350ms;
+}
+
+/*
+ * スクロールで見えた要素のフェードイン（1回だけ）。
+ * 初期状態は JS が動く環境（html.motion-ready）でのみ隠し、
+ * JS 無効・観測失敗時（motion-fallback）は最初から見える。
+ */
+html.motion-ready:not(.motion-fallback) [data-reveal]:not(.is-revealed) {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+html.motion-ready [data-reveal].is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity var(--motion-slow) var(--motion-ease),
+    transform var(--motion-slow) var(--motion-ease);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+/* カードの浮き上がり。テーマの枠影（--frame-shadow）を消さずに足す */
+.motion-card {
+  transition:
+    transform var(--motion-base) var(--motion-ease),
+    box-shadow var(--motion-base) var(--motion-ease),
+    border-color var(--motion-fast) ease,
+    background-color var(--motion-fast) ease;
+}
+
+@media (hover: hover) {
+  .motion-card:hover {
+    transform: translateY(-3px);
+    box-shadow:
+      var(--frame-shadow, 0 0 0 rgba(0, 0, 0, 0)),
+      0 12px 26px rgba(0, 0, 0, 0.14);
+  }
+}
+
+.motion-card:active {
+  transform: translateY(-1px) scale(0.995);
+}
+
+/* ボタン全般の押し込み。色の遷移もここで揃える */
+:where(button:not(:disabled)) {
+  transition:
+    transform var(--motion-fast) var(--motion-ease),
+    background-color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    color var(--motion-fast) ease,
+    opacity var(--motion-fast) ease,
+    box-shadow var(--motion-base) var(--motion-ease);
+}
+
+:where(button:not(:disabled)):active {
+  transform: scale(0.97);
+}
+
+/* 主要CTAなど、リンクのボタンにも同じ押し込みを */
+.motion-press {
+  transition:
+    transform var(--motion-fast) var(--motion-ease),
+    background-color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    color var(--motion-fast) ease;
+}
+
+.motion-press:active {
+  transform: scale(0.97);
+}
+
+/* リンクの下線が左から伸びる */
+.motion-link {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1px;
+  transition:
+    background-size var(--motion-base) var(--motion-ease),
+    color var(--motion-fast) ease,
+    background-color var(--motion-fast) ease;
+}
+
+.motion-link:hover,
+.motion-link:focus-visible {
+  background-size: 100% 1px;
+}
+
+/* 着せ替えピッカー等のポップオーバー開閉 */
+.motion-pop {
+  transform-origin: top right;
+  animation: motion-pop 220ms var(--motion-ease) both;
+}
+
+.motion-chevron {
+  display: inline-block;
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+
+.motion-chevron[data-open="true"] {
+  transform: rotate(180deg);
+}
+
+/* テーマ・フォント切替の瞬間だけ色をなめらかに遷移させる（ThemeToggle が付与） */
+html.theme-animating,
+html.theme-animating *,
+html.theme-animating *::before,
+html.theme-animating *::after {
+  transition:
+    background-color 380ms ease,
+    color 380ms ease,
+    border-color 380ms ease,
+    outline-color 380ms ease,
+    box-shadow 380ms ease,
+    fill 380ms ease,
+    stroke 380ms ease,
+    opacity var(--motion-slow) var(--motion-ease),
+    transform var(--motion-slow) var(--motion-ease) !important;
+}
+
+/* 読む画面の本文フェード（話・向き・文字サイズの切替時） */
+.motion-fade-soft {
+  animation: motion-fade 320ms ease both;
+}
+
+/* AIチャットの新着メッセージ */
+.motion-message {
+  animation: motion-rise 320ms var(--motion-ease) both;
+}
+
+/* AI生成中のドット脈動 */
+.motion-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.motion-typing > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: motion-typing-dot 1.2s ease-in-out infinite;
+}
+
+.motion-typing > span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.motion-typing > span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+/* いいね・星の弾み */
+.motion-pop-icon {
+  display: inline-block;
+  animation: motion-pop-icon 380ms var(--motion-ease-spring) both;
+}
+
+.motion-star {
+  transition:
+    transform var(--motion-fast) var(--motion-ease-spring),
+    color var(--motion-fast) ease,
+    opacity var(--motion-fast) ease;
+}
+
+@media (hover: hover) {
+  .motion-star:hover:not(:disabled) {
+    transform: scale(1.3) rotate(-8deg);
+  }
+}
+
+/* スケルトンの光の掃引（animate-pulse の置き換え） */
+.motion-skeleton {
+  position: relative;
+  overflow: hidden;
+}
+
+.motion-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in srgb, var(--foreground) 9%, transparent) 50%,
+    transparent 80%
+  );
+  animation: motion-skeleton-sweep 1.4s ease-in-out infinite;
+}
+
+/* 小さなスピナー（送信ボタン等） */
+.motion-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: motion-spin 0.7s linear infinite;
+  vertical-align: -1px;
+}
+
+/* 動きを減らす設定では全て止め、隠れた要素は最初から見せる */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  html.motion-ready [data-reveal]:not(.is-revealed) {
+    opacity: 1;
+    transform: none;
+  }
+
+  .motion-card:hover,
+  .motion-card:active,
+  :where(button:not(:disabled)):active,
+  .motion-press:active,
+  .motion-star:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* 目次などの行ホバー: わずかに右へ寄る */
+.motion-row {
+  transition:
+    transform var(--motion-base) var(--motion-ease),
+    background-color var(--motion-fast) ease,
+    color var(--motion-fast) ease;
+}
+
+@media (hover: hover) {
+  .motion-row:hover {
+    transform: translateX(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-row:hover {
+    transform: none;
   }
 }

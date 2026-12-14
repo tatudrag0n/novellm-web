@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { listPublicWorks } from "@/lib/works/publishing";
 import { WORK_GENRES, lengthTypeLabel } from "@/lib/works/tags";
@@ -185,13 +186,13 @@ export default async function ExplorePage({
         </div>
       ) : (
         <ul className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {works.map((work) => {
+          {works.map((work, i) => {
             const workStats = stats.get(work.id);
             return (
-              <li key={work.id}>
+              <li key={work.id} data-reveal style={{ "--reveal-delay": `${(i % 9) * 50}ms` } as CSSProperties}>
                 <Link
                   href={`/read/${work.slug}`}
-                  className="flex h-full gap-3 border border-neutral-800 bg-neutral-900 px-4 py-4 transition-colors hover:border-emerald-700 hover:bg-neutral-800/70"
+                  className="motion-card flex h-full gap-3 border border-neutral-800 bg-neutral-900 px-4 py-4 transition-colors hover:border-emerald-700 hover:bg-neutral-800/70"
                 >
                   <WorkCover
                     title={work.title}

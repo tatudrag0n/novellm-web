@@ -253,7 +253,14 @@ const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(function 
           disabled={loading || !hasText}
           className="ml-auto bg-emerald-600 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
         >
-          {loading ? "処理中…" : "送信"}
+          {loading ? (
+            <>
+              <span className="motion-spinner mr-1.5" aria-hidden />
+              処理中…
+            </>
+          ) : (
+            "送信"
+          )}
         </button>
       </div>
     </form>
@@ -299,6 +306,8 @@ function UndoBackupButton({ workId, backupId }: { workId: string; backupId: stri
 
 interface ChatMessageItemProps {
   message: ChatMessage;
+  /** 直近のメッセージだけ出現アニメーションを付ける（履歴全体を動かさない） */
+  fresh?: boolean;
   workId: string;
   applyingId: string | null;
   applyingAssistId: string | null;
@@ -308,6 +317,7 @@ interface ChatMessageItemProps {
 
 const ChatMessageItem = React.memo(function ChatMessageItem({
   message,
+  fresh,
   workId,
   applyingId,
   applyingAssistId,
@@ -316,7 +326,7 @@ const ChatMessageItem = React.memo(function ChatMessageItem({
 }: ChatMessageItemProps) {
   return (
     <article
-      className={`chat-history-item ${message.role === "user" ? "ml-auto max-w-[92%] sm:max-w-[78%]" : "max-w-full sm:max-w-[94%]"}`}
+      className={`chat-history-item ${fresh ? "motion-message " : ""}${message.role === "user" ? "ml-auto max-w-[92%] sm:max-w-[78%]" : "max-w-full sm:max-w-[94%]"}`}
     >
       <p
         className={`mb-1.5 text-[11px] font-semibold tracking-wide ${
@@ -921,10 +931,11 @@ export function WorkChat({
               以前の履歴を表示（残り {hiddenCount} 件）
             </button>
           )}
-          {visibleMessages.map((message) => (
+          {visibleMessages.map((message, index) => (
             <ChatMessageItem
               key={message.id}
               message={message}
+              fresh={index >= visibleMessages.length - 1}
               workId={work.id}
               applyingId={applyingId}
               applyingAssistId={applyingAssistId}
@@ -935,7 +946,12 @@ export function WorkChat({
           {loading && (
             <div className="max-w-full sm:max-w-[94%]">
               <p className="mb-1.5 text-[11px] font-semibold tracking-wide text-emerald-400">AIアシスタント</p>
-              <div className="border border-neutral-800 bg-neutral-900 px-4 py-3.5 text-[15px] text-neutral-500">
+              <div className="motion-message flex items-center gap-2.5 border border-neutral-800 bg-neutral-900 px-4 py-3.5 text-[15px] text-neutral-500">
+                <span className="motion-typing text-emerald-400" aria-hidden>
+                  <span />
+                  <span />
+                  <span />
+                </span>
                 考えています…
               </div>
             </div>

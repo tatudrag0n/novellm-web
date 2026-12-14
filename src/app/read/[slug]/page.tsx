@@ -204,7 +204,7 @@ export default async function PublicWorkPage({
               ) : (
                 <Link
                   href={`/read/${work.slug}/${unit.id}`}
-                  className="block px-4 py-3.5 text-[15px] leading-relaxed text-neutral-300 transition-colors hover:bg-emerald-950 hover:text-emerald-300"
+                  className="motion-row block px-4 py-3.5 text-[15px] leading-relaxed text-neutral-300 transition-colors hover:bg-emerald-950 hover:text-emerald-300"
                 >
                   {inner}
                 </Link>

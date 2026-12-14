@@ -81,7 +81,7 @@ export function SocialBar({
   };
 
   if (!state) {
-    return <div className="mt-4 h-9 animate-pulse bg-neutral-900" aria-hidden />;
+    return <div className="motion-skeleton mt-4 h-9 bg-neutral-900" aria-hidden />;
   }
 
   const buttonClass = (active: boolean) =>
@@ -106,7 +106,7 @@ export function SocialBar({
           onClick={() => void act("like-unit")}
           className={buttonClass(state.viewer.unitLiked)}
         >
-          ♥ この話にいいね{state.viewer.unitLiked ? "済み" : ""}
+          <span key={String(state.viewer.unitLiked)} className={state.viewer.unitLiked ? "motion-pop-icon" : undefined}>♥</span> この話にいいね{state.viewer.unitLiked ? "済み" : ""}
         </button>
       ) : (
         <>
@@ -116,7 +116,7 @@ export function SocialBar({
             onClick={() => void act("like-work")}
             className={buttonClass(state.viewer.liked)}
           >
-            ♥ いいね{state.viewer.liked ? "済み" : ""}
+            <span key={String(state.viewer.liked)} className={state.viewer.liked ? "motion-pop-icon" : undefined}>♥</span> いいね{state.viewer.liked ? "済み" : ""}
           </button>
           <button
             type="button"
@@ -163,13 +163,23 @@ export function SocialBar({
                     aria-label={`星${score}`}
                     disabled={busy}
                     onClick={() => void act("rate", { score })}
-                    className={`px-0.5 text-base leading-none transition-colors disabled:opacity-50 ${
+                    className={`motion-star px-0.5 text-base leading-none transition-colors disabled:opacity-50 ${
                       state.viewer.rating !== null && score <= state.viewer.rating
                         ? "text-amber-400"
                         : "text-neutral-600 hover:text-amber-300"
                     }`}
                   >
-                    ★
+                    <span
+                      key={String(state.viewer.rating)}
+                      className={
+                        state.viewer.rating !== null && score <= state.viewer.rating
+                          ? "motion-pop-icon"
+                          : undefined
+                      }
+                      style={{ animationDelay: `${score * 40}ms` }}
+                    >
+                      ★
+                    </span>
                   </button>
                 ))}
               </span>

@@ -62,6 +62,16 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             __html: getThemeBootstrapScript(settings.themeDefault, { betaTester }),
           }}
         />
+        {/* スクロール出現アニメーションの初期状態を描画前に決める。
+            観測側（RevealObserver）が起動しなければ数秒で全表示へ倒す */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "document.documentElement.classList.add('motion-ready');" +
+              "setTimeout(function(){var d=document.documentElement;" +
+              "if(!d.classList.contains('motion-observed'))d.classList.add('motion-fallback')},3000);",
+          }}
+        />
         {/* Cloudflare Web Analytics（type="module" は仕様上 deferred 実行される） */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script

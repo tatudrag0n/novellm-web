@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { PublicFooter } from "@/components/layout/PublicFooter";
 import { PublicHeader } from "@/components/layout/PublicHeader";
@@ -115,8 +116,13 @@ function SectionHeading({
 function FeatureGrid({ items }: { items: { title: string; body: string }[] }) {
   return (
     <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {items.map((f) => (
-        <div key={f.title} className="border border-neutral-800 bg-neutral-900/60 p-4">
+      {items.map((f, i) => (
+        <div
+          key={f.title}
+          data-reveal
+          style={{ "--reveal-delay": `${Math.min(i, 5) * 60}ms` } as CSSProperties}
+          className="motion-card border border-neutral-800 bg-neutral-900/60 p-4"
+        >
           <h3 className="text-sm font-semibold">{f.title}</h3>
           <p className="mt-1 text-[11px] leading-relaxed text-neutral-400">{f.body}</p>
         </div>
@@ -140,7 +146,7 @@ export default async function Home() {
       />
       <PublicHeader />
 
-      <section className="py-14 text-center sm:py-20">
+      <section className="motion-hero py-14 text-center sm:py-20">
         <p className="text-[11px] tracking-[0.2em] text-emerald-400">
           2026年12月12日 ベータ版公開
         </p>
@@ -157,13 +163,13 @@ export default async function Home() {
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <Link
             href="/signin"
-            className="bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-500"
+            className="motion-press bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-500"
           >
             無料で始める
           </Link>
           <Link
             href="/pricing"
-            className="border border-neutral-700 bg-neutral-900 px-5 py-2.5 text-sm text-neutral-300 transition-colors hover:bg-neutral-800"
+            className="motion-press border border-neutral-700 bg-neutral-900 px-5 py-2.5 text-sm text-neutral-300 transition-colors hover:bg-neutral-800"
           >
             料金を見る
           </Link>
@@ -173,14 +179,14 @@ export default async function Home() {
         </p>
         <p className="mt-2 text-xs text-neutral-400">
           読むだけなら{" "}
-          <Link href="/explore" className="text-emerald-400 hover:underline">
+          <Link href="/explore" className="motion-link text-emerald-400">
             公開作品を見る →
           </Link>
         </p>
       </section>
 
       <section className="pb-16">
-        <figure className="border border-neutral-800 bg-neutral-900/60 p-2">
+        <figure data-reveal className="motion-card border border-neutral-800 bg-neutral-900/60 p-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/images/editor.webp"
@@ -205,19 +211,21 @@ export default async function Home() {
             />
             <Link
               href="/explore"
-              className="shrink-0 text-xs text-emerald-400 hover:underline"
+              className="motion-link shrink-0 text-xs text-emerald-400"
             >
               作品一覧へ →
             </Link>
           </div>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {works.map((work) => {
+            {works.map((work, i) => {
               const stat = stats.get(work.id);
               return (
                 <Link
                   key={work.id}
                   href={`/read/${work.slug}`}
-                  className="flex gap-3 border border-neutral-800 bg-neutral-900/60 p-3 transition-colors hover:border-neutral-600"
+                  data-reveal
+                  style={{ "--reveal-delay": `${Math.min(i, 5) * 60}ms` } as CSSProperties}
+                  className="motion-card flex gap-3 border border-neutral-800 bg-neutral-900/60 p-3 transition-colors hover:border-neutral-600"
                 >
                   <WorkCover
                     title={work.title}
@@ -277,7 +285,7 @@ export default async function Home() {
           body="外から文章を読んで当てる判定ではない。Novellmの中で、いつ、どの部分にAIを使ったか。その記録と本文ハッシュを公開時点で固定する。正確に判定できるのは、エディタ内だけで編集された本文で、外からコピペした文章が混ざると正確性は落ちる。後から本文を書き換えれば、証明とは一致しなくなる。"
         />
         <div className="mt-5 grid items-start gap-3 sm:grid-cols-2">
-          <figure className="border border-neutral-800 bg-neutral-900/60 p-2">
+          <figure data-reveal className="motion-card border border-neutral-800 bg-neutral-900/60 p-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/images/verify.webp"
@@ -291,7 +299,7 @@ export default async function Home() {
               公開証明のページ。本文ハッシュとAI生成度の内訳が並び、リンクを知っていれば誰でも同じ値を確かめられる。
             </figcaption>
           </figure>
-          <figure className="border border-neutral-800 bg-neutral-900/60 p-2">
+          <figure data-reveal className="motion-card border border-neutral-800 bg-neutral-900/60 p-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/images/work.webp"
@@ -308,7 +316,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="mb-12 border border-neutral-800 bg-neutral-900/40 p-6 text-center">
+      <section data-reveal className="mb-12 border border-neutral-800 bg-neutral-900/40 p-6 text-center">
         <h2 className="text-sm font-semibold">AIの請求は、Novellmを通らない</h2>
         <p className="mx-auto mt-1 max-w-2xl text-[11px] leading-relaxed text-neutral-400">
           BYOKで使う本文と設定は、登録したプロバイダーへ直接送られる。払うのは各社の利用料だけで、Novellmが上乗せして売ることはない。

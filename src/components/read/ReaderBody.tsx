@@ -152,8 +152,9 @@ export function ReaderBody({
       </div>
 
       <div
+        key={`${prefs.direction}-${prefs.fontSize}`}
         ref={scrollRef}
-        className="novel-editor-container reader-body-container mt-3 border border-neutral-800"
+        className="novel-editor-container reader-body-container motion-fade-soft mt-3 border border-neutral-800"
         style={vars}
         {...attrs}
       >
