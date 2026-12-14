@@ -1,7 +1,9 @@
 /**
  * カクヨムのバックアップ ZIP の中身を解析する。
  *
- * about.txt は「項目名 値」形式で、紹介文・タグ・目次だけが複数行になる。
+ * about.txt は実際のバックアップでは episode と同じ「【見出し】」形式
+ * （【紹介文（4行）】のように括弧付きの見出しもある）。旧来の「項目名 値」形式も読める。
+ * 紹介文・タグ・目次だけが複数行になる。
  * episode_0001.txt … は「【見出し】」形式で、本文だけが例外扱い(見出し以降のすべて)になる。
  * 見出しの推定はしないので、本文中の記号や空行をそのまま保てる。
  */
@@ -24,11 +26,13 @@ const ABOUT_KEYS = [
   "形式",
   "ジャンル",
   "キャッチコピー",
+  "セルフレイティング",
   "紹介文の行数",
   "紹介文",
   "タグ",
   "イメージカラー",
   "作成日時",
+  "公開日時",
   "更新日時",
   "文字数（公開済みのみ）",
   "文字数（下書き含む）",
@@ -46,6 +50,7 @@ const EPISODE_HEADING_LABELS = new Set<string>([
   "タイトル",
   "公開状態",
   "作成日時",
+  "公開日時",
   "更新日時",
   "文字数",
   "本文",
@@ -101,6 +106,19 @@ export function parseKakuyomuAbout(text: string): KakuyomuAbout {
   let currentKey: string | null = null;
 
   for (const line of lines) {
+    // 実際のバックアップ形式: 【タイトル】/【紹介文（4行）】のような見出し行
+    const heading = EPISODE_HEADING_PATTERN.exec(line);
+    if (heading) {
+      const rawLabel = heading[1].trim();
+      // 「紹介文（4行）」→「紹介文」、「紹介文(1行)」→「紹介文」
+      const label = rawLabel.replace(/[（(][^）)]*[）)]/gu, "").trim();
+      // 既知の項目名だけを見出しとして扱う（紹介文中の【…】行を誤認しない）
+      if ((ABOUT_KEYS as readonly string[]).includes(label)) {
+        currentKey = label;
+        if (!buckets.has(label)) buckets.set(label, []);
+        continue;
+      }
+    }
     const matched = matchAboutKey(line);
     if (matched) {
       currentKey = matched.key;
@@ -142,11 +160,12 @@ export function parseKakuyomuAbout(text: string): KakuyomuAbout {
   const lengthHints = ["作品種別", "長編・短編", "種別", "形式", "連載状態"]
     .map((key) => firstNonBlankLine(buckets.get(key)))
     .join(" ");
-  const lengthType = lengthHints.includes("短編")
-    ? ("short" as const)
-    : lengthHints.includes("長編")
-      ? ("long" as const)
-      : null;
+  const lengthType =
+    lengthHints.includes("短編") || tags.includes("短編")
+      ? ("short" as const)
+      : lengthHints.includes("長編") || tags.includes("長編")
+        ? ("long" as const)
+        : null;
 
   return {
     title: firstNonBlankLine(buckets.get("タイトル")),
@@ -168,6 +187,46 @@ function episodeHeadingLabel(line: string): string | null {
   // 「本文（308行）」→「本文」
   const label = matched[1].replace(/[（(][^）)]*[）)]/gu, "").trim();
   return EPISODE_HEADING_LABELS.has(label) ? label : null;
+}
+
+/** 「2026-12-14 18:00:06（+09:00）」形式を ISO 文字列へ。解釈できなければ null */
+export function parseKakuyomuDateTime(value: string): string | null {
+  const matched =
+    /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?\s*(?:[（(]([+-]\d{2}):?(\d{2})[）)])?/.exec(
+      value.trim(),
+    );
+  if (!matched) return null;
+  const [, y, mo, d, h, mi, sec, tzH, tzM] = matched;
+  const offset = tzH ? `${tzH}:${tzM}` : "+09:00";
+  const date = new Date(`${y}-${mo}-${d}T${h}:${mi}:${sec ?? "00"}${offset}`);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+/**
+ * 【公開状態】の表記から取り込み後の公開状態を決める。
+ * 公開済だけを即時公開にし、下書き・不明は非公開（安全側）。
+ * 予約公開は公開状態＋未来の publishAt で、時刻が来るまで公開側に出ない。
+ * 予約日時が読めない予約公開は非公開のままにする（勝手に日時を決めない）。
+ */
+export function kakuyomuVisibilityOf(
+  status: string | null,
+  publishedAt: string | null,
+  now = new Date(),
+): { visibility: "public" | "private"; publishAt: string | null } {
+  const value = (status ?? "").trim();
+  if (value.includes("予約")) {
+    if (publishedAt && new Date(publishedAt).getTime() > now.getTime()) {
+      return { visibility: "public", publishAt: publishedAt };
+    }
+    // 予約時刻が過去なら公開済みとみなす。読めなければ非公開のまま
+    return publishedAt
+      ? { visibility: "public", publishAt: null }
+      : { visibility: "private", publishAt: null };
+  }
+  if (value === "公開済" || value === "公開" || value.startsWith("公開済")) {
+    return { visibility: "public", publishAt: null };
+  }
+  return { visibility: "private", publishAt: null };
 }
 
 export function parseKakuyomuEpisode(text: string): KakuyomuEpisode {
@@ -205,12 +264,14 @@ export function parseKakuyomuEpisode(text: string): KakuyomuEpisode {
 
   const title = firstNonBlankLine(sections.get("タイトル"));
   const published = firstNonBlankLine(sections.get("公開状態"));
+  const publishedAtRaw = firstNonBlankLine(sections.get("公開日時"));
   const body = bodyLines === null ? "" : trimLines(bodyLines).join("\n");
 
   return {
     title,
     body,
     published: published === "" ? null : published,
+    publishedAt: publishedAtRaw === "" ? null : parseKakuyomuDateTime(publishedAtRaw),
   };
 }
 
@@ -262,9 +323,13 @@ export function kakuyomuZipToSegments(entries: { name: string; text: string }[])
     const parsed = parseKakuyomuEpisode(episode.text);
     // 本文が空の話は作らない
     if (parsed.body.trim() === "") continue;
+    const { visibility, publishAt } = kakuyomuVisibilityOf(parsed.published, parsed.publishedAt);
     segments.push({
       title: parsed.title === "" ? `第${episode.no}話` : parsed.title,
       body: parsed.body,
+      visibility,
+      publishAt,
+      sourceStatus: parsed.published,
     });
   }
 

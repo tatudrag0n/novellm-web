@@ -276,8 +276,20 @@ describe("ZIP → segments の通し確認", () => {
     expect(result.about.tags).toEqual(["異世界ファンタジー", "恋愛"]);
     expect(result.about.toc).toEqual(["第1話 出会い", "第2話 再会"]);
     expect(result.segments).toEqual([
-      { title: "第1話 出会い", body: "　朝の駅で二人は出会った。\n「はじめまして」\n【了】" },
-      { title: "第2話 再会", body: "三日後、同じ場所で再会した。" },
+      {
+        title: "第1話 出会い",
+        body: "　朝の駅で二人は出会った。\n「はじめまして」\n【了】",
+        visibility: "public",
+        publishAt: null,
+        sourceStatus: "公開",
+      },
+      {
+        title: "第2話 再会",
+        body: "三日後、同じ場所で再会した。",
+        visibility: "private",
+        publishAt: null,
+        sourceStatus: "下書き",
+      },
     ]);
   });
 });

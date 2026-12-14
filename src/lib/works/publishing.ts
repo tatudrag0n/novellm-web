@@ -279,11 +279,29 @@ export async function updateWorkPublishing(
       // 初めて作品を公開するときは、既存の話も公開に揃える
       // （従来の「作品を公開すれば全部読める」挙動を初回だけ維持する。
       //   以後に書く話は非公開が既定で、一話ずつ公開する）
-      const now = new Date();
-      await db
-        .update(units)
-        .set({ visibility: "public", publishedAt: now, updatedAt: now })
-        .where(and(eq(units.workId, workId), eq(units.visibility, "private")));
+      // ただし既に公開状態の話がある作品では揃えない。カクヨム取り込みのように
+      // 話ごとの公開状態が明示されている場合、非公開の下書きまで
+      // 一斉公開してしまう事故を防ぐため。
+      const publicUnit = (
+        await db
+          .select({ id: units.id })
+          .from(units)
+          .where(
+            and(
+              eq(units.workId, workId),
+              eq(units.visibility, "public"),
+              inArray(units.kind, ["episode", "scene"]),
+            ),
+          )
+          .limit(1)
+      )[0];
+      if (!publicUnit) {
+        const now = new Date();
+        await db
+          .update(units)
+          .set({ visibility: "public", publishedAt: now, updatedAt: now })
+          .where(and(eq(units.workId, workId), eq(units.visibility, "private")));
+      }
     }
     await refreshPublishedSnapshot(db, workId);
   }

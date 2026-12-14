@@ -12,6 +12,13 @@ import type { UnitRow, WorkRow } from "@/lib/works/types";
 
 type UnitKindOption = "episode" | "chapter" | "scene";
 
+/** 分割結果 1 件。カクヨム取り込みでは話ごとの公開状態も持つ */
+type PanelSegment = SplitSegment & {
+  visibility?: "public" | "private";
+  publishAt?: string | null;
+  sourceStatus?: string | null;
+};
+
 interface CreatedUnit {
   id: string;
   title: string;
@@ -100,7 +107,7 @@ export function DistributePanel({
   const [kind, setKind] = useState<UnitKindOption>("episode");
   const [parentId, setParentId] = useState<string>("");
 
-  const [segments, setSegments] = useState<SplitSegment[] | null>(null);
+  const [segments, setSegments] = useState<PanelSegment[] | null>(null);
   const [excluded, setExcluded] = useState<Set<number>>(new Set());
   const [busy, setBusy] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -293,8 +300,13 @@ export function DistributePanel({
       ]
         .filter((value) => value !== "")
         .join(" / ");
+      const publicCount = result.segments.filter(
+        (segment) => segment.visibility === "public" && !segment.publishAt,
+      ).length;
+      const scheduledCount = result.segments.filter((segment) => segment.publishAt).length;
+      const draftCount = result.segments.length - publicCount - scheduledCount;
       setNotice(
-        `カクヨムのバックアップから ${result.segments.length} 話を読み込みました${
+        `カクヨムのバックアップから ${result.segments.length} 話を読み込みました（公開済 ${publicCount} 話・予約公開 ${scheduledCount} 話・下書き ${draftCount} 話。下書きは非公開のまま取り込まれます）${
           aboutLabel === "" ? "" : `(作品: ${aboutLabel})`
         }${metaLabel === "" ? "" : `。${metaLabel} は話の作成時に作品へ反映されます`}。内容を確認して不要な話のチェックを外し、「この内容で話を作成」を押してください。カテゴリと長編/短編は公開設定でも変更できます。`,
       );
@@ -434,6 +446,24 @@ export function DistributePanel({
           throw new Error(
             docData.error ?? `${segment.title || fallbackTitle} の本文保存に失敗しました`,
           );
+        }
+        // カクヨム取り込みでは話ごとの公開状態を反映する
+        // （下書きを非公開のままにし、作品公開時に一斉公開されないようにする）
+        if (segment.visibility !== undefined) {
+          const visRes = await fetch(`/api/units/${unit.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              visibility: segment.visibility,
+              publishAt: segment.publishAt ?? null,
+            }),
+          });
+          if (!visRes.ok) {
+            const visData = (await visRes.json().catch(() => ({}))) as { error?: string };
+            throw new Error(
+              visData.error ?? `${segment.title || fallbackTitle} の公開状態の反映に失敗しました`,
+            );
+          }
         }
         created.push({ id: unit.id, title: unit.title });
         setProgress({ done: index + 1, total: included.length });
@@ -747,6 +777,19 @@ export function DistributePanel({
                             <span className="text-[10px] text-neutral-500">
                               {charCountOf(segment.body).toLocaleString("ja-JP")} 文字
                             </span>
+                            {segment.sourceStatus ? (
+                              <span
+                                className={
+                                  segment.visibility === "public" && !segment.publishAt
+                                    ? "bg-emerald-950 px-1.5 py-0.5 text-[10px] text-emerald-300"
+                                    : "bg-neutral-800 px-1.5 py-0.5 text-[10px] text-neutral-400"
+                                }
+                              >
+                                {segment.publishAt
+                                  ? `予約公開 ${new Date(segment.publishAt).toLocaleString("ja-JP")}`
+                                  : segment.sourceStatus}
+                              </span>
+                            ) : null}
                           </span>
                           <span className="mt-0.5 block truncate text-[11px] text-neutral-500">
                             {segment.body.trim() === ""

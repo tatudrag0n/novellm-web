@@ -33,14 +33,25 @@ export interface KakuyomuEpisode {
   title: string;
   /** 【本文（N行）】以降の本文(先頭の字下げ・空行を保持) */
   body: string;
-  /** 【公開状態】の値(公開/予約公開/下書きなど)。見出しが無ければ null */
+  /** 【公開状態】の値(公開済/予約公開/下書きなど)。見出しが無ければ null */
   published: string | null;
+  /** 【公開日時】の値(ISO文字列)。見出しが無い/解釈できなければ null */
+  publishedAt: string | null;
 }
 
 /** 振り分けプレビューに渡す 1 話分。SplitSegment と構造的に互換。 */
 export interface KakuyomuSegment {
   title: string;
   body: string;
+  /**
+   * カクヨム側の公開状態から決めた取り込み後の公開状態。
+   * 公開済=public、下書き/不明=private、予約公開=public＋publishAt(未来)で時刻まで出ない。
+   */
+  visibility: "public" | "private";
+  /** 予約公開の公開時刻(ISO文字列)。それ以外は null */
+  publishAt: string | null;
+  /** 元の【公開状態】の表記(プレビュー表示用)。無ければ null */
+  sourceStatus: string | null;
 }
 
 /** ZIP 全体の解析結果。 */

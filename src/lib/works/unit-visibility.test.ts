@@ -122,6 +122,19 @@ describe("一話ずつ公開 (実 DB)", () => {
     expect(await getPublicUnitDoc(workId, ep2Id)).toBeNull();
   });
 
+  it("公開済と下書きが混在する取り込み作品は、初回公開で下書きまで公開されない", async () => {
+    const { workId, ep1Id, ep2Id } = await setup();
+    // カクヨム取り込み相当: 第1話は公開済、第2話は下書き（非公開）のまま
+    await setUnitVisibility(AUTHOR, ep1Id, "public");
+    const slug = `uv-${workId.slice(0, 8)}`;
+    await updateWorkPublishing(AUTHOR, workId, { visibility: "public", slug });
+    const listed = await listPublicUnits(workId);
+    expect(listed.map((u) => u.id)).toContain(ep1Id);
+    expect(listed.map((u) => u.id)).not.toContain(ep2Id);
+    expect(await getPublicUnitDoc(workId, ep2Id)).toBeNull();
+    expect(await isUnitPubliclyVisible(workId, ep2Id)).toBe(false);
+  });
+
   it("他人の話の公開状態は変えられない", async () => {
     const { ep1Id } = await setup();
     await expect(setUnitVisibility(READER, ep1Id, "public")).rejects.toThrow();

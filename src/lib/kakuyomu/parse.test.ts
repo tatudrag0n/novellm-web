@@ -264,3 +264,85 @@ describe("kakuyomuZipToSegments", () => {
     expect(kakuyomuZipToSegments([{ name: "about.txt", text: ABOUT_FULL }]).segments).toEqual([]);
   });
 });
+
+describe("実際のバックアップ形式と公開状態", () => {
+  const ABOUT_REAL = `【タイトル】
+短い話
+
+【作者名】
+竜龍（@tatudrag0n）
+
+【連載状態】
+完結済
+
+【ジャンル】
+現代ドラマ
+
+【キャッチコピー】
+つかみ
+
+【紹介文（2行）】
+あらすじ1行目
+あらすじ2行目
+
+【タグ】
+- オルゴール
+- 短編
+
+【目次】
+1. 短い話
+`;
+
+  function ep(status: string, publishedAt?: string): string {
+    return [
+      "【タイトル】",
+      "第1話",
+      "",
+      "【公開状態】",
+      status,
+      "",
+      ...(publishedAt ? ["【公開日時】", publishedAt, ""] : []),
+      "【本文（1行）】",
+      "本文です。",
+      "",
+    ].join("\n");
+  }
+
+  it("【見出し】形式の about.txt を読める（紹介文の行数括弧・短編タグ含む）", () => {
+    const about = parseKakuyomuAbout(ABOUT_REAL);
+    expect(about.title).toBe("短い話");
+    expect(about.genre).toBe("現代ドラマ");
+    expect(about.description).toBe("あらすじ1行目\nあらすじ2行目");
+    expect(about.tags).toEqual(["オルゴール", "短編"]);
+    expect(about.lengthType).toBe("short");
+    expect(about.serialStatus).toBe("完結済");
+  });
+
+  it("公開済は公開、下書きは非公開、予約公開は未来の publishAt 付きで取り込む", () => {
+    const future = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    const futureText = `${future.getFullYear()}-${String(future.getMonth() + 1).padStart(2, "0")}-${String(future.getDate()).padStart(2, "0")} 18:00:00（+09:00）`;
+    const result = kakuyomuZipToSegments([
+      { name: "about.txt", text: ABOUT_REAL },
+      { name: "episode_0001.txt", text: ep("公開済", "2026-07-02 18:00:18（+09:00）") },
+      { name: "episode_0002.txt", text: ep("下書き") },
+      { name: "episode_0003.txt", text: ep("予約公開", futureText) },
+      { name: "episode_0004.txt", text: ep("予約公開") },
+    ]);
+    expect(result.segments.map((seg) => seg.visibility)).toEqual([
+      "public",
+      "private",
+      "public",
+      "private",
+    ]);
+    expect(result.segments[0].publishAt).toBeNull();
+    expect(result.segments[1].publishAt).toBeNull();
+    expect(result.segments[2].publishAt).not.toBeNull();
+    expect(new Date(result.segments[2].publishAt!).getTime()).toBeGreaterThan(Date.now());
+    expect(result.segments.map((seg) => seg.sourceStatus)).toEqual([
+      "公開済",
+      "下書き",
+      "予約公開",
+      "予約公開",
+    ]);
+  });
+});
