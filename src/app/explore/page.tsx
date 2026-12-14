@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { listPublicWorks } from "@/lib/works/publishing";
-import { WORK_GENRES } from "@/lib/works/tags";
+import { WORK_GENRES, lengthTypeLabel } from "@/lib/works/tags";
 import { ProvenanceBar, aiRatePercent } from "@/components/works/ProvenanceBar";
 import { getStatsForWorks } from "@/lib/social/store";
 import { PublicFooter } from "@/components/layout/PublicFooter";
@@ -34,13 +34,14 @@ function isNewWork(publishedAt: string | null): boolean {
 export default async function ExplorePage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; genre?: string; tag?: string; status?: string; ai?: string; sort?: string }>;
+  searchParams: Promise<{ q?: string; genre?: string; length?: string; tag?: string; status?: string; ai?: string; sort?: string }>;
 }) {
   const params = await searchParams;
   const sort = (SORTS.some((item) => item.key === params.sort) ? params.sort : "new") as SortKey;
   const works = await listPublicWorks({
     query: params.q,
     genre: params.genre,
+    lengthType: params.length === "short" ? "short" : params.length === "long" ? "long" : undefined,
     tag: params.tag,
     status: params.status,
     aiFilter: params.ai === "low" ? "low" : params.ai === "high" ? "high" : undefined,
@@ -54,6 +55,7 @@ export default async function ExplorePage({
     const merged = {
       q: params.q,
       genre: params.genre,
+      length: params.length,
       tag: params.tag,
       status: params.status,
       ai: params.ai,
@@ -95,6 +97,15 @@ export default async function ExplorePage({
               {genre}
             </option>
           ))}
+        </select>
+        <select
+          name="length"
+          defaultValue={params.length ?? ""}
+          className="border border-neutral-700 bg-neutral-900 px-2 py-2 text-xs text-neutral-200 focus:border-emerald-600 focus:outline-none"
+        >
+          <option value="">長編・短編すべて</option>
+          <option value="long">長編</option>
+          <option value="short">短編</option>
         </select>
         <select
           name="status"
@@ -150,7 +161,7 @@ export default async function ExplorePage({
       {works.length === 0 ? (
         <div className="mt-8 border border-dashed border-neutral-700 px-6 py-10 text-center">
           <p className="text-xs text-neutral-400">
-            {params.q || params.genre || params.tag ? "条件に合う公開作品がありません。" : "まだ公開作品がありません。"}
+            {params.q || params.genre || params.length || params.tag ? "条件に合う公開作品がありません。" : "まだ公開作品がありません。"}
           </p>
           <p className="mx-auto mt-2 max-w-md text-[11px] leading-relaxed text-neutral-500">
             Novellm で執筆した作品は、作者が公開設定にするとここに並びます。
@@ -204,8 +215,9 @@ export default async function ExplorePage({
                     {work.publishedAt &&
                       ` ・ ${new Date(work.publishedAt).toLocaleDateString("ja-JP")} 公開`}
                   </div>
-                  {(work.genre || work.tags.length > 0) && (
+                  {(
                     <div className="mt-1.5 flex flex-wrap gap-1 text-[10px] text-neutral-400">
+                      <span className="bg-sky-950 px-1.5 py-0.5 text-sky-300">{lengthTypeLabel(work.lengthType)}</span>
                       {work.genre && <span className="bg-emerald-950 px-1.5 py-0.5 text-emerald-300">{work.genre}</span>}
                       <span className="bg-neutral-800 px-1.5 py-0.5">
                         {work.status === "completed" ? "完結" : "連載中"}

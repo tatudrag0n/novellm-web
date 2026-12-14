@@ -141,6 +141,10 @@ export function WorkEditor({
     publicSlug: work.publicSlug,
     description: work.description,
     showProvenance: work.showProvenance,
+    genre: work.genre,
+    lengthType: work.lengthType,
+    tags: work.tags,
+    status: work.status,
   });
   const [provenanceNonce, setProvenanceNonce] = useState(0);
   const hintBagRef = useRef<ProvenanceHintBag>(createHintBag());
@@ -1208,6 +1212,13 @@ export function WorkEditor({
             onCreated={() => {
               void reloadUnits();
             }}
+            onWorkUpdated={(updated) =>
+              setPublishInfo((prev) => ({
+                ...prev,
+                genre: updated.genre,
+                lengthType: updated.lengthType,
+              }))
+            }
             initialDocumentId={initialDistributeDocId ?? undefined}
           />
         )}
@@ -1222,6 +1233,10 @@ export function WorkEditor({
                 publicSlug: saved.publicSlug,
                 description: saved.description,
                 showProvenance: saved.showProvenance,
+                genre: saved.genre,
+                lengthType: saved.lengthType,
+                tags: saved.tags,
+                status: saved.status,
               })
             }
           />

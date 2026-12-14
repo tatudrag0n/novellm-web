@@ -55,6 +55,7 @@ export const SCHEMA_STATEMENTS = [
     published_at integer,
     show_provenance integer NOT NULL DEFAULT 1,
     genre text NOT NULL DEFAULT '',
+    length_type text NOT NULL DEFAULT 'long',
     tags text NOT NULL DEFAULT '[]',
     status text NOT NULL DEFAULT 'serializing',
     created_at integer NOT NULL DEFAULT (unixepoch()),
@@ -405,6 +406,7 @@ async function ensureSchema(db: AppDb): Promise<void> {
     ["genre", "ALTER TABLE works ADD COLUMN genre text NOT NULL DEFAULT ''"],
     ["tags", "ALTER TABLE works ADD COLUMN tags text NOT NULL DEFAULT '[]'"],
     ["status", "ALTER TABLE works ADD COLUMN status text NOT NULL DEFAULT 'serializing'"],
+    ["length_type", "ALTER TABLE works ADD COLUMN length_type text NOT NULL DEFAULT 'long'"],
   ];
   for (const [name, ddl] of additions) {
     if (!names.has(name)) await db.run(sql.raw(ddl));

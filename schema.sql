@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS works (
     published_at integer,
     show_provenance integer NOT NULL DEFAULT 1,
     genre text NOT NULL DEFAULT '',
+    length_type text NOT NULL DEFAULT 'long',
     tags text NOT NULL DEFAULT '[]',
     status text NOT NULL DEFAULT 'serializing',
     created_at integer NOT NULL DEFAULT (unixepoch()),

@@ -34,6 +34,7 @@ function toWork(row: typeof works.$inferSelect): WorkRow {
     publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
     showProvenance: (row.showProvenance ?? 1) !== 0,
     genre: row.genre ?? "",
+    lengthType: row.lengthType === "short" ? "short" : "long",
     tags: parseTags(row.tags),
     status: row.status === "completed" ? "completed" : "serializing",
     createdAt: row.createdAt.toISOString(),

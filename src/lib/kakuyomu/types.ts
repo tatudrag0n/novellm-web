@@ -13,6 +13,10 @@ export interface KakuyomuAbout {
   authorName: string;
   /** ジャンル */
   genre: string;
+  /** 連載状態（連載中 / 完結済など）。無ければ空文字 */
+  serialStatus: string;
+  /** 長編/短編の明示があれば。無ければ null（推定しない） */
+  lengthType: "long" | "short" | null;
   /** キャッチコピー */
   catchphrase: string;
   /** 紹介文(複数行のときは改行を保ったまま) */

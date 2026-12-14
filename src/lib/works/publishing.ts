@@ -28,11 +28,12 @@ export interface PublishSettings {
   description?: string;
   showProvenance?: boolean;
   genre?: string;
+  lengthType?: "long" | "short";
   tags?: string[];
   status?: "serializing" | "completed";
 }
 
-import { normalizeTags, parseTags } from "./tags";
+import { normalizeGenre, normalizeTags, parseTags, type WorkLengthType } from "./tags";
 
 export { WORK_GENRES } from "./tags";
 
@@ -55,6 +56,7 @@ export interface PublicWorkView {
   showProvenance: boolean;
   totalChars: number;
   genre: string;
+  lengthType: WorkLengthType;
   tags: string[];
   status: string;
   coverImageId: string | null;
@@ -228,7 +230,13 @@ export async function updateWorkPublishing(
     patch.showProvenance = settings.showProvenance ? 1 : 0;
   }
   if (settings.genre !== undefined) {
-    patch.genre = settings.genre.trim().slice(0, 50);
+    patch.genre = normalizeGenre(settings.genre);
+  }
+  if (settings.lengthType !== undefined) {
+    if (settings.lengthType !== "long" && settings.lengthType !== "short") {
+      throw new Error("形式は長編か短編で指定してください");
+    }
+    patch.lengthType = settings.lengthType;
   }
   if (settings.tags !== undefined) {
     patch.tags = JSON.stringify(normalizeTags(settings.tags));
@@ -353,6 +361,7 @@ function toPublicView(
     showProvenance: (row.showProvenance ?? 1) !== 0,
     totalChars,
     genre: row.genre ?? "",
+    lengthType: row.lengthType === "short" ? "short" : "long",
     tags: parseTags(row.tags),
     status: row.status ?? "serializing",
     coverImageId,
@@ -413,6 +422,7 @@ export interface ListPublicWorksOptions {
   limit?: number;
   query?: string;
   genre?: string;
+  lengthType?: WorkLengthType;
   tag?: string;
   status?: string;
   /** low = AI生成+AI編集の割合が半分未満の作品だけ / high = 半分以上の作品だけ */
@@ -498,6 +508,7 @@ export async function listPublicWorks(
     );
   }
   if (options.genre) views = views.filter((view) => view.genre === options.genre);
+  if (options.lengthType) views = views.filter((view) => view.lengthType === options.lengthType);
   if (options.tag) views = views.filter((view) => view.tags.includes(options.tag!));
   if (options.status) views = views.filter((view) => view.status === options.status);
   if (options.aiFilter === "low" || options.aiFilter === "high") {

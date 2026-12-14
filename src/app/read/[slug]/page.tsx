@@ -10,6 +10,7 @@ import { getCurrentUserId } from "@/lib/auth";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { WorkCover } from "@/components/read/WorkCover";
 import { listActivityForWork, recordView } from "@/lib/social/store";
+import { lengthTypeLabel } from "@/lib/works/tags";
 
 export const dynamic = "force-dynamic";
 
@@ -110,13 +111,19 @@ export default async function PublicWorkPage({
               href={`/read/${work.slug}/${firstReadableUnit.id}`}
               className="mt-4 inline-block bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-500"
             >
-              第1話から読む
+              {work.lengthType === "short" ? "読む" : "第1話から読む"}
             </Link>
           )}
         </div>
       </div>
-      {(work.genre || work.tags.length > 0 || work.status === "completed") && (
+      {(
         <p className="mt-3 flex flex-wrap gap-1.5 text-xs">
+          <Link
+            href={`/explore?length=${work.lengthType}`}
+            className="bg-sky-950 px-2.5 py-1 text-sky-300 transition-colors hover:bg-sky-600 hover:text-white"
+          >
+            {lengthTypeLabel(work.lengthType)}
+          </Link>
           {work.genre && (
             <Link
               href={`/explore?genre=${encodeURIComponent(work.genre)}`}

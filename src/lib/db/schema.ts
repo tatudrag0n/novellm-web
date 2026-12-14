@@ -85,6 +85,7 @@ export const works = sqliteTable(
     publishedAt: integer("published_at", { mode: "timestamp" }),
     showProvenance: integer("show_provenance").notNull().default(1),
     genre: text("genre").notNull().default(""),
+    lengthType: text("length_type", { enum: ["long", "short"] }).notNull().default("long"),
     tags: text("tags").notNull().default("[]"),
     status: text("status").notNull().default("serializing"),
     createdAt: createdAt(),

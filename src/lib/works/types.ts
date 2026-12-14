@@ -11,6 +11,8 @@ export interface WorkRow {
   publishedAt: string | null;
   showProvenance: boolean;
   genre: string;
+  /** 形式（長編 / 短編） */
+  lengthType: "long" | "short";
   tags: string[];
   status: "serializing" | "completed";
   createdAt: string;

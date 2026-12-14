@@ -108,6 +108,7 @@ beforeEach(() => {
     publishedAt: null,
     showProvenance: true,
     genre: "",
+    lengthType: "long",
     tags: [],
     status: "serializing" as const,
     createdAt: "",

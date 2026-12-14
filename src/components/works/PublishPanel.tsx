@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { WorkRow } from "@/lib/works/types";
-import { WORK_GENRES } from "@/lib/works/tags";
+import { WORK_GENRES, WORK_LENGTH_TYPES } from "@/lib/works/tags";
 
 /**
  * 作品の公開設定パネル。公開すると誰でも読めるページが有効になり、
@@ -22,6 +22,7 @@ export function PublishPanel({
   const [description, setDescription] = useState(work.description);
   const [showProvenance, setShowProvenance] = useState(work.showProvenance);
   const [genre, setGenre] = useState(work.genre);
+  const [lengthType, setLengthType] = useState<"long" | "short">(work.lengthType ?? "long");
   const [tagsText, setTagsText] = useState(work.tags.join(", "));
   const [workStatus, setWorkStatus] = useState<"serializing" | "completed">(work.status);
   const [saving, setSaving] = useState(false);
@@ -44,6 +45,7 @@ export function PublishPanel({
           description,
           showProvenance,
           genre,
+          lengthType,
           tags: tagsText
             .split(/[,、]/)
             .map((tag) => tag.trim())
@@ -162,10 +164,10 @@ export function PublishPanel({
             />
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-3">
             <div>
               <label htmlFor="publish-genre" className="text-xs font-medium text-neutral-300">
-                ジャンル
+                カテゴリ（ジャンル）
               </label>
               <select
                 id="publish-genre"
@@ -174,12 +176,35 @@ export function PublishPanel({
                 className="mt-1.5 w-full border border-neutral-700 bg-neutral-800 px-2 py-1.5 text-xs text-neutral-100 outline-none focus:border-emerald-600"
               >
                 <option value="">未設定</option>
+                {genre !== "" && !(WORK_GENRES as readonly string[]).includes(genre) && (
+                  <option value={genre}>{genre}</option>
+                )}
                 {WORK_GENRES.map((item) => (
                   <option key={item} value={item}>
                     {item}
                   </option>
                 ))}
               </select>
+            </div>
+            <div>
+              <span className="text-xs font-medium text-neutral-300">形式</span>
+              <div className="mt-1.5 flex gap-2">
+                {WORK_LENGTH_TYPES.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setLengthType(opt.value)}
+                    aria-pressed={lengthType === opt.value}
+                    className={`flex-1 border px-2 py-1.5 text-xs transition-colors ${
+                      lengthType === opt.value
+                        ? "border-emerald-600 bg-emerald-950/50 text-emerald-300"
+                        : "border-neutral-700 text-neutral-400 hover:border-neutral-500"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
             <div>
               <span className="text-xs font-medium text-neutral-300">連載状態</span>

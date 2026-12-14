@@ -106,12 +106,25 @@ describe("parseKakuyomuAbout", () => {
       title: "",
       authorName: "",
       genre: "",
+      serialStatus: "",
+      lengthType: null,
       catchphrase: "",
       description: "",
       tags: [],
       toc: [],
     });
     expect(parseKakuyomuAbout("\uFEFFタイトル 作品\r\n作者名 作者").authorName).toBe("作者");
+  });
+
+  it("長編/短編の明示と連載状態を読み取り、無ければ推定しない", () => {
+    const short = parseKakuyomuAbout("タイトル 短い話\n連載状態 完結済\n作品種別 短編\nジャンル ラブコメ");
+    expect(short.lengthType).toBe("short");
+    expect(short.serialStatus).toBe("完結済");
+    expect(short.genre).toBe("ラブコメ");
+    const long = parseKakuyomuAbout("タイトル 長い話\n連載状態 連載中（長編）");
+    expect(long.lengthType).toBe("long");
+    const unknown = parseKakuyomuAbout("タイトル 不明\n連載状態 連載中");
+    expect(unknown.lengthType).toBeNull();
   });
 
   it("紹介文の値が同じ行から始まっても読み取れる", () => {
@@ -226,6 +239,8 @@ describe("kakuyomuZipToSegments", () => {
       title: "",
       authorName: "",
       genre: "",
+      serialStatus: "",
+      lengthType: null,
       catchphrase: "",
       description: "",
       tags: [],

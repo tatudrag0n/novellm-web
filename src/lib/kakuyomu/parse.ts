@@ -18,6 +18,10 @@ const ABOUT_KEYS = [
   "タイトル",
   "作者名",
   "連載状態",
+  "作品種別",
+  "長編・短編",
+  "種別",
+  "形式",
   "ジャンル",
   "キャッチコピー",
   "紹介文の行数",
@@ -134,10 +138,22 @@ export function parseKakuyomuAbout(text: string): KakuyomuAbout {
 
   const toc = (buckets.get("目次") ?? []).map((line) => line.trim()).filter((line) => line !== "");
 
+  const serialStatus = firstNonBlankLine(buckets.get("連載状態"));
+  const lengthHints = ["作品種別", "長編・短編", "種別", "形式", "連載状態"]
+    .map((key) => firstNonBlankLine(buckets.get(key)))
+    .join(" ");
+  const lengthType = lengthHints.includes("短編")
+    ? ("short" as const)
+    : lengthHints.includes("長編")
+      ? ("long" as const)
+      : null;
+
   return {
     title: firstNonBlankLine(buckets.get("タイトル")),
     authorName: firstNonBlankLine(buckets.get("作者名")),
     genre: firstNonBlankLine(buckets.get("ジャンル")),
+    serialStatus,
+    lengthType,
     catchphrase: firstNonBlankLine(buckets.get("キャッチコピー")),
     description,
     tags,
@@ -203,6 +219,8 @@ function emptyAbout(): KakuyomuAbout {
     title: "",
     authorName: "",
     genre: "",
+    serialStatus: "",
+    lengthType: null,
     catchphrase: "",
     description: "",
     tags: [],

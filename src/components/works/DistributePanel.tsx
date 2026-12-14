@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { callAiEndpoint } from "@/lib/ai/client-executor";
 import { kakuyomuZipToSegments } from "@/lib/kakuyomu/parse";
+import type { KakuyomuAbout } from "@/lib/kakuyomu/types";
+import { lengthTypeLabel, normalizeGenre } from "@/lib/works/tags";
 import { readZipEntries } from "@/lib/kakuyomu/zip";
 import type { SettingDocumentRow } from "@/lib/settings/types";
 import { splitText, type SplitMode, type SplitSegment } from "@/lib/works/distribute-rule";
@@ -20,6 +22,8 @@ export interface DistributePanelProps {
   units: UnitRow[];
   /** 話を作成し終えたときに呼ばれる(WorkEditor 側で一覧を更新する) */
   onCreated?: (created: CreatedUnit[]) => void;
+  /** カクヨム取り込みでカテゴリ・形式を作品へ反映したときに呼ばれる */
+  onWorkUpdated?: (work: WorkRow) => void;
   /** パネルを閉じる */
   onClose?: () => void;
   /** 設定集から「本文として振り分け」で開いた場合の資料 ID(自動で読み込む) */
@@ -85,6 +89,7 @@ export function DistributePanel({
   work,
   units,
   onCreated,
+  onWorkUpdated,
   onClose,
   initialDocumentId,
 }: DistributePanelProps) {
@@ -102,6 +107,7 @@ export function DistributePanel({
   const [progress, setProgress] = useState<{ done: number; total: number }>({ done: 0, total: 0 });
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [kakuyomuAbout, setKakuyomuAbout] = useState<KakuyomuAbout | null>(null);
   const cancelRef = useRef(false);
 
   // 設定集(設定資料)から本文を取り込むための状態
@@ -131,6 +137,7 @@ export function DistributePanel({
     setText(body);
     // 直前の分割結果が残っていると別の本文で話を作ってしまうため、プレビューは破棄する
     setSegments(null);
+    setKakuyomuAbout(null);
     setExcluded(new Set());
     setError(null);
     setNotice(
@@ -275,14 +282,21 @@ export function DistributePanel({
         return;
       }
       setSegments(result.segments);
+      setKakuyomuAbout(result.about);
       setExcluded(new Set());
       const aboutLabel = [result.about.title, result.about.authorName]
+        .filter((value) => value !== "")
+        .join(" / ");
+      const metaLabel = [
+        result.about.genre === "" ? "" : `カテゴリ: ${normalizeGenre(result.about.genre)}`,
+        result.about.lengthType === null ? "" : `形式: ${lengthTypeLabel(result.about.lengthType)}`,
+      ]
         .filter((value) => value !== "")
         .join(" / ");
       setNotice(
         `カクヨムのバックアップから ${result.segments.length} 話を読み込みました${
           aboutLabel === "" ? "" : `(作品: ${aboutLabel})`
-        }。内容を確認して不要な話のチェックを外し、「この内容で話を作成」を押してください。`,
+        }${metaLabel === "" ? "" : `。${metaLabel} は話の作成時に作品へ反映されます`}。内容を確認して不要な話のチェックを外し、「この内容で話を作成」を押してください。カテゴリと長編/短編は公開設定でも変更できます。`,
       );
     } catch (e) {
       const message = (e as Error).message;
@@ -426,7 +440,34 @@ export function DistributePanel({
         await yieldToUi();
       }
       if (created.length > 0) {
-        setNotice(`${created.length} 件の${KIND_LABEL[kind]}を作成しました。`);
+        let metaNote = "";
+        if (kakuyomuAbout && (kakuyomuAbout.genre !== "" || kakuyomuAbout.lengthType !== null)) {
+          try {
+            const res = await fetch(`/api/works/${work.id}/publishing`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                visibility: work.visibility,
+                ...(kakuyomuAbout.genre !== ""
+                  ? { genre: normalizeGenre(kakuyomuAbout.genre) }
+                  : {}),
+                ...(kakuyomuAbout.lengthType !== null
+                  ? { lengthType: kakuyomuAbout.lengthType }
+                  : {}),
+              }),
+            });
+            const data = (await res.json().catch(() => ({}))) as {
+              work?: WorkRow;
+              error?: string;
+            };
+            if (!res.ok || !data.work) throw new Error(data.error ?? "反映に失敗しました");
+            onWorkUpdated?.(data.work);
+            metaNote = " カテゴリ・形式も作品へ反映しました。";
+          } catch (e) {
+            metaNote = ` ただしカテゴリ・形式の反映に失敗しました(${(e as Error).message})。公開設定で設定してください。`;
+          }
+        }
+        setNotice(`${created.length} 件の${KIND_LABEL[kind]}を作成しました。${metaNote}`);
         onCreated?.(created);
       }
     } catch (e) {
@@ -438,7 +479,7 @@ export function DistributePanel({
     } finally {
       setCreating(false);
     }
-  }, [included, kind, parentId, work.id, onCreated]);
+  }, [included, kind, parentId, work.id, work.visibility, kakuyomuAbout, onCreated, onWorkUpdated]);
 
   const stop = (): void => {
     cancelRef.current = true;

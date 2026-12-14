@@ -9,6 +9,7 @@ const Schema = z.object({
   description: z.string().max(2000).optional(),
   showProvenance: z.boolean().optional(),
   genre: z.string().max(50).optional(),
+  lengthType: z.enum(["long", "short"]).optional(),
   tags: z.array(z.string().max(30)).max(10).optional(),
   status: z.enum(["serializing", "completed"]).optional(),
 });
