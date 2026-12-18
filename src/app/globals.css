@@ -518,6 +518,62 @@
   --color-violet-400: #6d28d9;
 }
 
+/* 装丁(淡い灰＋白い面＋墨＋朱。真鍮は補助罫専用で文字には使わない) */
+[data-theme="soutei"] {
+  color-scheme: light;
+  --background: #f2f2ef;
+  --foreground: #22252a;
+  --scrollbar-thumb: #cfccc2;
+  --scrollbar-thumb-hover: #a8a499;
+  --editor-text: #22252a;
+  --editor-placeholder: #5a5e66;
+  --editor-ruby: #b33a2b;
+  --editor-emph: #7a5c33;
+  --focus-ring: rgba(179,58,43,0.5);
+  --accent: #b33a2b;
+  --color-neutral-50: #17191d;
+  --color-neutral-100: #22252a;
+  --color-neutral-200: #33373e;
+  --color-neutral-300: #43474f;
+  --color-neutral-400: #43474f;
+  --color-neutral-500: #5a5e66;
+  --color-neutral-600: #5a5e66;
+  --color-neutral-700: #c9c5b8;
+  --color-neutral-800: #d8d5cc;
+  --color-neutral-900: #ffffff;
+  --color-neutral-950: #f2f2ef;
+  --color-emerald-50: #fbf0ee;
+  --color-emerald-100: #f7e0dc;
+  --color-emerald-200: #efc4bc;
+  --color-emerald-300: #b33a2b;
+  --color-emerald-400: #b33a2b;
+  --color-emerald-500: #b33a2b;
+  --color-emerald-600: #b33a2b;
+  --color-emerald-700: #97301f;
+  --color-emerald-800: #7e2819;
+  --color-emerald-900: #651f13;
+  --color-emerald-950: #f9e8e4;
+  --color-red-300: #b91c1c;
+  --color-red-400: #b91c1c;
+  --color-red-500: #dc2626;
+  --color-red-600: #dc2626;
+  --color-red-700: #b91c1c;
+  --color-red-950: #fee2e2;
+  --color-amber-950: #fef3c7;
+  --color-sky-950: #e0f2fe;
+  --color-rose-950: #ffe4e6;
+  --color-amber-300: #92400e;
+  --color-amber-400: #92400e;
+  --color-amber-500: #b45309;
+  --color-sky-300: #0369a1;
+  --color-sky-400: #0369a1;
+  --color-sky-500: #0284c7;
+  --color-rose-300: #be123c;
+  --color-rose-400: #be123c;
+  --color-violet-300: #6d28d9;
+  --color-violet-400: #6d28d9;
+}
+
 /*
  * フォント着せ替え(テーマと独立)。
  * 端末フォント3種はシステムフォントスタック、Web フォント4種は
@@ -620,6 +676,10 @@ html[data-theme="neko"] {
 
 html[data-theme="umi"] {
   background: #eaf6f5;
+}
+
+html[data-theme="soutei"] {
+  background: #f2f2ef;
 }
 
 body {
@@ -741,6 +801,25 @@ body {
   --frame-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M27 1H1v26' fill='none' stroke='%23d4a017' stroke-opacity='.7' stroke-width='2'/%3E%3Crect x='3.5' y='3.5' width='5' height='5' transform='rotate(45 6 6)' fill='%23d4a017' fill-opacity='.8'/%3E%3C/svg%3E");
   --frame-ornament-size: 26px;
   --frame-ornament-position: top 3px left 3px;
+}
+
+
+/* 装丁: 墨の外罫＋真鍮の補助罫、四隅に朱の小菱形、面に青海波と原稿罫をうっすら */
+[data-theme="soutei"] {
+  --frame-radius: 2px;
+  --frame-radius-sm: 2px;
+  --frame-shadow: 0 1px 3px rgba(34, 37, 42, 0.08);
+  --frame-outline: 1px solid rgba(140, 109, 63, 0.55);
+  --frame-ornament:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect x='2.2' y='2.2' width='5.6' height='5.6' transform='rotate(45 5 5)' fill='%23b33a2b'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect x='2.2' y='2.2' width='5.6' height='5.6' transform='rotate(45 5 5)' fill='%23b33a2b'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect x='2.2' y='2.2' width='5.6' height='5.6' transform='rotate(45 5 5)' fill='%23b33a2b'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect x='2.2' y='2.2' width='5.6' height='5.6' transform='rotate(45 5 5)' fill='%23b33a2b'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 24'%3E%3Cg fill='none' stroke='%23d8d5cc' stroke-opacity='.6'%3E%3Cpath d='M0 24a24 24 0 0 1 48 0'/%3E%3Cpath d='M8 24a16 16 0 0 1 32 0'/%3E%3Cpath d='M16 24a8 8 0 0 1 16 0'/%3E%3Cpath d='M-24 12a24 24 0 0 1 48 0'/%3E%3Cpath d='M24 12a24 24 0 0 1 48 0'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(to bottom, transparent 31px, rgba(216, 213, 204, 0.4) 32px);
+  --frame-ornament-size: 9px, 9px, 9px, 9px, 48px 24px, 100% 32px;
+  --frame-ornament-position: top 3px left 3px, top 3px right 3px, bottom 3px left 3px, bottom 3px right 3px, 0 0, 0 0;
+  --frame-ornament-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat, repeat;
 }
 
 :where(div, section, article, aside, form, fieldset, figure, li, p, a)[class~="border"]:not([class*="rounded-full"]) {
@@ -1385,5 +1464,62 @@ html.theme-animating *::after {
 @media (prefers-reduced-motion: reduce) {
   .motion-row:hover {
     transform: none;
+  }
+}
+
+/* ---------- 装丁テーマの細部 ---------- */
+
+/* 長編/短編バッジ: 装丁では長編=朱枠、短編=墨枠のピル。他テーマでは従来表示のまま */
+.length-badge {
+  border: 1px solid transparent;
+}
+
+[data-theme="soutei"] .length-badge {
+  border-radius: 9999px;
+  background: #ffffff;
+}
+
+[data-theme="soutei"] .length-badge[data-length="long"] {
+  border-color: #b33a2b;
+  color: #b33a2b;
+}
+
+[data-theme="soutei"] .length-badge[data-length="short"] {
+  border-color: #22252a;
+  color: #22252a;
+}
+
+/* 区切り線: 細罫の中央に朱の菱形 */
+[data-theme="soutei"] hr {
+  border: none;
+  height: 9px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect x='2.2' y='2.2' width='5.6' height='5.6' transform='rotate(45 5 5)' fill='%23b33a2b'/%3E%3C/svg%3E")
+      center / 9px no-repeat,
+    linear-gradient(to right, transparent, #c9c5b8 18%, #c9c5b8 82%, transparent)
+      center / 100% 1px no-repeat;
+}
+
+/* ホバーで補助罫がわずかに内側へ伸び、朱に寄る */
+[data-theme="soutei"] .motion-card {
+  transition:
+    transform var(--motion-base) var(--motion-ease),
+    box-shadow var(--motion-base) var(--motion-ease),
+    border-color var(--motion-fast) ease,
+    background-color var(--motion-fast) ease,
+    outline-color var(--motion-base) var(--motion-ease),
+    outline-offset var(--motion-base) var(--motion-ease);
+}
+
+@media (hover: hover) {
+  [data-theme="soutei"] .motion-card:hover {
+    outline-color: rgba(179, 58, 43, 0.65);
+    outline-offset: -6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="soutei"] .motion-card:hover {
+    outline-offset: -4px;
   }
 }

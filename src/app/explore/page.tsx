@@ -218,7 +218,7 @@ export default async function ExplorePage({
                   </div>
                   {(
                     <div className="mt-1.5 flex flex-wrap gap-1 text-[10px] text-neutral-400">
-                      <span className="bg-sky-950 px-1.5 py-0.5 text-sky-300">{lengthTypeLabel(work.lengthType)}</span>
+                      <span data-length={work.lengthType} className="length-badge bg-sky-950 px-1.5 py-0.5 text-sky-300">{lengthTypeLabel(work.lengthType)}</span>
                       {work.genre && <span className="bg-emerald-950 px-1.5 py-0.5 text-emerald-300">{work.genre}</span>}
                       <span className="bg-neutral-800 px-1.5 py-0.5">
                         {work.status === "completed" ? "完結" : "連載中"}

@@ -19,6 +19,8 @@ export const THEME_PRESETS = [
   { value: "yozora", label: "夜空", scheme: "dark", background: "#0b1020", accent: "#38bdf8" },
   { value: "neko", label: "猫", scheme: "light", background: "#fff6ea", accent: "#8a4b2a" },
   { value: "umi", label: "海", scheme: "light", background: "#eaf6f5", accent: "#036d7a" },
+  // 装丁（書物の装丁のような細部の作り込み。淡い灰＋墨＋朱＋真鍮の補助罫）
+  { value: "soutei", label: "装丁", scheme: "light", background: "#f2f2ef", accent: "#b33a2b" },
   // ベータテスター限定（深い藍＋金）。対象判定はサーバー側（src/lib/beta.ts）
   { value: "beta", label: "ベータ", scheme: "dark", background: "#12102b", accent: "#d4a017" },
 ] as const;

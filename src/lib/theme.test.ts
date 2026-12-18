@@ -27,6 +27,15 @@ describe("parseThemeValue", () => {
     expect(script).toContain('"umi":"#eaf6f5"');
   });
 
+  it("装丁テーマを許可し、限定テーマではない", () => {
+    expect(parseThemeValue("soutei")).toBe("soutei");
+    // ベータテスターでなくても許可リストと背景色対応表に入る
+    const script = getThemeBootstrapScript("system");
+    expect(script).toContain('"soutei"');
+    expect(script).toContain('"soutei":"#f2f2ef"');
+    expect(script).toContain('"soutei":"light"');
+  });
+
   it("旧値 light/dark を紙色/夜空へ読み替える", () => {
     expect(parseThemeValue("light")).toBe("paper");
     expect(parseThemeValue("dark")).toBe("yozora");

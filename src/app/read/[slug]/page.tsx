@@ -120,7 +120,8 @@ export default async function PublicWorkPage({
         <p className="mt-3 flex flex-wrap gap-1.5 text-xs">
           <Link
             href={`/explore?length=${work.lengthType}`}
-            className="bg-sky-950 px-2.5 py-1 text-sky-300 transition-colors hover:bg-sky-600 hover:text-white"
+            data-length={work.lengthType}
+            className="length-badge bg-sky-950 px-2.5 py-1 text-sky-300 transition-colors hover:bg-sky-600 hover:text-white"
           >
             {lengthTypeLabel(work.lengthType)}
           </Link>

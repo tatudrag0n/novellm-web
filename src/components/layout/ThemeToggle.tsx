@@ -216,7 +216,16 @@ export function ThemeToggle() {
                   />
                   <span className="mt-1 block text-[11px] leading-none text-neutral-200">
                     {preset.label}
-                    {selected ? <span className="text-emerald-400"> ●</span> : null}
+                    {selected && activeTheme === "soutei" ? (
+                      <span
+                        aria-hidden
+                        className="ml-1 inline-block bg-[#b33a2b] px-0.5 text-[9px] leading-tight text-white"
+                      >
+                        選
+                      </span>
+                    ) : selected ? (
+                      <span className="text-emerald-400"> ●</span>
+                    ) : null}
                   </span>
                   {preset.value === BETA_THEME_VALUE ? (
                     <span className="mt-1 block text-[9px] leading-none text-neutral-500">
