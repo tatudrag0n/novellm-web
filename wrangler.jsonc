@@ -30,7 +30,7 @@
       "custom_domain": true
     }
   ],
-  "workers_dev": true,
+  "workers_dev": false,
   "preview_urls": false,
   "vars": {
     "LEGAL_OPERATOR_NAME": "島田龍也",
