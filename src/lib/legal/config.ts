@@ -9,8 +9,9 @@ export const LEGAL_CONFIG = {
   representative: process.env.LEGAL_REPRESENTATIVE ?? "",
   address: process.env.LEGAL_ADDRESS ?? "",
   phone: process.env.LEGAL_PHONE ?? "",
-  email: process.env.LEGAL_EMAIL ?? "",
-  updatedAt: process.env.LEGAL_UPDATED_AT ?? "2026-12-12",
+  // 問い合わせ窓口は常に表示する(環境変数未設定で「準備中」にならないよう既定値を持つ)
+  email: process.env.LEGAL_EMAIL ?? "mifron@mct-official.com",
+  updatedAt: process.env.LEGAL_UPDATED_AT ?? "2026-12-14",
 };
 
 /** 未設定の事業者情報を表示するときの文言(個人事業者の開示請求方式) */

@@ -38,6 +38,7 @@ describe("registerWithPassword / verifyPasswordLogin", () => {
       email,
       password: PASSWORD,
       acceptedTerms: true,
+      ageDeclared: true,
     });
     const login = await verifyPasswordLogin(email, PASSWORD);
     expect(login?.id).toBe(registered.id);
@@ -51,6 +52,7 @@ describe("registerWithPassword / verifyPasswordLogin", () => {
       email,
       password: PASSWORD,
       acceptedTerms: true,
+      ageDeclared: true,
     });
     const db = await getDb();
     const row = (
@@ -66,8 +68,19 @@ describe("registerWithPassword / verifyPasswordLogin", () => {
 
   it("誤ったパスワードはログインできない", async () => {
     const email = "wrong-password@example.com";
-    await registerWithPassword({ email, password: PASSWORD, acceptedTerms: true });
+    await registerWithPassword({ email, password: PASSWORD, acceptedTerms: true, ageDeclared: true });
     expect(await verifyPasswordLogin(email, `${PASSWORD}!`)).toBeNull();
+  });
+
+  it("年齢申告（18歳以上／保護者同意）がないと登録できない", async () => {
+    const message = await messageOf(() =>
+      registerWithPassword({
+        email: "no-age-declaration@example.com",
+        password: PASSWORD,
+        acceptedTerms: true,
+      }),
+    );
+    expect(message).toContain("18歳以上");
   });
 
   it("未登録のメールアドレスはログインできない", async () => {
@@ -76,9 +89,9 @@ describe("registerWithPassword / verifyPasswordLogin", () => {
 
   it("パスワード設定済みのメールアドレスは再登録できない", async () => {
     const email = "already-registered@example.com";
-    await registerWithPassword({ email, password: PASSWORD, acceptedTerms: true });
+    await registerWithPassword({ email, password: PASSWORD, acceptedTerms: true, ageDeclared: true });
     const message = await messageOf(() =>
-      registerWithPassword({ email, password: "another password", acceptedTerms: true }),
+      registerWithPassword({ email, password: "another password", acceptedTerms: true, ageDeclared: true }),
     );
     expect(message).toBe(EMAIL_TAKEN_MESSAGE);
   });
@@ -92,7 +105,7 @@ describe("registerWithPassword / verifyPasswordLogin", () => {
       .values({ id: "credential-1", userId: "user-passkey-only", publicKey: "public-key" });
 
     const message = await messageOf(() =>
-      registerWithPassword({ email, password: PASSWORD, acceptedTerms: true }),
+      registerWithPassword({ email, password: PASSWORD, acceptedTerms: true, ageDeclared: true }),
     );
     expect(message).toBe(EMAIL_TAKEN_MESSAGE);
     expect(await hasPassword("user-passkey-only")).toBe(false);
@@ -105,6 +118,7 @@ describe("registerWithPassword / verifyPasswordLogin", () => {
       email,
       password: PASSWORD,
       acceptedTerms: true,
+      ageDeclared: true,
     });
     expect(registered.id).toBe("user-interrupted");
     expect((await verifyPasswordLogin(email, PASSWORD))?.id).toBe("user-interrupted");
@@ -116,13 +130,14 @@ describe("registerWithPassword / verifyPasswordLogin", () => {
       email,
       password: PASSWORD,
       acceptedTerms: true,
+      ageDeclared: true,
     });
     expect((await verifyPasswordLogin("  CASE@Example.com ", PASSWORD))?.id).toBe(registered.id);
   });
 
   it("同じアカウントへの試行が多いと正しいパスワードでもログインできない", async () => {
     const email = "brute-force@example.com";
-    await registerWithPassword({ email, password: PASSWORD, acceptedTerms: true });
+    await registerWithPassword({ email, password: PASSWORD, acceptedTerms: true, ageDeclared: true });
     for (let i = 0; i < 10; i++) {
       expect(await verifyPasswordLogin(email, `wrong-${i}`)).toBeNull();
     }
@@ -192,6 +207,7 @@ describe("registerWithPassword(ログイン済みセッション)", () => {
       email,
       password: PASSWORD,
       acceptedTerms: true,
+      ageDeclared: true,
       session: { id: "user-set-from-session", email },
     });
 
@@ -209,6 +225,7 @@ describe("registerWithPassword(ログイン済みセッション)", () => {
       email: " Session-Case@Example.com ",
       password: PASSWORD,
       acceptedTerms: true,
+      ageDeclared: true,
       session: { id: "user-session-case", email: "session-case@example.com" },
     });
 
@@ -222,12 +239,14 @@ describe("registerWithPassword(ログイン済みセッション)", () => {
       email,
       password: "old-password-123",
       acceptedTerms: true,
+      ageDeclared: true,
     });
 
     const result = await registerWithPassword({
       email,
       password: PASSWORD,
       acceptedTerms: true,
+      ageDeclared: true,
       session: { id: created.id, email },
     });
 
@@ -242,6 +261,7 @@ describe("registerWithPassword(ログイン済みセッション)", () => {
       email: "fresh-create@example.com",
       password: PASSWORD,
       acceptedTerms: true,
+      ageDeclared: true,
       session: { id: "user-other", email: "somebody-else@example.com" },
     });
 
@@ -257,6 +277,7 @@ describe("registerWithPassword(ログイン済みセッション)", () => {
         email,
         password: PASSWORD,
         acceptedTerms: true,
+      ageDeclared: true,
         session: { id: "user-attacker", email: "attacker@example.com" },
       }),
     );
@@ -275,6 +296,7 @@ describe("registerWithPassword(ログイン済みセッション)", () => {
         email,
         password: PASSWORD,
         acceptedTerms: true,
+      ageDeclared: true,
         session: { id: "user-other-id", email },
       }),
     );
@@ -288,7 +310,7 @@ describe("registerWithPassword(ログイン済みセッション)", () => {
     await seedPasskeyUser("user-no-session", email);
 
     await expect(
-      registerWithPassword({ email, password: PASSWORD, acceptedTerms: true }),
+      registerWithPassword({ email, password: PASSWORD, acceptedTerms: true, ageDeclared: true }),
     ).rejects.toBeInstanceOf(EmailTakenError);
     expect(await hasPassword("user-no-session")).toBe(false);
   });

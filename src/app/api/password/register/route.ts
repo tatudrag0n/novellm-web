@@ -14,6 +14,7 @@ const Schema = z.object({
   password: z.string().max(200),
   name: z.string().max(100).optional(),
   acceptedTerms: z.boolean().optional(),
+  ageDeclared: z.boolean().optional(),
 });
 
 export async function POST(request: Request) {

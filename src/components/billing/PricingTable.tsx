@@ -33,7 +33,32 @@ export function PricingTable() {
         </div>
       </div>
 
-      <div className="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+      <div className="mx-auto mt-6 grid max-w-3xl grid-cols-1 gap-3 text-left sm:grid-cols-2">
+        <section className="border border-emerald-800 bg-emerald-950/20 p-4">
+          <h2 className="text-xs font-semibold text-emerald-300">
+            ベータ期間中の無料プランで使えるもの
+          </h2>
+          <ul className="mt-2 space-y-1 text-[11px] leading-relaxed text-neutral-300">
+            <li>・本文エディタ（作品2件、保存履歴10件）</li>
+            <li>・AI校正・設定チェック（矛盾チェック）※BYOK</li>
+            <li>・AIチャット・会話シミュレーション ※BYOK</li>
+            <li>・着せ替え10種（ベータ期間中の登録で限定テーマ付き）・レイアウト編集</li>
+          </ul>
+        </section>
+        <section className="border border-neutral-800 bg-neutral-900/60 p-4">
+          <h2 className="text-xs font-semibold text-neutral-300">
+            有料プラン予定で、現在は使えないもの
+          </h2>
+          <ul className="mt-2 space-y-1 text-[11px] leading-relaxed text-neutral-400">
+            <li>・設定集・AI自動振り分け（Light以上予定）</li>
+            <li>・AI本文生成（Medium以上予定）</li>
+            <li>・画像生成（Heavy以上予定）</li>
+            <li>・有料プランは準備中で、購入もまだできません</li>
+          </ul>
+        </section>
+      </div>
+
+      <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-5">
         {PLAN_ORDER.map((id) => {
           const plan = PLANS[id];
           const isFree = id === "free";

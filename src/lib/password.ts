@@ -219,13 +219,17 @@ export async function registerWithPassword(input: {
   name?: string;
   password: string;
   acceptedTerms?: boolean;
+  ageDeclared?: boolean;
   session?: PasswordSession;
 }): Promise<{ id: string; email: string; name: string | null; mode: PasswordRegistrationMode }> {
   const email = normalizeEmail(input.email);
   if (email === "") throw new PasswordValidationError("メールアドレスを入力してください");
   if (!EMAIL_PATTERN.test(email)) throw new PasswordValidationError("メールアドレスが不正です");
   if (input.acceptedTerms !== true) {
-    throw new PasswordValidationError("利用規約とプライバシーポリシーへの同意が必要です");
+    throw new PasswordValidationError("利用規約とプライバシーポリシーへの同意と、18歳以上であること（未成年の場合は保護者の同意を得ていること）の確認が必要です");
+  }
+  if (input.ageDeclared !== true) {
+    throw new PasswordValidationError("利用規約とプライバシーポリシーへの同意と、18歳以上であること（未成年の場合は保護者の同意を得ていること）の確認が必要です");
   }
   validatePassword(input.password, email);
 

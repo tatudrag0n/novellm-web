@@ -44,7 +44,7 @@ export function PasswordAuthForm() {
       return;
     }
     if (mode === "register" && !agreed) {
-      setError("利用規約とプライバシーポリシーへの同意が必要です");
+      setError("利用規約とプライバシーポリシーへの同意と、18歳以上であること（未成年の場合は保護者の同意を得ていること）の確認が必要です");
       return;
     }
     setBusy(true);
@@ -58,6 +58,7 @@ export function PasswordAuthForm() {
             password,
             name: name.trim() || undefined,
             acceptedTerms: agreed,
+            ageDeclared: agreed,
           }),
         });
         const data = (await res.json()) as {
@@ -171,7 +172,10 @@ export function PasswordAuthForm() {
               onChange={(e) => setAgreed(e.target.checked)}
               className="mt-0.5"
             />
-            <span>利用規約とプライバシーポリシーに同意します</span>
+            <span>
+              利用規約とプライバシーポリシーに同意します。また、18歳以上であるか、
+              未成年の場合は保護者の同意を得ています。
+            </span>
           </label>
         </>
       )}

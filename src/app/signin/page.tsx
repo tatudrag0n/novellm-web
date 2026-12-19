@@ -95,7 +95,7 @@ export default function SignInPage() {
       return;
     }
     if (!agreed) {
-      setError("利用規約とプライバシーポリシーへの同意が必要です");
+      setError("利用規約とプライバシーポリシーへの同意と、18歳以上であること（未成年の場合は保護者の同意を得ていること）の確認が必要です");
       return;
     }
     setBusy(true);
@@ -108,6 +108,7 @@ export default function SignInPage() {
           email: email.trim(),
           name: name.trim() || undefined,
           acceptedTerms: agreed,
+          ageDeclared: agreed,
         }),
       });
       const options = (await optRes.json()) as Record<string, unknown> & { error?: string };
@@ -303,7 +304,8 @@ export default function SignInPage() {
                 <Link href="/privacy" className="text-emerald-400 hover:underline">
                   プライバシーポリシー
                 </Link>
-                に同意します
+                に同意します。また、18歳以上であるか、未成年の場合は保護者の同意を
+                得ています。
               </span>
             </label>
           </>

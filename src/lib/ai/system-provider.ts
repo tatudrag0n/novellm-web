@@ -2,6 +2,7 @@ import { getDefaultImageProviderWithKey, getDefaultProviderWithKey } from "@/lib
 import type { ProviderProtocol, ProviderWithKey } from "@/lib/byok/types";
 import type { PlanId } from "@/lib/billing/plans";
 import { getAiMode } from "./settings";
+import { systemAiEnabled } from "@/lib/features";
 
 type SystemKind = "text" | "image";
 
@@ -16,6 +17,9 @@ const DEFAULT_PROTOCOL: Record<SystemKind, ProviderProtocol> = {
  * - AI_IMAGE_* … Heavy 以上の画像用
  */
 export function systemProvider(kind: SystemKind): ProviderWithKey | null {
+  // ベータ期間中は運営 AI を提供しない(fail-closed)。
+  // AI_TEXT_* / AI_IMAGE_* が設定されていても、明示フラグがなければ使わない。
+  if (!systemAiEnabled()) return null;
   const prefix = kind === "text" ? "AI_TEXT" : "AI_IMAGE";
   const baseUrl = process.env[`${prefix}_BASE_URL`];
   const apiKey = process.env[`${prefix}_API_KEY`];

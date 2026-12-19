@@ -43,6 +43,8 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
       "保存履歴 10 件",
       "本文エディタ(ルビ・圏点)",
       "BYOK の AI 校正・設定チェック",
+      "BYOK の AI チャット・会話シミュレーション",
+      "着せ替え10種（ベータ期間中の登録で限定テーマ付き）・レイアウト編集",
     ],
   },
   light: {

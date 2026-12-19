@@ -90,11 +90,15 @@ export async function createRegistrationOptions(input: {
   email: string;
   name?: string;
   acceptedTerms?: boolean;
+  ageDeclared?: boolean;
 }) {
   const email = input.email.trim().toLowerCase();
   if (email === "") throw new Error("メールアドレスを入力してください");
   if (input.acceptedTerms !== true) {
-    throw new Error("利用規約とプライバシーポリシーへの同意が必要です");
+    throw new Error("利用規約とプライバシーポリシーへの同意と、18歳以上であること（未成年の場合は保護者の同意を得ていること）の確認が必要です");
+  }
+  if (input.ageDeclared !== true) {
+    throw new Error("利用規約とプライバシーポリシーへの同意と、18歳以上であること（未成年の場合は保護者の同意を得ていること）の確認が必要です");
   }
 
   let user = await findUserByEmail(email);

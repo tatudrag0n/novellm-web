@@ -185,14 +185,14 @@ export default async function ExplorePage({
           </div>
         </div>
       ) : (
-        <ul className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {works.map((work, i) => {
             const workStats = stats.get(work.id);
             return (
-              <li key={work.id} data-reveal style={{ "--reveal-delay": `${(i % 9) * 50}ms` } as CSSProperties}>
+              <li key={work.id} className="min-w-0" data-reveal style={{ "--reveal-delay": `${(i % 9) * 50}ms` } as CSSProperties}>
                 <Link
                   href={`/read/${work.slug}`}
-                  className="motion-card flex h-full gap-3 border border-neutral-800 bg-neutral-900 px-4 py-4 transition-colors hover:border-emerald-700 hover:bg-neutral-800/70"
+                  className="motion-card flex h-full min-w-0 gap-3 border border-neutral-800 bg-neutral-900 px-4 py-4 transition-colors hover:border-emerald-700 hover:bg-neutral-800/70"
                 >
                   <WorkCover
                     title={work.title}
@@ -211,7 +211,7 @@ export default async function ExplorePage({
                       </span>
                     )}
                   </div>
-                  <div className="mt-0.5 text-[11px] text-neutral-500">
+                  <div className="mt-0.5 break-words text-[11px] text-neutral-500">
                     {work.author || "作者未設定"} ・ {work.totalChars.toLocaleString()} 字
                     {work.publishedAt &&
                       ` ・ ${new Date(work.publishedAt).toLocaleDateString("ja-JP")} 公開`}
@@ -224,14 +224,14 @@ export default async function ExplorePage({
                         {work.status === "completed" ? "完結" : "連載中"}
                       </span>
                       {work.tags.slice(0, 4).map((tag) => (
-                        <span key={tag} className="bg-neutral-800 px-1.5 py-0.5">
+                        <span key={tag} className="max-w-full break-all bg-neutral-800 px-1.5 py-0.5">
                           #{tag}
                         </span>
                       ))}
                     </div>
                   )}
                   {work.description && (
-                    <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-neutral-400">
+                    <p className="mt-2 line-clamp-3 break-words text-xs leading-relaxed text-neutral-400">
                       {work.description}
                     </p>
                   )}

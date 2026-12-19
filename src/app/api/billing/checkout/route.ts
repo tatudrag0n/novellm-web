@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { getSubscription, updateStripeCustomer } from "@/lib/billing/store";
 import { checkoutPrice, getStripe } from "@/lib/billing/stripe";
+import { paidPlansEnabled } from "@/lib/features";
 
 const Schema = z.object({
   plan: z.enum(["light", "medium", "heavy", "nova"]),
@@ -10,6 +11,14 @@ const Schema = z.object({
 });
 
 export async function POST(request: Request) {
+  // ベータ期間中は有料プランを販売しない(fail-closed)。
+  // Stripe の環境変数が設定されていても、明示フラグがなければ止める。
+  if (!paidPlansEnabled()) {
+    return NextResponse.json(
+      { error: "有料プランは準備中です。ベータ期間中は無料プランのみ提供しています。" },
+      { status: 503 },
+    );
+  }
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: "ログインが必要です" }, { status: 401 });

@@ -140,7 +140,7 @@ export default async function PublicWorkPage({
             <Link
               key={tag}
               href={`/explore?tag=${encodeURIComponent(tag)}`}
-              className="bg-neutral-800 px-2.5 py-1 text-neutral-300 transition-colors hover:bg-neutral-700"
+              className="max-w-full break-all bg-neutral-800 px-2.5 py-1 text-neutral-300 transition-colors hover:bg-neutral-700"
             >
               #{tag}
             </Link>
@@ -148,7 +148,7 @@ export default async function PublicWorkPage({
         </p>
       )}
       {work.description && (
-        <p className="mt-4 whitespace-pre-wrap border border-neutral-800 bg-neutral-900 px-5 py-4 text-[15px] leading-[1.9] text-neutral-300">
+        <p className="mt-4 whitespace-pre-wrap break-words border border-neutral-800 bg-neutral-900 px-5 py-4 text-[15px] leading-[1.9] text-neutral-300">
           {work.description}
         </p>
       )}

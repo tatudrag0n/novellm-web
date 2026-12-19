@@ -68,7 +68,7 @@ const WRITE_FEATURES = [
   },
   {
     title: "書き場は、自分の好みに",
-    body: "縦書き・字詰め・余白・段組まで組めるレイアウト編集。サイトの見た目はテーマ8種（紙色・文庫・桜・森・雪・夜空・猫・海。枠の形や装飾も変わる）とフォント7種（端末フォント3種＋Webフォント4種）の着せ替えで変えられる。",
+    body: "縦書き・字詰め・余白・段組まで組めるレイアウト編集。サイトの見た目は着せ替え10種（紙色・文庫・桜・森・雪・夜空・猫・海・装丁の通常9種に、ベータ期間中の登録で使える限定テーマ「ベータ」を加えた10種。枠の形や装飾も変わる）とフォント7種（端末フォント3種＋Webフォント4種）で変えられる。",
   },
   {
     title: "AI生成度は、記録で判定する",
@@ -115,13 +115,13 @@ function SectionHeading({
 
 function FeatureGrid({ items }: { items: { title: string; body: string }[] }) {
   return (
-    <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((f, i) => (
         <div
           key={f.title}
           data-reveal
           style={{ "--reveal-delay": `${Math.min(i, 5) * 60}ms` } as CSSProperties}
-          className="motion-card border border-neutral-800 bg-neutral-900/60 p-4"
+          className="motion-card min-w-0 border border-neutral-800 bg-neutral-900/60 p-4"
         >
           <h3 className="text-sm font-semibold">{f.title}</h3>
           <p className="mt-1 text-[11px] leading-relaxed text-neutral-400">{f.body}</p>
@@ -216,7 +216,7 @@ export default async function Home() {
               作品一覧へ →
             </Link>
           </div>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {works.map((work, i) => {
               const stat = stats.get(work.id);
               return (
@@ -225,7 +225,7 @@ export default async function Home() {
                   href={`/read/${work.slug}`}
                   data-reveal
                   style={{ "--reveal-delay": `${Math.min(i, 5) * 60}ms` } as CSSProperties}
-                  className="motion-card flex gap-3 border border-neutral-800 bg-neutral-900/60 p-3 transition-colors hover:border-neutral-600"
+                  className="motion-card flex min-w-0 gap-3 border border-neutral-800 bg-neutral-900/60 p-3 transition-colors hover:border-neutral-600"
                 >
                   <WorkCover
                     title={work.title}
@@ -238,7 +238,7 @@ export default async function Home() {
                     <p className="mt-0.5 truncate text-[11px] text-neutral-500">
                       {work.author} ・ {work.totalChars.toLocaleString()} 字
                     </p>
-                    <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-neutral-400">
+                    <p className="mt-1.5 line-clamp-2 break-words text-[11px] leading-relaxed text-neutral-400">
                       {work.description || "あらすじはまだありません。"}
                     </p>
                     <p className="mt-1.5 text-[11px] text-neutral-500">
@@ -284,7 +284,7 @@ export default async function Home() {
           title="AI生成度は、推定ではなく記録"
           body="外から文章を読んで当てる判定ではない。Novellmの中で、いつ、どの部分にAIを使ったか。その記録と本文ハッシュを公開時点で固定する。正確に判定できるのは、エディタ内だけで編集された本文で、外からコピペした文章が混ざると正確性は落ちる。後から本文を書き換えれば、証明とは一致しなくなる。"
         />
-        <div className="mt-5 grid items-start gap-3 sm:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
           <figure data-reveal className="motion-card border border-neutral-800 bg-neutral-900/60 p-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -320,7 +320,7 @@ export default async function Home() {
         <h2 className="text-sm font-semibold">AIの請求は、Novellmを通らない</h2>
         <p className="mx-auto mt-1 max-w-2xl text-[11px] leading-relaxed text-neutral-400">
           BYOKで使う本文と設定は、登録したプロバイダーへ直接送られる。払うのは各社の利用料だけで、Novellmが上乗せして売ることはない。
-          ベータ期間中はこのBYOKのみで、APIキー不要の運営AIは提供していない。
+          ベータ期間中はこのBYOKのみで、APIキー不要の運営AIは提供していない。ベータ期間中の無料プランで使えるAIは、AI校正・設定チェック（矛盾チェック）・AIチャット・会話シミュレーションで、設定集・AI自動振り分け、AI本文生成、画像生成は有料プラン予定のため現在は使えない（有料プランは準備中）。詳しくは料金ページへ。
         </p>
       </section>
 
