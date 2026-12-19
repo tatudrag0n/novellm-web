@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { countWorks, getEffectivePlan, planLimits } from "@/lib/billing/store";
-import { PLANS } from "@/lib/billing/plans";
+import { worksLimitMessage } from "@/lib/billing/plans";
 import {
   createCharacter,
   deleteCharacter,
@@ -1358,7 +1358,7 @@ async function runAction(
       const plan = await getEffectivePlan(userId);
       const limit = planLimits(plan).works;
       if (limit !== null && (await countWorks(userId)) >= limit) {
-        throw new Error(`${PLANS[plan].name} プランは作品 ${limit} 件までです`);
+        throw new Error(worksLimitMessage(plan, limit));
       }
       const created = await createWork(userId, { title: action.title, author: action.author ?? "" });
       return `新しい作品を作成しました (id: ${created.id})`;

@@ -1,6 +1,11 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { stripeEvents, subscriptions, users, works } from "@/lib/db/schema";
+import {
+  BETA_FULL_ACCESS,
+  BETA_REVISIONS_LIMIT,
+  BETA_WORKS_LIMIT,
+} from "@/lib/beta-access";
 import { asPlanId, hasFeature, PLANS, type Feature, type PlanId } from "./plans";
 
 export interface SubscriptionRow {
@@ -170,8 +175,22 @@ export async function recordStripeEvent(id: string, type: string): Promise<boole
   return inserted.length > 0;
 }
 
-export function planLimits(plan: PlanId): { works: number | null; revisions: number | null } {
-  return { works: PLANS[plan].worksLimit, revisions: PLANS[plan].revisionsLimit };
+/**
+ * 作品数・保存履歴の上限。ベータ期間中は Free でも作品 20 件・
+ * 履歴表示 100 件まで緩める(無制限にはしない。理由は beta-access.ts)。
+ * 有料プランの無制限(null)はそのまま。
+ */
+export function planLimits(
+  plan: PlanId,
+  betaFullAccess: boolean = BETA_FULL_ACCESS,
+): { works: number | null; revisions: number | null } {
+  const works = PLANS[plan].worksLimit;
+  const revisions = PLANS[plan].revisionsLimit;
+  if (!betaFullAccess) return { works, revisions };
+  return {
+    works: works === null ? null : Math.max(works, BETA_WORKS_LIMIT),
+    revisions: revisions === null ? null : Math.max(revisions, BETA_REVISIONS_LIMIT),
+  };
 }
 
 export async function countWorks(userId: string): Promise<number> {

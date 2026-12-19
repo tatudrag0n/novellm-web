@@ -1,8 +1,10 @@
 import { and, eq, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { aiUsage } from "@/lib/db/schema";
+import { BETA_FULL_ACCESS } from "@/lib/beta-access";
 import { aiLimits, type PlanId } from "@/lib/billing/plans";
 import { getDefaultImageProviderWithKey, getDefaultProviderWithKey } from "@/lib/byok/store";
+import { systemAiEnabled } from "@/lib/features";
 import { getAiMode } from "./settings";
 
 export class AiQuotaError extends Error {
@@ -51,13 +53,31 @@ export async function assertAiQuota(
   plan: PlanId,
   kind: "text" | "image",
 ): Promise<void> {
-  // BYOK に切り替えていて自分のキーがある場合は、運営 AI の月次枠を使わない
-  if ((await getAiMode(userId)) === "byok") {
-    const own =
-      kind === "image"
-        ? await getDefaultImageProviderWithKey(userId)
-        : await getDefaultProviderWithKey(userId);
-    if (own) return;
+  const own =
+    kind === "image"
+      ? await getDefaultImageProviderWithKey(userId)
+      : await getDefaultProviderWithKey(userId);
+  // ベータ期間中は運営 AI を提供せず、自分のキー(BYOK)でのみ動く。
+  // モード設定によらず、キーがあれば BYOK 利用として扱う。
+  const betaByokOnly = BETA_FULL_ACCESS && !systemAiEnabled();
+  if (own && ((await getAiMode(userId)) === "byok" || betaByokOnly)) {
+    // テキストは自分のキー負担なので月次枠なし。
+    // 画像は保存先 KV の書き込み無料枠を共有するため、ベータ中も月次上限を残す。
+    if (kind === "image" && BETA_FULL_ACCESS) {
+      const cap = aiLimits(plan).imagesPerMonth;
+      const usage = await getAiUsage(userId);
+      if (usage.imageCount >= cap) {
+        throw new AiQuotaError(
+          `ベータ期間中の画像生成上限(月 ${cap} 枚)に達しました。来月リセットされます。`,
+        );
+      }
+    }
+    return;
+  }
+  if (betaByokOnly && !own) {
+    throw new AiQuotaError(
+      "AI を使うには、AI 設定で自分の API キー(BYOK)を登録してください。ベータ期間中は運営 AI を提供していません。",
+    );
   }
   const limits = aiLimits(plan);
   const usage = await getAiUsage(userId);

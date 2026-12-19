@@ -4,6 +4,7 @@ import { BillingManager } from "@/components/billing/BillingManager";
 import { getCurrentUser } from "@/lib/auth";
 import { getEffectivePlan, getSubscription } from "@/lib/billing/store";
 import { isStripeConfigured } from "@/lib/billing/stripe";
+import { paidPlansEnabled } from "@/lib/features";
 
 export default async function BillingPage() {
   const user = await getCurrentUser();
@@ -20,13 +21,14 @@ export default async function BillingPage() {
         <div className="mb-4">
           <h1 className="text-lg font-bold">プランとお支払い</h1>
           <p className="mt-1 text-[11px] text-neutral-500">
-            ベータ期間中は無料プランのみ提供しています。AI は BYOK(ご自身の API キー)で使い、その利用料は各プロバイダーへの直接のお支払いです。有料プランは準備中です。
+            ベータ期間中は無料プランのみ提供していますが、BYOK(ご自身の API キー)でほぼ全機能が使えます。AI の利用料は各プロバイダーへの直接のお支払いです。有料プランは準備中です。
           </p>
         </div>
         <BillingManager
           currentPlan={plan}
           subscription={subscription}
           stripeReady={isStripeConfigured()}
+          paidPlansAvailable={paidPlansEnabled()}
         />
         <div className="mt-6 flex gap-3 text-[10px] text-neutral-500">
           <a href="/terms" className="hover:text-neutral-300">

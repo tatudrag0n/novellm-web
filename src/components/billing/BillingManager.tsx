@@ -23,10 +23,13 @@ export function BillingManager({
   currentPlan,
   subscription,
   stripeReady,
+  paidPlansAvailable,
 }: {
   currentPlan: PlanId;
   subscription: SubscriptionRow;
   stripeReady: boolean;
+  /** 有料プラン販売ゲート。ベータ期間中は false で購入ボタンを出さない */
+  paidPlansAvailable: boolean;
 }) {
   const [interval, setInterval] = useState<BillingInterval>(subscription.interval ?? "month");
   const [busy, setBusy] = useState<string | null>(null);
@@ -99,7 +102,12 @@ export function BillingManager({
         <p className="mt-1 text-[11px] text-neutral-500">{current.tagline}</p>
       </section>
 
-      {!stripeReady && (
+      {!paidPlansAvailable && (
+        <p className="border border-neutral-800 bg-neutral-900/60 px-3 py-2 text-[11px] text-neutral-300">
+          有料プランは準備中で、現在は購入できません。ベータ期間中は BYOK でほぼ全機能が使えます。
+        </p>
+      )}
+      {paidPlansAvailable && !stripeReady && (
         <p className="border border-amber-900/50 bg-amber-950/20 px-3 py-2 text-[11px] text-amber-300">
           Stripe が未設定のため、現在は購入できません(STRIPE_SECRET_KEY と価格 ID を設定してください)。
         </p>
@@ -159,10 +167,16 @@ export function BillingManager({
               <button
                 type="button"
                 onClick={() => void startCheckout(id)}
-                disabled={!stripeReady || busy !== null || isCurrent}
+                disabled={!paidPlansAvailable || !stripeReady || busy !== null || isCurrent}
                 className="mt-3 bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500"
               >
-                {isCurrent ? "現在のプラン" : busy === id ? "移動中…" : "このプランにする"}
+                {isCurrent
+                  ? "現在のプラン"
+                  : !paidPlansAvailable
+                    ? "準備中"
+                    : busy === id
+                      ? "移動中…"
+                      : "このプランにする"}
               </button>
             </section>
           );

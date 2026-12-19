@@ -5,7 +5,7 @@ import { PublicHeader } from "@/components/layout/PublicHeader";
 export const metadata = {
   title: "料金",
   description:
-    "ベータ期間中は無料プランのみ提供し、AIはBYOK（自分のAPIキー）で使う。無料プランは作品2件まで。有料プランは準備中。",
+    "ベータ期間中は無料プランのみ提供し、BYOK（自分のAPIキー）でほぼ全機能が使える。作品は20件まで。有料プランは準備中。",
   alternates: { canonical: "/pricing" },
 };
 
@@ -17,9 +17,9 @@ export default function PricingPage() {
       <div className="mt-10 text-center">
         <h1 className="text-2xl font-bold">料金プラン</h1>
         <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed text-neutral-400">
-          ベータ期間中は無料プランのみで、作品2件、保存履歴10件まで。AIは自分のAPIキー（BYOK）でのみ動き、
-          キー不要の運営AIはベータでは提供していない。APIキーの利用料は、Novellmではなく各プロバイダーへ直接払う料金だ。
-          有料プランは準備中で購入できず、下の表はその予定だ。ベータ期間中の無料プランで使えるのは、AI校正・設定チェック（矛盾チェック）・AIチャット・会話シミュレーション（いずれもBYOK）と、着せ替え・レイアウト編集。設定集・AI自動振り分け、AI本文生成、画像生成は有料プラン予定の機能で、現在は使えない。
+          ベータ期間中は無料プランのみで、BYOK（自分のAPIキー）でほぼ全機能が使える。作品は20件まで、保存履歴は100件まで表示する。
+          AIは自分のAPIキーでのみ動き、キー不要の運営AIはベータでは提供していない。APIキーの利用料は、Novellmではなく各プロバイダーへ直接払う料金だ。
+          有料プランは準備中で購入できず、下の表は正式版の予定だ。設定集・AI自動振り分け、AI本文生成、画像生成（月20枚まで）、音声入力も、ベータ期間中は無料プランのまま使える。
         </p>
       </div>
 

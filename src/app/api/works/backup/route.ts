@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { errorResponse, getUserIdOr401 } from "@/lib/api-helpers";
 import { countWorks, getEffectivePlan, planLimits } from "@/lib/billing/store";
-import { PLANS } from "@/lib/billing/plans";
+import { worksLimitMessage } from "@/lib/billing/plans";
 import {
   BACKUP_MAX_BYTES,
   backupFileName,
@@ -77,7 +77,7 @@ export async function POST(request: Request) {
         if (existing + incoming > limit) {
           return NextResponse.json(
             {
-              error: `${PLANS[plan].name} プランは作品 ${limit} 件までです。プランをアップグレードしてください。`,
+              error: worksLimitMessage(plan, limit),
               code: "PLAN_REQUIRED",
             },
             { status: 403 },

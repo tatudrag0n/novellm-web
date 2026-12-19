@@ -39,21 +39,25 @@ export function PricingTable() {
             ベータ期間中の無料プランで使えるもの
           </h2>
           <ul className="mt-2 space-y-1 text-[11px] leading-relaxed text-neutral-300">
-            <li>・本文エディタ（作品2件、保存履歴10件）</li>
+            <li>・本文エディタ（作品20件まで、保存履歴100件まで表示）</li>
             <li>・AI校正・設定チェック（矛盾チェック）※BYOK</li>
+            <li>・設定集・AI自動振り分け ※BYOK</li>
+            <li>・AI本文生成 ※BYOK</li>
             <li>・AIチャット・会話シミュレーション ※BYOK</li>
+            <li>・表紙・キャラクター画像の生成（月20枚まで）※BYOK</li>
+            <li>・音声入力</li>
             <li>・着せ替え10種（ベータ期間中の登録で限定テーマ付き）・レイアウト編集</li>
           </ul>
         </section>
         <section className="border border-neutral-800 bg-neutral-900/60 p-4">
           <h2 className="text-xs font-semibold text-neutral-300">
-            有料プラン予定で、現在は使えないもの
+            ベータ期間中の制限
           </h2>
           <ul className="mt-2 space-y-1 text-[11px] leading-relaxed text-neutral-400">
-            <li>・設定集・AI自動振り分け（Light以上予定）</li>
-            <li>・AI本文生成（Medium以上予定）</li>
-            <li>・画像生成（Heavy以上予定）</li>
+            <li>・AIはBYOK（自分のAPIキー）のみ。運営AIは提供していません</li>
+            <li>・作品は20件まで、画像生成は月20枚まで</li>
             <li>・有料プランは準備中で、購入もまだできません</li>
+            <li>・正式版では下の表のプラン制限に戻る予定です</li>
           </ul>
         </section>
       </div>

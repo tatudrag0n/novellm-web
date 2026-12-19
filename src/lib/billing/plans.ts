@@ -1,3 +1,9 @@
+import {
+  BETA_AI_MAX_INPUT_CHARS,
+  BETA_FULL_ACCESS,
+  BETA_IMAGES_PER_MONTH,
+} from "@/lib/beta-access";
+
 export type PlanId = "free" | "light" | "medium" | "heavy" | "nova";
 export type BillingInterval = "month" | "year";
 export type Feature = "settings_library" | "generate" | "voice_input" | "image_generation";
@@ -141,26 +147,66 @@ export function planRank(plan: PlanId): number {
   return PLAN_ORDER.indexOf(plan);
 }
 
-export function hasFeature(plan: PlanId, feature: Feature): boolean {
+/**
+ * 機能が使えるかどうか。ベータ期間中(BETA_FULL_ACCESS)は
+ * プランによらず全機能を解放する。AI は BYOK のみで動くため
+ * 運営側に AI コストは発生しない。
+ */
+export function hasFeature(
+  plan: PlanId,
+  feature: Feature,
+  betaFullAccess: boolean = BETA_FULL_ACCESS,
+): boolean {
+  if (betaFullAccess) return true;
   return PLANS[plan].features.includes(feature);
+}
+
+/** 作品数上限に達したときの案内文。ベータ中は購入できないプランへ誘導しない */
+export function worksLimitMessage(
+  plan: PlanId,
+  limit: number,
+  betaFullAccess: boolean = BETA_FULL_ACCESS,
+): string {
+  if (betaFullAccess) {
+    return `ベータ期間中は作品 ${limit} 件までです。不要な作品を削除してからお試しください。`;
+  }
+  return `${PLANS[plan].name} プランは作品 ${limit} 件までです。プランをアップグレードしてください。`;
 }
 
 export function planPrice(plan: PlanId, interval: BillingInterval): number {
   return interval === "month" ? PLANS[plan].monthly : PLANS[plan].yearly;
 }
 
-/** プランごとの AI 利用上限 */
-export function aiLimits(plan: PlanId): {
+/**
+ * プランごとの AI 利用上限。
+ * ベータ期間中は入力文字数と画像枚数を全プランで底上げする。
+ * 回/分のレート制限は Workers 無料枠と悪用対策のため据え置く。
+ * textTokensPerMonth は運営 AI の月次枠で、ベータ中は運営 AI 自体を
+ * 提供しないため変更しない(BYOK はこの枠を使わない)。
+ */
+export function aiLimits(
+  plan: PlanId,
+  betaFullAccess: boolean = BETA_FULL_ACCESS,
+): {
   requestsPerMinute: number;
   maxInputChars: number;
   textTokensPerMonth: number;
   imagesPerMonth: number;
 } {
+  const base = PLANS[plan];
+  if (!betaFullAccess) {
+    return {
+      requestsPerMinute: base.aiRequestsPerMinute,
+      maxInputChars: base.aiMaxInputChars,
+      textTokensPerMonth: base.aiTextTokensPerMonth,
+      imagesPerMonth: base.aiImagesPerMonth,
+    };
+  }
   return {
-    requestsPerMinute: PLANS[plan].aiRequestsPerMinute,
-    maxInputChars: PLANS[plan].aiMaxInputChars,
-    textTokensPerMonth: PLANS[plan].aiTextTokensPerMonth,
-    imagesPerMonth: PLANS[plan].aiImagesPerMonth,
+    requestsPerMinute: base.aiRequestsPerMinute,
+    maxInputChars: Math.max(base.aiMaxInputChars, BETA_AI_MAX_INPUT_CHARS),
+    textTokensPerMonth: base.aiTextTokensPerMonth,
+    imagesPerMonth: Math.max(base.aiImagesPerMonth, BETA_IMAGES_PER_MONTH),
   };
 }
 
