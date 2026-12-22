@@ -51,22 +51,38 @@ export function isMistral(baseUrl: string): boolean {
 
 /**
  * 保存済み base URL の読み替え。
- * Mistral の通常 /v1 は native 形式で、OpenAI 互換クライアント向けは
- * 公式ドキュメント上 /openai/v1。旧プリセットで保存された設定も
- * そのまま動くよう、呼び出し時に互換パスへ寄せる。
+ * - 末尾に /chat/completions や /responses まで含めて貼られた base URL は
+ *   その分を剥がす（呼び出し側がパスを付けるため、二重になると 404 になる）。
+ * - Mistral の通常 /v1 は native 形式で、OpenAI 互換クライアント向けは
+ *   公式ドキュメント上 /openai/v1。パス不足（空・/）や旧プリセットの /v1 で
+ *   保存された設定もそのまま動くよう、呼び出し時に互換パスへ寄せる。
  */
 export function normalizeProviderBaseUrl(baseUrl: string): string {
-  const trimmed = baseUrl.replace(/\/+$/, "");
+  const trimmed = baseUrl.trim().replace(/\/+$/, "");
   try {
     const url = new URL(trimmed);
-    if (url.hostname === "api.mistral.ai" && url.pathname.replace(/\/+$/, "") === "/v1") {
-      url.pathname = "/openai/v1";
-      return url.toString().replace(/\/+$/, "");
+    let path = url.pathname.replace(/\/+$/, "");
+    path = path.replace(/\/(chat\/completions|responses)$/, "");
+    if (url.hostname === "api.mistral.ai") {
+      if (path === "" || path === "/v1" || path === "/openai" || path === "/openai/v1") {
+        path = "/openai/v1";
+      }
     }
+    url.pathname = path || "/";
+    return url.toString().replace(/\/+$/, "");
   } catch {
-    return trimmed;
+    return trimmed.replace(/\/(chat\/completions|responses)$/, "");
   }
-  return trimmed;
+}
+
+/**
+ * 実際に使うプロトコル。
+ * Mistral には OpenAI Responses / Anthropic Messages のルートが無く、
+ * 保存済み設定の protocol が何であっても 404（no Route matched）になるため、
+ * api.mistral.ai 宛ては常に OpenAI Chat Completions 形式で呼ぶ。
+ */
+export function resolveProviderProtocol<T extends string>(baseUrl: string, protocol: T): T | "openai_chat" {
+  return isMistral(baseUrl) ? "openai_chat" : protocol;
 }
 
 /** 接続失敗時に、ステータスから原因の当たりを日本語で添える */
@@ -78,8 +94,14 @@ export function providerErrorHint(status: number, detail: string): string {
   if (status === 402 || /subscription|payment|credit|billing/.test(d)) {
     return "プロバイダー側のプラン・残高で API 利用が止まっています。Mistral の無料モードは API 利用枠がない場合があります。";
   }
-  if (status === 404 || /invalid model|model.*not.*(found|available)|not available in your/.test(d)) {
+  if (/no route matched|route.*not.*(found|matched)|no such route/.test(d)) {
+    return "エンドポイント URL かプロトコル設定が合っていません。base URL とプロトコル（OpenAI Chat Completions 等）を確認してください。";
+  }
+  if (/invalid model|model.*not.*(found|available|exist)|not available in your|unknown model/.test(d)) {
     return "モデル名が存在しないか、このキーのプランでは使えないモデルです。モデル名とプランの利用可能モデルを確認してください。";
+  }
+  if (status === 404) {
+    return "エンドポイント URL かモデル名が合っていません。base URL・プロトコル設定とモデル名を確認してください。";
   }
   if (status === 429) {
     return "レート制限（短時間の上限）に当たっています。少し待ってから再試行してください。";

@@ -1,5 +1,10 @@
 import type { ProviderProtocol } from "./validate";
-import { formatProviderError, normalizeProviderBaseUrl, providerHeaders } from "./headers";
+import {
+  formatProviderError,
+  normalizeProviderBaseUrl,
+  providerHeaders,
+  resolveProviderProtocol,
+} from "./headers";
 
 export interface TestTarget {
   baseUrl: string;
@@ -49,19 +54,21 @@ export async function testConnection(
   target: TestTarget,
   timeoutMs = 20_000,
 ): Promise<TestResult> {
-  if (target.protocol === "openai_images" || target.protocol === "openrouter_images") {
+  const base = normalizeProviderBaseUrl(target.baseUrl);
+  // Mistral は保存済み protocol によらず Chat Completions で呼ぶ
+  const protocol = resolveProviderProtocol(base, target.protocol);
+  if (protocol === "openai_images" || protocol === "openrouter_images") {
     return {
       ok: false,
       message: "画像プロバイダーの接続テストは未対応です。表紙・キャラクター画像の生成から確認してください。",
     };
   }
-  const base = normalizeProviderBaseUrl(target.baseUrl);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     let res: Response;
-    if (target.protocol === "anthropic_messages") {
+    if (protocol === "anthropic_messages") {
       res = await fetch(`${base}/messages`, {
         method: "POST",
         headers: {
@@ -75,7 +82,7 @@ export async function testConnection(
         }),
         signal: controller.signal,
       });
-    } else if (target.protocol === "openai_responses") {
+    } else if (protocol === "openai_responses") {
       res = await fetch(`${base}/responses`, {
         method: "POST",
         headers: providerHeaders(base, target.apiKey),

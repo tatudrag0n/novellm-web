@@ -1,4 +1,10 @@
-import { formatProviderError, isMistral, normalizeProviderBaseUrl, providerHeaders } from "@/lib/byok/headers";
+import {
+  formatProviderError,
+  isMistral,
+  normalizeProviderBaseUrl,
+  providerHeaders,
+  resolveProviderProtocol,
+} from "@/lib/byok/headers";
 import type { ProviderWithKey } from "@/lib/byok/types";
 import { messageContentToString } from "./content";
 
@@ -116,20 +122,6 @@ function tokenParam(baseUrl: string, model: string): "max_tokens" | "max_complet
     : "max_tokens";
 }
 
-async function readError(res: Response): Promise<string> {
-  try {
-    const text = await res.text();
-    try {
-      const json = JSON.parse(text) as { error?: { message?: string } };
-      return json.error?.message ?? text.slice(0, 300);
-    } catch {
-      return text.slice(0, 300);
-    }
-  } catch {
-    return "";
-  }
-}
-
 /**
  * ユーザーの BYOK キーでテキスト生成を呼ぶ。
  * OpenAI Chat / Anthropic Messages / OpenAI Responses の 3 プロトコルに対応。
@@ -139,9 +131,11 @@ export async function callTextProvider(
   timeoutMs = 120_000,
 ): Promise<TextCallResult> {
   const base = normalizeProviderBaseUrl(req.provider.baseUrl);
+  // Mistral は保存済み protocol によらず Chat Completions で呼ぶ
+  const protocol = resolveProviderProtocol(base, req.provider.protocol);
   const startedAt = Date.now();
   console.log(
-    `[ai] start provider=${req.provider.label} model=${req.provider.model} protocol=${req.provider.protocol} inputChars=${req.user.length}`,
+    `[ai] start provider=${req.provider.label} model=${req.provider.model} protocol=${protocol} inputChars=${req.user.length}`,
   );
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -151,7 +145,7 @@ export async function callTextProvider(
     let text = "";
     let usage: TextCallResult["usage"];
 
-    if (req.provider.protocol === "anthropic_messages") {
+    if (protocol === "anthropic_messages") {
       const messages =
         req.messages && req.messages.length > 0
           ? sanitizeConversationMessages(req.messages)
@@ -174,8 +168,10 @@ export async function callTextProvider(
         content?: Array<{ type?: string; text?: string }>;
         usage?: { input_tokens?: number; output_tokens?: number };
         error?: { message?: string };
+        detail?: string;
+        message?: string;
       } | null;
-      if (!res.ok) throw new Error(`HTTP ${res.status}: ${data?.error?.message ?? (await readError(res))}`);
+      if (!res.ok) throw new Error(formatProviderError(res.status, data?.detail ?? data?.message ?? data?.error?.message ?? ""));
       text = (data?.content ?? [])
         .filter((c) => c.type === "text" && typeof c.text === "string")
         .map((c) => c.text)
@@ -186,7 +182,7 @@ export async function callTextProvider(
           outputTokens: data.usage.output_tokens ?? 0,
         };
       }
-    } else if (req.provider.protocol === "openai_responses") {
+    } else if (protocol === "openai_responses") {
       const promptInput =
         req.messages && req.messages.length > 0
           ? `${req.system}\n\n` +
@@ -209,8 +205,10 @@ export async function callTextProvider(
         output?: Array<{ content?: Array<{ text?: string }> }>;
         usage?: { input_tokens?: number; output_tokens?: number };
         error?: { message?: string };
+        detail?: string;
+        message?: string;
       } | null;
-      if (!res.ok) throw new Error(`HTTP ${res.status}: ${data?.error?.message ?? (await readError(res))}`);
+      if (!res.ok) throw new Error(formatProviderError(res.status, data?.detail ?? data?.message ?? data?.error?.message ?? ""));
       text =
         data?.output_text ??
         (data?.output ?? [])
@@ -240,6 +238,8 @@ export async function callTextProvider(
           cost?: number;
         };
         error?: { message?: string };
+        detail?: string;
+        message?: string;
       };
       // 推論モデルは思考トークンで上限を使い切ることがあるため、
       // 空応答 + finish_reason=length なら上限を増やして 1 回だけ再試行する
@@ -311,7 +311,7 @@ export async function callTextProvider(
           data = null;
         }
         if (!res.ok) {
-          throw new Error(formatProviderError(res.status, data?.error?.message ?? rawBody.slice(0, 300)));
+          throw new Error(formatProviderError(res.status, data?.detail ?? data?.message ?? data?.error?.message ?? rawBody.slice(0, 300)));
         }
         const choice = data?.choices?.[0];
         text = messageContentToString(choice?.message?.content);
