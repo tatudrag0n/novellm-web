@@ -23,7 +23,7 @@ describe("testConnection", () => {
     expect(result.ok).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0][0]).toBe(
-      "https://api.mistral.ai/openai/v1/chat/completions",
+      "https://api.mistral.ai/v1/chat/completions",
     );
   });
 
@@ -43,7 +43,7 @@ describe("testConnection", () => {
       });
       expect(result.ok).toBe(true);
       expect(fetchMock.mock.calls[0][0]).toBe(
-        "https://api.mistral.ai/openai/v1/chat/completions",
+        "https://api.mistral.ai/v1/chat/completions",
       );
     }
   });

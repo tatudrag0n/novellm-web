@@ -7,38 +7,35 @@ import {
 } from "./headers";
 
 describe("normalizeProviderBaseUrl", () => {
-  it("旧 Mistral プリセットの /v1 を OpenAI 互換パスへ読み替える", () => {
-    expect(normalizeProviderBaseUrl("https://api.mistral.ai/v1")).toBe(
-      "https://api.mistral.ai/openai/v1",
-    );
-    expect(normalizeProviderBaseUrl("https://api.mistral.ai/v1/")).toBe(
-      "https://api.mistral.ai/openai/v1",
-    );
-  });
-
-  it("Mistral のパス不足を互換パスへ寄せる", () => {
+  it("Mistral は保存済みパスによらず公式の通常経路 /v1 へ寄せる", () => {
     for (const base of [
       "https://api.mistral.ai",
       "https://api.mistral.ai/",
+      "https://api.mistral.ai/v1",
+      "https://api.mistral.ai/v1/",
       "https://api.mistral.ai/openai",
+      "https://api.mistral.ai/openai/v1",
       "https://api.mistral.ai/openai/v1/",
     ]) {
-      expect(normalizeProviderBaseUrl(base)).toBe("https://api.mistral.ai/openai/v1");
+      expect(normalizeProviderBaseUrl(base)).toBe("https://api.mistral.ai/v1");
     }
   });
 
   it("末尾の /chat/completions・/responses を剥がす", () => {
     expect(
       normalizeProviderBaseUrl("https://api.mistral.ai/openai/v1/chat/completions"),
-    ).toBe("https://api.mistral.ai/openai/v1");
+    ).toBe("https://api.mistral.ai/v1");
     expect(normalizeProviderBaseUrl("https://api.mistral.ai/openai/v1/responses")).toBe(
-      "https://api.mistral.ai/openai/v1",
+      "https://api.mistral.ai/v1",
+    );
+    expect(normalizeProviderBaseUrl("https://api.mistral.ai/v1/chat/completions")).toBe(
+      "https://api.mistral.ai/v1",
     );
     expect(normalizeProviderBaseUrl("https://api.mistral.ai/v1/responses/")).toBe(
-      "https://api.mistral.ai/openai/v1",
+      "https://api.mistral.ai/v1",
     );
     expect(normalizeProviderBaseUrl("https://api.mistral.ai/responses")).toBe(
-      "https://api.mistral.ai/openai/v1",
+      "https://api.mistral.ai/v1",
     );
     expect(normalizeProviderBaseUrl("https://api.openai.com/v1/chat/completions")).toBe(
       "https://api.openai.com/v1",
@@ -48,13 +45,11 @@ describe("normalizeProviderBaseUrl", () => {
     );
   });
 
-  it("互換パスと他プロバイダーはそのまま", () => {
-    expect(normalizeProviderBaseUrl("https://api.mistral.ai/openai/v1")).toBe(
-      "https://api.mistral.ai/openai/v1",
-    );
+  it("他プロバイダーはそのまま", () => {
     expect(normalizeProviderBaseUrl("https://api.deepseek.com/v1")).toBe(
       "https://api.deepseek.com/v1",
     );
+    expect(isMistral("https://api.mistral.ai/v1")).toBe(true);
     expect(isMistral("https://api.mistral.ai/openai/v1")).toBe(true);
     expect(isMistral("https://api.deepseek.com/v1")).toBe(false);
   });
@@ -68,7 +63,7 @@ describe("resolveProviderProtocol", () => {
       "openai_images",
       "openai_chat",
     ] as const) {
-      expect(resolveProviderProtocol("https://api.mistral.ai/openai/v1", protocol)).toBe(
+      expect(resolveProviderProtocol("https://api.mistral.ai/v1", protocol)).toBe(
         "openai_chat",
       );
       expect(resolveProviderProtocol("https://api.mistral.ai", protocol)).toBe("openai_chat");

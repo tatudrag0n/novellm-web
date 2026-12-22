@@ -53,9 +53,10 @@ export function isMistral(baseUrl: string): boolean {
  * 保存済み base URL の読み替え。
  * - 末尾に /chat/completions や /responses まで含めて貼られた base URL は
  *   その分を剥がす（呼び出し側がパスを付けるため、二重になると 404 になる）。
- * - Mistral の通常 /v1 は native 形式で、OpenAI 互換クライアント向けは
- *   公式ドキュメント上 /openai/v1。パス不足（空・/）や旧プリセットの /v1 で
- *   保存された設定もそのまま動くよう、呼び出し時に互換パスへ寄せる。
+ * - Mistral は公式の通常経路 /v1（Chat Completions 形式を受け付ける）を使う。
+ *   /openai/v1 はプレビューで、アカウント側で有効でないと認証付きでも
+ *   404（no Route matched）になる場合があるため使わない。パス不足（空・/）や
+ *   一時期のプリセットで保存された /openai/v1 も、呼び出し時に /v1 へ寄せる。
  */
 export function normalizeProviderBaseUrl(baseUrl: string): string {
   const trimmed = baseUrl.trim().replace(/\/+$/, "");
@@ -65,7 +66,7 @@ export function normalizeProviderBaseUrl(baseUrl: string): string {
     path = path.replace(/\/(chat\/completions|responses)$/, "");
     if (url.hostname === "api.mistral.ai") {
       if (path === "" || path === "/v1" || path === "/openai" || path === "/openai/v1") {
-        path = "/openai/v1";
+        path = "/v1";
       }
     }
     url.pathname = path || "/";
