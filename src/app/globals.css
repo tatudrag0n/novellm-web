@@ -722,9 +722,9 @@ body {
   --frame-radius-sm: 0px;
   --frame-shadow: 0 0 0 rgba(0, 0, 0, 0);
   --frame-outline: 1px solid rgba(168, 58, 32, 0.45);
-  --frame-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M27 1H1v26' fill='none' stroke='%23a83a20' stroke-opacity='.55' stroke-width='2'/%3E%3Cpath d='M27 6H6v21' fill='none' stroke='%23a83a20' stroke-opacity='.35'/%3E%3C/svg%3E");
-  --frame-ornament-size: 26px;
-  --frame-ornament-position: top 3px left 3px;
+  --frame-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M27 1H1v26' fill='none' stroke='%23a83a20' stroke-opacity='.38' stroke-width='2'/%3E%3Cpath d='M27 6H6v21' fill='none' stroke='%23a83a20' stroke-opacity='.22'/%3E%3C/svg%3E");
+  --frame-ornament-size: 18px;
+  --frame-ornament-position: top 2px left 2px;
 }
 
 [data-theme="sakura"] {
@@ -732,9 +732,9 @@ body {
   --frame-radius-sm: 10px 4px 10px 4px;
   --frame-shadow: 0 2px 10px rgba(190, 18, 60, 0.1);
   --frame-outline: none;
-  --frame-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg transform='rotate(35 12 12)'%3E%3Cpath d='M12 1c5.5 5.5 5.5 13 0 22-5.5-9-5.5-16.5 0-22z' fill='%23f472b6' fill-opacity='.5'/%3E%3C/g%3E%3C/svg%3E");
-  --frame-ornament-size: 20px;
-  --frame-ornament-position: top 4px right 5px;
+  --frame-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg transform='rotate(35 12 12)'%3E%3Cpath d='M12 1c5.5 5.5 5.5 13 0 22-5.5-9-5.5-16.5 0-22z' fill='%23f472b6' fill-opacity='.3'/%3E%3C/g%3E%3C/svg%3E");
+  --frame-ornament-size: 13px;
+  --frame-ornament-position: top 2px right 2px;
 }
 
 [data-theme="mori"] {
@@ -742,9 +742,9 @@ body {
   --frame-radius-sm: 3px 12px 3px 12px;
   --frame-shadow: 0 2px 8px rgba(22, 101, 52, 0.12);
   --frame-outline: none;
-  --frame-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M21 3C11 3 4 10 3 21c11-1 18-8 18-18z' fill='%2322c55e' fill-opacity='.45'/%3E%3Cpath d='M4 20C8 14 14 8 20 4' fill='none' stroke='%23166534' stroke-opacity='.5'/%3E%3C/svg%3E");
-  --frame-ornament-size: 20px;
-  --frame-ornament-position: top 4px right 5px;
+  --frame-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M21 3C11 3 4 10 3 21c11-1 18-8 18-18z' fill='%2322c55e' fill-opacity='.28'/%3E%3Cpath d='M4 20C8 14 14 8 20 4' fill='none' stroke='%23166534' stroke-opacity='.3'/%3E%3C/svg%3E");
+  --frame-ornament-size: 13px;
+  --frame-ornament-position: top 2px right 2px;
 }
 
 [data-theme="yuki"] {
@@ -752,9 +752,9 @@ body {
   --frame-radius-sm: 4px;
   --frame-shadow: 0 1px 8px rgba(3, 105, 161, 0.14);
   --frame-outline: none;
-  --frame-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='%2338bdf8' stroke-opacity='.65' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17'/%3E%3Cpath d='M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3' fill='none'/%3E%3C/g%3E%3C/svg%3E");
-  --frame-ornament-size: 18px;
-  --frame-ornament-position: top 4px right 5px;
+  --frame-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='%2338bdf8' stroke-opacity='.42' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17'/%3E%3Cpath d='M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3' fill='none'/%3E%3C/g%3E%3C/svg%3E");
+  --frame-ornament-size: 12px;
+  --frame-ornament-position: top 2px right 2px;
 }
 
 [data-theme="yozora"] {
@@ -762,9 +762,9 @@ body {
   --frame-radius-sm: 8px;
   --frame-shadow: 0 0 0 1px rgba(56, 189, 248, 0.18), 0 0 14px rgba(56, 189, 248, 0.1);
   --frame-outline: none;
-  --frame-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z' fill='%23fde68a' fill-opacity='.75'/%3E%3C/svg%3E");
-  --frame-ornament-size: 16px;
-  --frame-ornament-position: top 5px right 6px;
+  --frame-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z' fill='%23fde68a' fill-opacity='.5'/%3E%3C/svg%3E");
+  --frame-ornament-size: 11px;
+  --frame-ornament-position: top 2px right 2px;
 }
 
 [data-theme="neko"] {
@@ -773,11 +773,11 @@ body {
   --frame-shadow: 0 2px 0 rgba(138, 75, 42, 0.22);
   --frame-outline: none;
   --frame-ornament:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpolygon points='3,20 7,2 20,20' fill='%238a4b2a' fill-opacity='.5'/%3E%3Cpolygon points='8,18 10,8 16,18' fill='%23f9a8c9' fill-opacity='.65'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpolygon points='21,20 17,2 4,20' fill='%238a4b2a' fill-opacity='.5'/%3E%3Cpolygon points='16,18 14,8 8,18' fill='%23f9a8c9' fill-opacity='.65'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23e58bb1' fill-opacity='.55'%3E%3Cellipse cx='12' cy='16' rx='5.2' ry='4.2'/%3E%3Cellipse cx='4.6' cy='10.5' rx='2.1' ry='2.8' transform='rotate(-18 4.6 10.5)'/%3E%3Cellipse cx='9' cy='7.2' rx='2.2' ry='3' transform='rotate(-6 9 7.2)'/%3E%3Cellipse cx='15' cy='7.2' rx='2.2' ry='3' transform='rotate(6 15 7.2)'/%3E%3Cellipse cx='19.4' cy='10.5' rx='2.1' ry='2.8' transform='rotate(18 19.4 10.5)'/%3E%3C/g%3E%3C/svg%3E");
-  --frame-ornament-size: 19px 15px, 19px 15px, 20px;
-  --frame-ornament-position: top 1px left 8px, top 1px right 8px, bottom 4px right 6px;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpolygon points='3,20 7,2 20,20' fill='%238a4b2a' fill-opacity='.38'/%3E%3Cpolygon points='8,18 10,8 16,18' fill='%23f9a8c9' fill-opacity='.45'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpolygon points='21,20 17,2 4,20' fill='%238a4b2a' fill-opacity='.38'/%3E%3Cpolygon points='16,18 14,8 8,18' fill='%23f9a8c9' fill-opacity='.45'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23e58bb1' fill-opacity='.3'%3E%3Cellipse cx='12' cy='16' rx='5.2' ry='4.2'/%3E%3Cellipse cx='4.6' cy='10.5' rx='2.1' ry='2.8' transform='rotate(-18 4.6 10.5)'/%3E%3Cellipse cx='9' cy='7.2' rx='2.2' ry='3' transform='rotate(-6 9 7.2)'/%3E%3Cellipse cx='15' cy='7.2' rx='2.2' ry='3' transform='rotate(6 15 7.2)'/%3E%3Cellipse cx='19.4' cy='10.5' rx='2.1' ry='2.8' transform='rotate(18 19.4 10.5)'/%3E%3C/g%3E%3C/svg%3E");
+  --frame-ornament-size: 15px 11px, 15px 11px, 14px;
+  --frame-ornament-position: top 0 left 7px, top 0 right 7px, bottom 2px right 3px;
 }
 
 [data-theme="umi"] {
@@ -786,10 +786,10 @@ body {
   --frame-shadow: 0 3px 10px rgba(3, 109, 122, 0.14);
   --frame-outline: none;
   --frame-ornament:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 10'%3E%3Cpath d='M0 6Q7 0 14 6T28 6' fill='none' stroke='%23036d7a' stroke-opacity='.5' stroke-width='1.8'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%230ea5b7' stroke-opacity='.55' stroke-width='1.6'%3E%3Ccircle cx='15' cy='9' r='5.5'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3C/g%3E%3C/svg%3E");
-  --frame-ornament-size: 28px 10px, 20px;
-  --frame-ornament-position: bottom 2px left 0, top 4px right 5px;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 10'%3E%3Cpath d='M0 6Q7 0 14 6T28 6' fill='none' stroke='%23036d7a' stroke-opacity='.34' stroke-width='1.8'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%230ea5b7' stroke-opacity='.36' stroke-width='1.6'%3E%3Ccircle cx='15' cy='9' r='5.5'/%3E%3Ccircle cx='6' cy='17' r='3'/%3E%3C/g%3E%3C/svg%3E");
+  --frame-ornament-size: 28px 8px, 13px;
+  --frame-ornament-position: bottom 1px left 0, top 2px right 2px;
   --frame-ornament-repeat: repeat-x, no-repeat;
 }
 
@@ -798,13 +798,13 @@ body {
   --frame-radius-sm: 2px;
   --frame-shadow: 0 0 12px rgba(212, 160, 23, 0.12);
   --frame-outline: 1px solid rgba(212, 160, 23, 0.55);
-  --frame-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M27 1H1v26' fill='none' stroke='%23d4a017' stroke-opacity='.7' stroke-width='2'/%3E%3Crect x='3.5' y='3.5' width='5' height='5' transform='rotate(45 6 6)' fill='%23d4a017' fill-opacity='.8'/%3E%3C/svg%3E");
-  --frame-ornament-size: 26px;
-  --frame-ornament-position: top 3px left 3px;
+  --frame-ornament: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M27 1H1v26' fill='none' stroke='%23d4a017' stroke-opacity='.48' stroke-width='2'/%3E%3Crect x='3.5' y='3.5' width='5' height='5' transform='rotate(45 6 6)' fill='%23d4a017' fill-opacity='.55'/%3E%3C/svg%3E");
+  --frame-ornament-size: 18px;
+  --frame-ornament-position: top 2px left 2px;
 }
 
 
-/* 装丁: 墨の外罫＋真鍮の補助罫、四隅に朱の小菱形、面に青海波と原稿罫をうっすら */
+/* 装丁: 墨の外罫＋真鍮の補助罫、四隅に朱の小菱形、面に青海波をうっすら（原稿罫は文字と交差するため廃止） */
 [data-theme="soutei"] {
   --frame-radius: 2px;
   --frame-radius-sm: 2px;
@@ -815,34 +815,48 @@ body {
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect x='2.2' y='2.2' width='5.6' height='5.6' transform='rotate(45 5 5)' fill='%23b33a2b'/%3E%3C/svg%3E"),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect x='2.2' y='2.2' width='5.6' height='5.6' transform='rotate(45 5 5)' fill='%23b33a2b'/%3E%3C/svg%3E"),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect x='2.2' y='2.2' width='5.6' height='5.6' transform='rotate(45 5 5)' fill='%23b33a2b'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 24'%3E%3Cg fill='none' stroke='%23d8d5cc' stroke-opacity='.6'%3E%3Cpath d='M0 24a24 24 0 0 1 48 0'/%3E%3Cpath d='M8 24a16 16 0 0 1 32 0'/%3E%3Cpath d='M16 24a8 8 0 0 1 16 0'/%3E%3Cpath d='M-24 12a24 24 0 0 1 48 0'/%3E%3Cpath d='M24 12a24 24 0 0 1 48 0'/%3E%3C/g%3E%3C/svg%3E"),
-    linear-gradient(to bottom, transparent 31px, rgba(216, 213, 204, 0.4) 32px);
-  --frame-ornament-size: 9px, 9px, 9px, 9px, 48px 24px, 100% 32px;
-  --frame-ornament-position: top 3px left 3px, top 3px right 3px, bottom 3px left 3px, bottom 3px right 3px, 0 0, 0 0;
-  --frame-ornament-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat, repeat;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 24'%3E%3Cg fill='none' stroke='%23d8d5cc' stroke-opacity='.34'%3E%3Cpath d='M0 24a24 24 0 0 1 48 0'/%3E%3Cpath d='M8 24a16 16 0 0 1 32 0'/%3E%3Cpath d='M16 24a8 8 0 0 1 16 0'/%3E%3Cpath d='M-24 12a24 24 0 0 1 48 0'/%3E%3Cpath d='M24 12a24 24 0 0 1 48 0'/%3E%3C/g%3E%3C/svg%3E");
+  --frame-ornament-size: 7px, 7px, 7px, 7px, 48px 24px;
+  --frame-ornament-position: top 2px left 2px, top 2px right 2px, bottom 2px left 2px, bottom 2px right 2px, 0 0;
+  --frame-ornament-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
 }
 
 :where(div, section, article, aside, form, fieldset, figure, li, p, a)[class~="border"]:not([class*="rounded-full"]) {
   border-radius: var(--frame-radius, 0);
   outline: var(--frame-outline, none);
-  outline-offset: -4px;
+  outline-offset: -3px;
 }
 
 :where(button, input, textarea, select)[class~="border"]:not([class*="rounded-full"]) {
   border-radius: var(--frame-radius-sm, 0);
   outline: var(--frame-outline, none);
-  outline-offset: -4px;
+  outline-offset: -3px;
 }
 
 :where(div, section, article, aside, form, fieldset, figure, li, p, a, button, input, textarea, select)[class~="border"]:not([class*="shadow"]) {
   box-shadow: var(--frame-shadow, none);
 }
 
-:where(div, section, article, aside, form, figure, li)[class~="border"] {
+:where(div, section, article, aside, form, figure, li)[class~="border"]:not([class*="shadow"]) {
   background-image: var(--frame-ornament, none);
   background-size: var(--frame-ornament-size, auto);
   background-position: var(--frame-ornament-position, top right);
   background-repeat: var(--frame-ornament-repeat, no-repeat);
+}
+
+/*
+ * 本文を読む・書く面とチャット吹き出しには装飾を敷かない。
+ * 角のモチーフや文様が文字と重なって読みにくくなるためで、
+ * 枠の形・影・色のテーマ差はそのまま残る。
+ */
+.novel-editor-container[class~="border"],
+.novel-editor-container [class~="border"],
+.chat-history-item [class~="border"] {
+  background-image: none;
+}
+
+.novel-editor-container[class~="border"] {
+  outline: none;
 }
 
 /* フォーカスリングは枠装飾の outline より優先する */
@@ -1520,6 +1534,6 @@ html.theme-animating *::after {
 
 @media (prefers-reduced-motion: reduce) {
   [data-theme="soutei"] .motion-card:hover {
-    outline-offset: -4px;
+    outline-offset: -3px;
   }
 }
