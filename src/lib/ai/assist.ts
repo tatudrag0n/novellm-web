@@ -5,7 +5,7 @@ import {
   callTextProvider,
   ClientCallRequiredError,
   isLocalProvider,
-  isSarashina,
+  isClientCallProvider,
 } from "./client";
 import { ASSIST_SYSTEM, assistUser } from "./assist-prompts";
 import { recordAiUsage } from "./quota";
@@ -29,7 +29,7 @@ export interface AssistInput {
   providerId?: string;
   /**
    * クライアント実行済みの編集結果。
-   * Sarashina / ローカル LLM はサーバーから叩けないため、1 回目は
+   * クライアント実行プロバイダー / ローカル LLM はサーバーから叩けないため、1 回目は
    * ClientCallRequiredError を投げ、クライアントが取得した結果をここに入れて再送する。
    */
   clientText?: string;
@@ -91,7 +91,7 @@ export function normalizeAssistText(raw: string): string {
  *    該当すれば AI を呼ばずに即座に整形して `{ local: true }` を返す。
  * 2. 該当しなければ AI に投げる。既存の `translateToEnglish`(src/lib/ai/translate.ts)と同じ契約:
  *    - プランからテキストプロバイダーを解決する
- *    - Sarashina / ローカル LLM は `ClientCallRequiredError` を投げ、
+ *    - クライアント実行プロバイダー / ローカル LLM は `ClientCallRequiredError` を投げ、
  *      クライアント実行結果(`clientText`)を受け取って再開する
  *    - それ以外はサーバー側で呼び、利用量を記録する
  *
@@ -142,7 +142,7 @@ export async function runAssist(userId: string, input: AssistInput): Promise<Ass
     };
   }
 
-  if (isSarashina(provider.baseUrl) || isLocalProvider(provider.baseUrl)) {
+  if (isClientCallProvider(provider.baseUrl) || isLocalProvider(provider.baseUrl)) {
     throw new ClientCallRequiredError({
       provider: {
         baseUrl: provider.baseUrl,

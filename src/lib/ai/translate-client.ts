@@ -54,7 +54,7 @@ function toUserMessage(error: unknown): string {
  * 選択範囲を英語へ翻訳する(ツールバーから 1 関数で呼べるクライアントヘルパー)。
  *
  * - `/api/ai/translate` を叩く
- * - プロバイダーがクライアント実行を要求した場合(Sarashina / ローカル LLM)は
+ * - プロバイダーがクライアント実行を要求した場合(クライアント実行プロバイダー / ローカル LLM)は
  *   AI チャットと同じく client-executor 経由で実行し、結果を再送する
  * - 失敗時は必ず日本語のメッセージを持つ Error を投げる
  *

@@ -12,7 +12,7 @@ import {
   ClientCallRequiredError,
   callTextProvider,
   isLocalProvider,
-  isSarashina,
+  isClientCallProvider,
   sanitizeConversationMessages,
 } from "./client";
 import { recordAiUsage } from "./quota";
@@ -275,7 +275,7 @@ export async function runWorkChat(userId: string, input: WorkChatInput): Promise
   let text: string;
   if (input.clientText) {
     text = input.clientText;
-  } else if (isSarashina(provider.baseUrl) || isLocalProvider(provider.baseUrl)) {
+  } else if (isClientCallProvider(provider.baseUrl) || isLocalProvider(provider.baseUrl)) {
     throw new ClientCallRequiredError({
       provider: {
         baseUrl: provider.baseUrl,

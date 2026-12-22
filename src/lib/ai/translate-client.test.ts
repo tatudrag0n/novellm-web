@@ -37,7 +37,7 @@ function stubFetch(...responses: StubResponse[]): FetchCall[] {
   return calls;
 }
 
-/** サーバーがクライアント実行(Sarashina / ローカル LLM)を要求したときの応答 */
+/** サーバーがクライアント実行(クライアント実行プロバイダー / ローカル LLM)を要求したときの応答 */
 const CLIENT_CALL_PAYLOAD = {
   clientCall: true,
   provider: {
@@ -49,7 +49,7 @@ const CLIENT_CALL_PAYLOAD = {
 };
 
 /** クライアント実行したときの chat/completions 応答 */
-const SARASHINA_RESPONSE: StubResponse = {
+const CLIENT_CALL_RESPONSE: StubResponse = {
   text: JSON.stringify({ choices: [{ message: { content: "The dragon flew." } }] }),
 };
 
@@ -95,7 +95,7 @@ describe("requestEnglishTranslation: ボディ組み立て", () => {
   it("clientCall の再送でも providerId を維持する", async () => {
     const calls = stubFetch(
       { json: CLIENT_CALL_PAYLOAD },
-      SARASHINA_RESPONSE,
+      CLIENT_CALL_RESPONSE,
       { json: { text: "The dragon flew." } },
     );
 

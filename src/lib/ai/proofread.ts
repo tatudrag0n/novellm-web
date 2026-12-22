@@ -1,7 +1,7 @@
 import { getEffectivePlan } from "@/lib/billing/store";
 import { aiLimits } from "@/lib/billing/plans";
 import { getDoc } from "@/lib/works/store";
-import { callTextProvider, extractJson, isSarashina, isLocalProvider, ClientCallRequiredError } from "./client";
+import { callTextProvider, extractJson, isClientCallProvider, isLocalProvider, ClientCallRequiredError } from "./client";
 import { PROOFREAD_SYSTEM, proofreadUser } from "./prompts";
 import { insertFindings, type AiFindingRow, type NormalizedFinding } from "./store";
 import { recordAiUsage } from "./quota";
@@ -70,7 +70,7 @@ export async function runProofread(
   let resultText: string;
 if (input.clientText) {
   resultText = input.clientText;
-} else if (isSarashina(provider.baseUrl)) {
+} else if (isClientCallProvider(provider.baseUrl)) {
   throw new ClientCallRequiredError({
     provider: {
       baseUrl: provider.baseUrl,

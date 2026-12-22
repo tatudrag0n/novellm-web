@@ -11,7 +11,7 @@ import {
 } from "@/lib/db/schema";
 import { getSettingDocument } from "@/lib/settings/store";
 import type { ExpressionType } from "@/lib/expressions/types";
-import { callTextProvider, extractJson, isSarashina, isLocalProvider, ClientCallRequiredError } from "./client";
+import { callTextProvider, extractJson, isClientCallProvider, isLocalProvider, ClientCallRequiredError } from "./client";
 import { DISTRIBUTE_SYSTEM, distributeUser } from "./prompts";
 import { recordAiUsage } from "./quota";
 import { resolveTextProvider } from "./system-provider";
@@ -297,7 +297,7 @@ export async function planDistribution(
   let resultText: string;
 if (input.clientText) {
   resultText = input.clientText;
-} else if (isSarashina(provider.baseUrl)) {
+} else if (isClientCallProvider(provider.baseUrl)) {
   throw new ClientCallRequiredError({
     provider: {
       baseUrl: provider.baseUrl,

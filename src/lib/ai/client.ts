@@ -15,8 +15,6 @@ export interface TextCallRequest {
   reasoningEffort?: "low" | "medium" | "high";
 }
 
-/** Sarashina (SB Intuitions) は Cloudflare Workers 等のデータセンター IP から 403 になるため、
- *  クライアント側から直接呼び出す必要がある。 */
 /** ローカル実行の LM Studio / Ollama 等はサーバーから到達できないため、クライアント側から直接呼び出す必要がある。 */
 export function isLocalProvider(baseUrl: string): boolean {
   try {
@@ -26,7 +24,9 @@ export function isLocalProvider(baseUrl: string): boolean {
     return false;
   }
 }
-export function isSarashina(baseUrl: string): boolean {
+export function isClientCallProvider(baseUrl: string): boolean {
+  // 旧プリセットで保存済みのプロバイダーは、データセンター IP から
+  // 403 になるためクライアント側から直接呼び出す（新規追加の選択肢には出さない）
   return /sarashina/i.test(baseUrl);
 }
 

@@ -15,7 +15,7 @@ function toNetworkError(e: unknown): Error {
   return e instanceof Error ? e : new Error(String(e));
 }
 
-export async function testSarashinaClient(
+export async function testClientProvider(
   baseUrl: string,
   model: string,
   apiKey: string,
@@ -43,7 +43,7 @@ export async function testSarashinaClient(
     return { ok: false, message: (e as Error).message };
   }
 }
-export async function callSarashinaClient(
+export async function callClientProvider(
   provider: { baseUrl: string; model: string; apiKey: string },
   request: {
     system: string;
@@ -80,11 +80,11 @@ export async function callSarashinaClient(
     throw toNetworkError(e);
   }
   const text = await res.text();
-  if (!res.ok) throw new Error(`Sarashina HTTP ${res.status}: ${text.slice(0, 300)}`);
+  if (!res.ok) throw new Error(`プロバイダー HTTP ${res.status}: ${text.slice(0, 300)}`);
   const data = JSON.parse(text) as { choices?: Array<{ message?: { content?: unknown } }> };
   // content は配列形式で返ることがあるため必ず文字列へ正規化する
   const content = messageContentToString(data.choices?.[0]?.message?.content);
-  if (!content.trim()) throw new Error("Sarashina からの応答が空でした");
+  if (!content.trim()) throw new Error("プロバイダーからの応答が空でした");
   return content;
 }
 
@@ -174,7 +174,7 @@ export async function callAiEndpoint<T = unknown>(url: string, body: Record<stri
   let data = await readEndpointResponse(res);
   assertNoErrorLine(data);
   if (data?.clientCall && data?.provider && data?.request) {
-    const text = await callSarashinaClient(data.provider, data.request);
+    const text = await callClientProvider(data.provider, data.request);
     const res2 = await postAiEndpoint(url, { ...body, clientText: text });
     data = await readEndpointResponse(res2);
     assertNoErrorLine(data);

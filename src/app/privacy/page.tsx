@@ -44,7 +44,7 @@ export default function PrivacyPage() {
         </p>
         <p>
           AI 機能の実行時には、利用者が設定した AI プロバイダー
-          (OpenCode Go / Sarashina / OpenAI / Anthropic / OpenRouter 等)へ、
+          (OpenAI / Anthropic / Google / Mistral / xAI / DeepSeek / OpenRouter 等)へ、
           作品本文・設定資料・人物設定・指示文(プロンプト)等が送信されます。
           送信の目的は AI 機能の実行そのものであり、送信先・保存期間・学習利用の有無は
           各プロバイダーの規約に従います。AI プロバイダーは海外事業者である場合があり、

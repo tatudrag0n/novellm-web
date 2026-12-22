@@ -37,7 +37,7 @@ const SECTIONS: Array<{ title: string; items: Array<{ q: string; a: string }> }>
       },
       {
         q: "どのプロバイダーに対応していますか?",
-        a: "OpenCode Go / Sarashina / OpenAI / Anthropic / OpenRouter / LM Studio / Ollama に対応しています。AI設定から登録してください。",
+        a: "OpenAI / Anthropic (Claude) / Google Gemini / Mistral / xAI (Grok) / DeepSeek / OpenRouter / OpenCode Go / LM Studio / Ollama に対応しています。AI設定から登録してください。",
       },
       {
         q: "AI がタイムアウトします。",

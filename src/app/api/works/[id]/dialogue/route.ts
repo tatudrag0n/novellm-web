@@ -41,7 +41,7 @@ export async function GET(
 
 /**
  * 対話を生成する。sessionId があればそのセッションへ追記し、なければ新規セッションを作る。
- * Sarashina / ローカル LLM の場合は { clientCall: true, ... } を返し、
+ * クライアント実行プロバイダー / ローカル LLM の場合は { clientCall: true, ... } を返し、
  * クライアントが実行結果を clientText に入れて再送する（1回目は何も保存しない）。
  */
 export async function POST(

@@ -267,7 +267,7 @@ describe("chat", () => {
     expect(result.actions).toHaveLength(1);
   });
 
-  it("throws ClientCallRequiredError for Sarashina / local providers with messages", async () => {
+  it("throws ClientCallRequiredError for client-call / local providers with messages", async () => {
     mockedResolveProvider.mockResolvedValue(
       makeProvider({ baseUrl: "https://sarashina.example.com/v1" }) as never,
     );

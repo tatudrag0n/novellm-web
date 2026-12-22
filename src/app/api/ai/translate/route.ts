@@ -17,7 +17,7 @@ const Schema = z.object({
 /**
  * 選択範囲の英訳。
  * 既存の /api/ai/proofread と同じ認証・レート制限・クォータ・エラー形式に揃える。
- * Sarashina / ローカル LLM のときは { clientCall: true, ... } を返し、
+ * クライアント実行プロバイダー / ローカル LLM のときは { clientCall: true, ... } を返し、
  * クライアントが実行した結果を clientText として再送する。
  */
 export async function POST(request: Request) {

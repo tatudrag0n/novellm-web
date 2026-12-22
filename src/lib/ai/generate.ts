@@ -2,7 +2,7 @@ import { getEffectivePlan } from "@/lib/billing/store";
 import { getDoc, getUnitWorkId } from "@/lib/works/store";
 import { listCharactersForWork } from "@/lib/characters/store";
 import { listTermsForWork } from "@/lib/world/store";
-import { callTextProvider, isSarashina, isLocalProvider, ClientCallRequiredError } from "./client";
+import { callTextProvider, isClientCallProvider, isLocalProvider, ClientCallRequiredError } from "./client";
 import {
   GENERATE_SYSTEM,
   generateUser,
@@ -149,7 +149,7 @@ export async function runGenerate(userId: string, input: GenerateInput): Promise
   let resultText: string;
   if (input.clientText) {
     resultText = input.clientText;
-  } else if (isSarashina(provider.baseUrl)) {
+  } else if (isClientCallProvider(provider.baseUrl)) {
     throw new ClientCallRequiredError({
       provider: {
         baseUrl: provider.baseUrl,

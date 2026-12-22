@@ -323,7 +323,7 @@ describe("runGenerate", () => {
     expect(mockedRecordUsage).not.toHaveBeenCalled();
   });
 
-  it("Sarashina は ClientCallRequiredError を投げ、プロンプトを載せる", async () => {
+  it("クライアント実行プロバイダーは ClientCallRequiredError を投げ、プロンプトを載せる", async () => {
     mockedResolveProvider.mockResolvedValue(
       makeProvider({ baseUrl: "https://sarashina.example.com/v1" }) as never,
     );

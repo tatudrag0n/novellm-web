@@ -127,7 +127,7 @@ describe("translateToEnglish: サーバー実行", () => {
 });
 
 describe("translateToEnglish: クライアント実行の契約", () => {
-  it("Sarashina は ClientCallRequiredError を投げる", async () => {
+  it("クライアント実行プロバイダーは ClientCallRequiredError を投げる", async () => {
     mockedResolveProvider.mockResolvedValue(
       makeProvider({ baseUrl: "https://sarashina.example.com/v1" }) as never,
     );

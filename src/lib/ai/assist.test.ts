@@ -189,7 +189,7 @@ describe("runAssist: AI 実行", () => {
 describe("runAssist: クライアント実行の契約", () => {
   const input = { text: "彼は走った。", instruction: "もっと簡潔にして" };
 
-  it("Sarashina は ClientCallRequiredError を投げる", async () => {
+  it("クライアント実行プロバイダーは ClientCallRequiredError を投げる", async () => {
     mockedResolveProvider.mockResolvedValue(
       makeProvider({ baseUrl: "https://sarashina.example.com/v1" }) as never,
     );

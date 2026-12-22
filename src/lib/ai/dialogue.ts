@@ -6,7 +6,7 @@ import {
   callTextProvider,
   ClientCallRequiredError,
   isLocalProvider,
-  isSarashina,
+  isClientCallProvider,
 } from "./client";
 import { recordAiUsage } from "./quota";
 import { resolveTextProvider } from "./system-provider";
@@ -204,7 +204,7 @@ export async function generateDialogue(
   let text: string;
   if (input.clientText !== undefined && input.clientText.trim() !== "") {
     text = input.clientText;
-  } else if (isSarashina(provider.baseUrl) || isLocalProvider(provider.baseUrl)) {
+  } else if (isClientCallProvider(provider.baseUrl) || isLocalProvider(provider.baseUrl)) {
     throw new ClientCallRequiredError({
       provider: {
         baseUrl: provider.baseUrl,

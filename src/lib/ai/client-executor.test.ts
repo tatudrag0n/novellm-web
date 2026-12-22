@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { NETWORK_ERROR_MESSAGE, callAiEndpoint, callSarashinaClient } from "./client-executor";
+import { NETWORK_ERROR_MESSAGE, callAiEndpoint, callClientProvider } from "./client-executor";
 
 /**
  * NDJSON レスポンスを作る。byteChunk が指定されたらそのバイト数ずつに
@@ -66,7 +66,7 @@ describe("callAiEndpoint の NDJSON 読み取り", () => {
     );
   });
 
-  it("clientCall 行を受けたら Sarashina を直接呼んで clientText で再 POST し、NDJSON の結果を返す", async () => {
+  it("clientCall 行を受けたら クライアント実行プロバイダーを直接呼んで clientText で再 POST し、NDJSON の結果を返す", async () => {
     const clientCallPayload = {
       clientCall: true,
       provider: { baseUrl: "https://sarashina.example.com/v1", model: "m", apiKey: "k" },
@@ -119,7 +119,7 @@ describe("ネットワーク失敗の日本語化", () => {
     await expect(callAiEndpoint("/api/ai/chat", {})).rejects.toThrow(NETWORK_ERROR_MESSAGE);
   });
 
-  it("callSarashinaClient: fetch の TypeError を日本語メッセージへ変換する", async () => {
+  it("callClientProvider: fetch の TypeError を日本語メッセージへ変換する", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => {
@@ -127,7 +127,7 @@ describe("ネットワーク失敗の日本語化", () => {
       }),
     );
     await expect(
-      callSarashinaClient(
+      callClientProvider(
         { baseUrl: "https://sarashina.example.com/v1", model: "m", apiKey: "k" },
         { system: "s", user: "u", maxTokens: 10 },
       ),

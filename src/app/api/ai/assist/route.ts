@@ -21,7 +21,7 @@ const Schema = z.object({
  *
  * body: { text, instruction, providerId?, clientText? }
  * 200:  { text, changed, local?, provider?, model? }
- * 200:  { clientCall: true, provider, request } … Sarashina / ローカル LLM の場合
+ * 200:  { clientCall: true, provider, request } … クライアント実行プロバイダー / ローカル LLM の場合
  * 400:  { error: "入力が不正です" }
  * 401/402/403: errorResponse の共通形式
  * 502:  { error: "<日本語メッセージ>" }

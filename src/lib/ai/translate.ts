@@ -4,7 +4,7 @@ import {
   callTextProvider,
   ClientCallRequiredError,
   isLocalProvider,
-  isSarashina,
+  isClientCallProvider,
 } from "./client";
 import { recordAiUsage } from "./quota";
 import { resolveTextProvider } from "./system-provider";
@@ -20,7 +20,7 @@ export interface TranslateOptions {
   providerId?: string;
   /**
    * クライアント実行済みの訳文。
-   * Sarashina / ローカル LLM はサーバーから叩けないため、1 回目は
+   * クライアント実行プロバイダー / ローカル LLM はサーバーから叩けないため、1 回目は
    * ClientCallRequiredError を投げ、クライアントが取得した結果をここに入れて再送する。
    */
   clientText?: string;
@@ -50,7 +50,7 @@ export function normalizeTranslation(raw: string): string {
  * 既存の `runProofread`(src/lib/ai/proofread.ts)と同じ契約:
  * - プランからテキストプロバイダーを解決する
  * - 入力はプランの上限文字数で切り詰める
- * - Sarashina / ローカル LLM はサーバーから到達できないため ClientCallRequiredError を投げ、
+ * - クライアント実行プロバイダー / ローカル LLM はサーバーから到達できないため ClientCallRequiredError を投げ、
  *   クライアント実行結果(`clientText`)を受け取って再開する
  * - それ以外はサーバー側で呼び、利用量を記録する
  *
@@ -78,7 +78,7 @@ export async function translateToEnglish(
     return translated;
   }
 
-  if (isSarashina(provider.baseUrl) || isLocalProvider(provider.baseUrl)) {
+  if (isClientCallProvider(provider.baseUrl) || isLocalProvider(provider.baseUrl)) {
     throw new ClientCallRequiredError({
       provider: {
         baseUrl: provider.baseUrl,

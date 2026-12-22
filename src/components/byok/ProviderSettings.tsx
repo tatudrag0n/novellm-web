@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { PROVIDER_PRESETS, type ProviderPreset } from "../../../config/providers";
 import type { ProviderKind, ProviderProtocol, ProviderRecord } from "@/lib/byok/types";
-import { testSarashinaClient } from "@/lib/ai/client-executor";
+import { testClientProvider } from "@/lib/ai/client-executor";
+import { isClientCallProvider, isLocalProvider } from "@/lib/ai/client";
 
 interface FormState {
   id: string | null;
@@ -157,8 +158,8 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
           : null;
       if (!body) return;
       const draft = "baseUrl" in body ? body : null;
-      if (draft && typeof draft.baseUrl === "string" && /sarashina/i.test(draft.baseUrl)) {
-  const data = await testSarashinaClient(
+      if (draft && typeof draft.baseUrl === "string" && (isClientCallProvider(draft.baseUrl) || isLocalProvider(draft.baseUrl))) {
+  const data = await testClientProvider(
     draft.baseUrl,
     draft.model,
     draft.apiKey ?? "",

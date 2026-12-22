@@ -4,7 +4,7 @@ import {
   ClientCallRequiredError,
   callTextProvider,
   extractJson,
-  isSarashina,
+  isClientCallProvider,
 } from "./client";
 import { recordAiUsage } from "./quota";
 import { SPLIT_SYSTEM, splitUser } from "./split-prompts";
@@ -26,7 +26,7 @@ export interface SplitPoint {
 export interface PlanBodySplitInput {
   text: string;
   providerId?: string;
-  /** クライアント実行(Sarashina 等)の結果 */
+  /** クライアント実行(クライアント実行プロバイダー等)の結果 */
   clientText?: string;
   maxCharsPerUnit?: number;
 }
@@ -141,7 +141,7 @@ export function locateSections(text: string, points: SplitPoint[]): SplitSegment
  * 本文を AI で話単位に分割する。
  *
  * - 長い本文は AI の文脈に収まるよう 12,000 文字ごとのブロックに分けて順に処理する
- * - クライアント実行が必要なプロバイダー(Sarashina)は 1 ブロックだけ処理し、
+ * - クライアント実行が必要なプロバイダーは 1 ブロックだけ処理し、
  *   残りはルール分割へフォールバックする(呼び出し側で clientText を再送する想定)
  * - AI が境界を返さないブロックはルール分割で補う
  */
@@ -178,7 +178,7 @@ export async function planBodySplit(
     if (clientText) {
       resultText = clientText;
       clientText = undefined;
-    } else if (isSarashina(provider.baseUrl)) {      // クライアント実行は 1 回の再送しか扱えないため、長文の残りはルール分割で補う
+    } else if (isClientCallProvider(provider.baseUrl)) {      // クライアント実行は 1 回の再送しか扱えないため、長文の残りはルール分割で補う
       if (blocks.length > 1) {
         sections.push(...splitText(block, { mode: "heading", maxCharsPerUnit }));
         fallback = true;

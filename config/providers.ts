@@ -41,15 +41,6 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
       'OpenCode Go サブスクリプションの API キーで利用。OpenAI 互換モデル(DeepSeek / Kimi / GLM / MiMo)に対応。Claude Haiku 等の Anthropic 系は /messages のため別途アダプターが必要'
   },
   {
-    id: 'sarashina',
-    label: 'Sarashina',
-    kind: 'text',
-    baseUrl: 'https://api.sarashina.ai/v1',
-    protocol: 'openai_chat',
-    models: ['sarashina3-mini', 'sarashina3-nano'],
-    description: 'SB Intuitions の国産モデル。API キーは Sarashina コンソールから発行'
-  },
-  {
     id: 'openai',
     label: 'OpenAI',
     kind: 'text',
@@ -66,6 +57,42 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     protocol: 'anthropic_messages',
     models: ['claude-haiku-5-5', 'claude-sonnet-5-5'],
     description: 'Anthropic 直接契約。Messages API を使用'
+  },
+  {
+    id: 'google-gemini',
+    label: 'Google Gemini',
+    kind: 'text',
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    protocol: 'openai_chat',
+    models: ['gemini-3.8-flash'],
+    description: 'Google AI Studio の API キーで利用。Gemini API の OpenAI 互換エンドポイントを使用'
+  },
+  {
+    id: 'mistral',
+    label: 'Mistral',
+    kind: 'text',
+    baseUrl: 'https://api.mistral.ai/v1',
+    protocol: 'openai_chat',
+    models: ['mistral-large-latest', 'mistral-medium-latest', 'mistral-small-latest'],
+    description: 'Mistral AI 直接契約。Chat Completions API を使用'
+  },
+  {
+    id: 'xai',
+    label: 'xAI (Grok)',
+    kind: 'text',
+    baseUrl: 'https://api.x.ai/v1',
+    protocol: 'openai_chat',
+    models: ['grok-4.7', 'grok-4'],
+    description: 'xAI 直接契約。OpenAI 互換の Chat Completions API を使用'
+  },
+  {
+    id: 'deepseek',
+    label: 'DeepSeek',
+    kind: 'text',
+    baseUrl: 'https://api.deepseek.com/v1',
+    protocol: 'openai_chat',
+    models: ['deepseek-v4-flash', 'deepseek-v4-pro'],
+    description: 'DeepSeek 直接契約。OpenAI 互換 API を使用'
   },
   {
     id: 'openrouter',
