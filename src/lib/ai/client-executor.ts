@@ -1,5 +1,6 @@
 "use client";
 
+import { formatProviderError, normalizeProviderBaseUrl } from "@/lib/byok/headers";
 import { messageContentToString } from "./content";
 
 /** fetch のネットワーク失敗時にユーザーへ出す日本語メッセージ */
@@ -21,7 +22,7 @@ export async function testClientProvider(
   apiKey: string,
 ): Promise<{ ok: boolean; message: string }> {
   try {
-    const base = baseUrl.replace(/\/+$/, "");
+    const base = normalizeProviderBaseUrl(baseUrl);
     const res = await fetch(`${base}/chat/completions`, {
       method: "POST",
       headers: {
@@ -36,7 +37,7 @@ export async function testClientProvider(
     });
     if (!res.ok) {
       const text = await res.text();
-      return { ok: false, message: `HTTP ${res.status}: ${text.slice(0, 200)}` };
+      return { ok: false, message: formatProviderError(res.status, text.slice(0, 200)) };
     }
     return { ok: true, message: "接続に成功しました" };
   } catch (e) {
@@ -52,7 +53,7 @@ export async function callClientProvider(
     maxTokens: number;
   },
 ): Promise<string> {
-  const base = provider.baseUrl.replace(/\/+$/, "");
+  const base = normalizeProviderBaseUrl(provider.baseUrl);
   const conversation =
     request.messages && request.messages.length > 0
       ? request.messages
@@ -80,7 +81,7 @@ export async function callClientProvider(
     throw toNetworkError(e);
   }
   const text = await res.text();
-  if (!res.ok) throw new Error(`プロバイダー HTTP ${res.status}: ${text.slice(0, 300)}`);
+  if (!res.ok) throw new Error(`プロバイダー ${formatProviderError(res.status, text.slice(0, 300))}`);
   const data = JSON.parse(text) as { choices?: Array<{ message?: { content?: unknown } }> };
   // content は配列形式で返ることがあるため必ず文字列へ正規化する
   const content = messageContentToString(data.choices?.[0]?.message?.content);

@@ -18,7 +18,7 @@ describe("provider presets", () => {
       expect(preset?.kind).toBe("text");
       expect(preset?.baseUrl).toMatch(/^https:\/\//);
     }
-    expect(byId.get("mistral")?.baseUrl).toBe("https://api.mistral.ai/v1");
+    expect(byId.get("mistral")?.baseUrl).toBe("https://api.mistral.ai/openai/v1");
     expect(byId.get("google-gemini")?.baseUrl).toBe(
       "https://generativelanguage.googleapis.com/v1beta/openai",
     );

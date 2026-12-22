@@ -1,5 +1,5 @@
 import type { ProviderProtocol } from "./validate";
-import { providerHeaders } from "./headers";
+import { formatProviderError, normalizeProviderBaseUrl, providerHeaders } from "./headers";
 
 export interface TestTarget {
   baseUrl: string;
@@ -21,6 +21,20 @@ function truncate(text: string, max = 300): string {
 async function readError(res: Response): Promise<string> {
   try {
     const body = await res.text();
+    try {
+      const json = JSON.parse(body) as {
+        detail?: string;
+        message?: string;
+        error?: { message?: string } | string;
+      };
+      const msg =
+        json.detail ??
+        json.message ??
+        (typeof json.error === "string" ? json.error : json.error?.message);
+      if (msg) return truncate(msg);
+    } catch {
+      // JSON でなければ本文をそのまま出す
+    }
     return truncate(body);
   } catch {
     return "";
@@ -41,7 +55,7 @@ export async function testConnection(
       message: "画像プロバイダーの接続テストは未対応です。表紙・キャラクター画像の生成から確認してください。",
     };
   }
-  const base = target.baseUrl.replace(/\/+$/, "");
+  const base = normalizeProviderBaseUrl(target.baseUrl);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -79,6 +93,7 @@ export async function testConnection(
         body: JSON.stringify({
           model: target.model,
           messages: [{ role: "user", content: "Reply with OK." }],
+          max_tokens: 8,
         }),
         signal: controller.signal,
       });
@@ -86,10 +101,7 @@ export async function testConnection(
 
     if (!res.ok) {
       const detail = await readError(res);
-      return {
-        ok: false,
-        message: `HTTP ${res.status}${detail ? `: ${detail}` : ""}`,
-      };
+      return { ok: false, message: formatProviderError(res.status, detail) };
     }
     return { ok: true, message: "接続に成功しました" };
   } catch (e) {

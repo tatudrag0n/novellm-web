@@ -1,4 +1,4 @@
-import { providerHeaders } from "@/lib/byok/headers";
+import { formatProviderError, isMistral, normalizeProviderBaseUrl, providerHeaders } from "@/lib/byok/headers";
 import type { ProviderWithKey } from "@/lib/byok/types";
 import { messageContentToString } from "./content";
 
@@ -138,7 +138,7 @@ export async function callTextProvider(
   req: TextCallRequest,
   timeoutMs = 120_000,
 ): Promise<TextCallResult> {
-  const base = req.provider.baseUrl.replace(/\/+$/, "");
+  const base = normalizeProviderBaseUrl(req.provider.baseUrl);
   const startedAt = Date.now();
   console.log(
     `[ai] start provider=${req.provider.label} model=${req.provider.model} protocol=${req.provider.protocol} inputChars=${req.user.length}`,
@@ -262,7 +262,8 @@ export async function callTextProvider(
         if (attemptTokens) {
           body[tokenParam(base, req.provider.model)] = attemptTokens;
         }
-        if (req.reasoningEffort) {
+        // Mistral は reasoning_effort を受け付けず 422 になるため送らない
+        if (req.reasoningEffort && !isMistral(base)) {
           body.reasoning_effort = req.reasoningEffort;
         }
         res = await fetch(`${base}/chat/completions`, {
@@ -273,7 +274,7 @@ export async function callTextProvider(
         });
         // 推論モデルは max_tokens を受け付けず max_completion_tokens を要求することがある。
         // reasoning_effort 非対応のプロバイダーもあるため、400 の内容に応じて外して再試行する。
-        if (res.status === 400) {
+        if (res.status === 400 || res.status === 422) {
           const raw = await res.clone().text().catch(() => "");
           const retryBody = { ...body };
           let changed = false;
@@ -310,7 +311,7 @@ export async function callTextProvider(
           data = null;
         }
         if (!res.ok) {
-          throw new Error(`HTTP ${res.status}: ${data?.error?.message ?? rawBody.slice(0, 300)}`);
+          throw new Error(formatProviderError(res.status, data?.error?.message ?? rawBody.slice(0, 300)));
         }
         const choice = data?.choices?.[0];
         text = messageContentToString(choice?.message?.content);

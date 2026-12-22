@@ -71,10 +71,10 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
     id: 'mistral',
     label: 'Mistral',
     kind: 'text',
-    baseUrl: 'https://api.mistral.ai/v1',
+    baseUrl: 'https://api.mistral.ai/openai/v1',
     protocol: 'openai_chat',
     models: ['mistral-large-latest', 'mistral-medium-latest', 'mistral-small-latest'],
-    description: 'Mistral AI 直接契約。Chat Completions API を使用'
+    description: 'Mistral AI 直接契約。公式の OpenAI 互換エンドポイントを使用。無料モードは API 利用枠がない場合があるため、Mistral 側で API 利用が有効なキーが必要です'
   },
   {
     id: 'xai',
@@ -147,7 +147,9 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
 ]
 
 export function findProviderPreset(baseUrl: string): ProviderPreset | null {
-  const normalized = baseUrl.replace(/\/+$/, '').toLowerCase()
+  let normalized = baseUrl.replace(/\/+$/, '').toLowerCase()
+  // 旧プリセットで保存された Mistral の native パスも同じプリセットとして扱う
+  if (normalized === 'https://api.mistral.ai/v1') normalized = 'https://api.mistral.ai/openai/v1'
   if (normalized === '') return null
   return (
     PROVIDER_PRESETS.find(
