@@ -9,7 +9,7 @@ import { isBetaTester } from "@/lib/beta";
 
 const TITLE = "Novellm — 新時代のAI小説執筆支援&投稿サイト";
 const DESCRIPTION =
-  "AIはエディタの中で直接動く小説執筆支援&投稿サイト。設定資料は貼ればAIが人物・用語・年表に分け、本文の設定矛盾をAIが拾う。キャラクター同士の会話シミュレーション、レイアウト編集と着せ替え、制作記録に基づくAI生成度の判定つき。AIはBYOKで7つのプロバイダーに対応。12月12日ベータ版公開。";
+  "AIはエディタの中で直接動く小説執筆支援&投稿サイト。設定資料は貼ればAIが人物・用語・年表に分け、本文の設定矛盾をAIが拾う。キャラクター同士の会話シミュレーション、レイアウト編集と着せ替え、制作記録に基づくAI生成度の判定つき。AIはBYOKで主要プロバイダーに対応。12月12日ベータ版公開。";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://novellm.mct-official.com"),
