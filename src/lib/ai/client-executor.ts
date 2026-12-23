@@ -1,6 +1,8 @@
 "use client";
 
 import { formatProviderError, normalizeProviderBaseUrl } from "@/lib/byok/headers";
+import { listModels, type ListModelsResult } from "@/lib/byok/list-models";
+import type { ProviderKind } from "@/lib/byok/types";
 import { messageContentToString } from "./content";
 
 /** fetch のネットワーク失敗時にユーザーへ出す日本語メッセージ */
@@ -44,6 +46,22 @@ export async function testClientProvider(
     return { ok: false, message: (e as Error).message };
   }
 }
+/**
+ * ローカル（LM Studio / Ollama）やクライアント直接呼び出し対象の
+ * モデル一覧取得。サーバーからは届かないためブラウザから直接叩く。
+ */
+export async function fetchClientModels(
+  baseUrl: string,
+  kind: ProviderKind,
+  apiKey: string,
+): Promise<ListModelsResult> {
+  try {
+    return await listModels({ baseUrl, protocol: "openai_chat", kind, apiKey });
+  } catch (e) {
+    return { ok: false, message: toNetworkError(e).message, models: [] };
+  }
+}
+
 export async function callClientProvider(
   provider: { baseUrl: string; model: string; apiKey: string },
   request: {

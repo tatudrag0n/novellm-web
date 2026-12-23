@@ -37,6 +37,16 @@ export const testConnectionSchema = z.object({
 
 export type TestConnectionInput = z.infer<typeof testConnectionSchema>;
 
+export const listModelsSchema = z.object({
+  id: z.uuid().optional(),
+  baseUrl: z.url().max(500).optional(),
+  protocol: providerProtocolSchema.optional(),
+  kind: providerKindSchema.optional(),
+  apiKey: z.string().min(1).max(1000).optional(),
+});
+
+export type ListModelsInput = z.infer<typeof listModelsSchema>;
+
 /**
  * base URL の制限。
  * 本番は https のみ。開発時は localhost / 127.0.0.1 の http を許可する。

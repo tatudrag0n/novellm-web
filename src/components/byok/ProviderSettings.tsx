@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { PROVIDER_PRESETS, type ProviderPreset } from "../../../config/providers";
 import type { ProviderKind, ProviderProtocol, ProviderRecord } from "@/lib/byok/types";
-import { testClientProvider } from "@/lib/ai/client-executor";
+import { fetchClientModels, testClientProvider } from "@/lib/ai/client-executor";
+import type { ListModelsResult, ModelOption } from "@/lib/byok/list-models";
 import { isClientCallProvider, isLocalProvider } from "@/lib/ai/client";
 
 interface FormState {
@@ -59,6 +60,16 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [testResult, setTestResult] = useState<TestResult | null>(null);
+  const [modelOptions, setModelOptions] = useState<ModelOption[] | null>(null);
+  const [modelsBusy, setModelsBusy] = useState(false);
+  const [modelsMessage, setModelsMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [modelFilter, setModelFilter] = useState("");
+
+  const resetModels = (): void => {
+    setModelOptions(null);
+    setModelsMessage(null);
+    setModelFilter("");
+  };
 
   const patch = (p: Partial<FormState>): void =>
     setForm((f) => (f ? { ...f, ...p } : f));
@@ -85,6 +96,7 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
       };
     });
     setTestResult(null);
+    resetModels();
   };
 
   const startEdit = (p: ProviderRecord): void => {
@@ -100,6 +112,7 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
     });
     setTestResult(null);
     setMessage(null);
+    resetModels();
   };
 
   const save = async (): Promise<void> => {
@@ -181,6 +194,45 @@ setTestResult(data);
     }
   };
 
+  const fetchModels = async (): Promise<void> => {
+    if (!form) return;
+    setModelsBusy(true);
+    setModelsMessage(null);
+    try {
+      let data: ListModelsResult;
+      if (isClientCallProvider(form.baseUrl) || isLocalProvider(form.baseUrl)) {
+        // ローカル等はサーバーから届かないためブラウザから直接取得する
+        data = await fetchClientModels(form.baseUrl.trim(), form.kind, form.apiKey.trim());
+      } else {
+        const res = await fetch("/api/byok/models", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: form.id ?? undefined,
+            baseUrl: form.baseUrl.trim(),
+            protocol: form.protocol,
+            kind: form.kind,
+            apiKey: form.apiKey.trim() === "" ? undefined : form.apiKey.trim(),
+          }),
+        });
+        data = (await res.json()) as ListModelsResult;
+      }
+      if (data.ok) {
+        setModelOptions(data.models);
+        setModelFilter("");
+        setModelsMessage({ ok: true, text: data.message });
+      } else {
+        setModelOptions(null);
+        setModelsMessage({ ok: false, text: data.message });
+      }
+    } catch (e) {
+      setModelOptions(null);
+      setModelsMessage({ ok: false, text: (e as Error).message });
+    } finally {
+      setModelsBusy(false);
+    }
+  };
+
   const remove = async (p: ProviderRecord): Promise<void> => {
     if (!confirm(`「${p.label}」を削除しますか?(保存された API キーも削除されます)`)) return;
     setBusy(true);
@@ -217,6 +269,7 @@ setTestResult(data);
               setForm(EMPTY_FORM);
               setTestResult(null);
               setMessage(null);
+              resetModels();
             }}
             className="shrink-0 bg-emerald-600 px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
           >
@@ -375,15 +428,74 @@ setTestResult(data);
                 className={inputClass}
               />
             </label>
-            <label className="col-span-2 space-y-0.5">
-              <span className="text-neutral-500">モデル</span>
+            <div className="col-span-2 space-y-0.5">
+              <span className="flex items-center justify-between">
+                <span className="text-neutral-500">モデル</span>
+                <button
+                  type="button"
+                  onClick={() => void fetchModels()}
+                  disabled={modelsBusy || (form.apiKey === "" && !form.id)}
+                  className="bg-neutral-800 px-2.5 py-1 text-[10px] text-neutral-300 transition-colors hover:bg-neutral-700 disabled:text-neutral-500"
+                >
+                  {modelsBusy ? "取得中…" : "モデル一覧を取得"}
+                </button>
+              </span>
               <input
                 value={form.model}
                 onChange={(e) => patch({ model: e.target.value })}
                 placeholder="例: deepseek-v4.1-flash"
                 className={inputClass}
               />
-            </label>
+              {modelsMessage && (
+                <p
+                  className={`px-2.5 py-2 text-[11px] ${
+                    modelsMessage.ok
+                      ? "bg-emerald-950/40 text-emerald-400"
+                      : "bg-red-950/30 text-red-400"
+                  }`}
+                >
+                  {modelsMessage.ok ? "✓ " : "✗ "}
+                  {modelsMessage.text}
+                </p>
+              )}
+              {modelOptions && (
+                <div className="border border-neutral-800 bg-neutral-950/60">
+                  <input
+                    value={modelFilter}
+                    onChange={(e) => setModelFilter(e.target.value)}
+                    placeholder="モデル名で絞り込み"
+                    className={`${inputClass} border-0 border-b border-neutral-800`}
+                  />
+                  <div className="max-h-48 overflow-y-auto">
+                    {modelOptions
+                      .filter(
+                        (m) =>
+                          modelFilter.trim() === "" ||
+                          m.id.toLowerCase().includes(modelFilter.trim().toLowerCase()) ||
+                          (m.label ?? "")
+                            .toLowerCase()
+                            .includes(modelFilter.trim().toLowerCase()),
+                      )
+                      .map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => patch({ model: m.id })}
+                          className={`block w-full px-2.5 py-1.5 text-left text-[11px] transition-colors hover:bg-neutral-800 ${
+                            form.model === m.id ? "bg-emerald-950/60 text-emerald-300" : "text-neutral-300"
+                          }`}
+                        >
+                          {m.id}
+                          {m.label && <span className="ml-2 text-neutral-500">{m.label}</span>}
+                        </button>
+                      ))}
+                  </div>
+                  <p className="border-t border-neutral-800 px-2.5 py-1.5 text-[10px] text-neutral-500">
+                    一覧から選ぶか、上の欄に直接入力できます。選んだだけでは保存されません。
+                  </p>
+                </div>
+              )}
+            </div>
             <label className="col-span-2 space-y-0.5">
               <span className="text-neutral-500">
                 API キー(暗号化して保存)
