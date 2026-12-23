@@ -1,5 +1,6 @@
 "use client";
 
+import { fixRejectedChatParams, samplingParams } from "@/lib/byok/chat-params";
 import { formatProviderError, normalizeProviderBaseUrl } from "@/lib/byok/headers";
 import { listModels, type ListModelsResult } from "@/lib/byok/list-models";
 import type { ProviderKind } from "@/lib/byok/types";
@@ -76,25 +77,36 @@ export async function callClientProvider(
     request.messages && request.messages.length > 0
       ? request.messages
       : [{ role: "user" as const, content: request.user }];
-  let res: Response;
-  try {
-    res = await fetch(`${base}/chat/completions`, {
+  // クライアント実行経路は reasoning_effort を渡さないため temperature
+  // 既定値を使うが、reasoning 系モデルは temperature 自体を 400 で
+  // 拒否することがある。その場合は外して 1 回だけ再試行する
+  const body: Record<string, unknown> = {
+    model: provider.model,
+    messages: [
+      { role: "system", content: request.system },
+      ...conversation,
+    ],
+    max_tokens: request.maxTokens,
+    ...samplingParams(),
+    stream: false,
+  };
+  const post = (payload: Record<string, unknown>) =>
+    fetch(`${base}/chat/completions`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${provider.apiKey}`,
       },
-      body: JSON.stringify({
-        model: provider.model,
-        messages: [
-          { role: "system", content: request.system },
-          ...conversation,
-        ],
-        max_tokens: request.maxTokens,
-        temperature: 0.2,
-        stream: false,
-      }),
+      body: JSON.stringify(payload),
     });
+  let res: Response;
+  try {
+    res = await post(body);
+    if (res.status === 400 || res.status === 422) {
+      const raw = await res.clone().text().catch(() => "");
+      const retryBody = fixRejectedChatParams(body, raw);
+      if (retryBody) res = await post(retryBody);
+    }
   } catch (e) {
     throw toNetworkError(e);
   }

@@ -107,6 +107,12 @@ export function providerErrorHint(status: number, detail: string): string {
   if (status === 429) {
     return "レート制限（短時間の上限）に当たっています。少し待ってから再試行してください。";
   }
+  if (
+    (status === 400 || status === 422) &&
+    /temperature|reasoning_effort|reasoning effort|max_tokens|max_completion_tokens|unsupported.*parameter|unknown parameter|unrecognized/.test(d)
+  ) {
+    return "このモデルが受け付けないパラメータを送っていました。自動で外して再試行しても直らない場合は、モデルを変えてみてください。";
+  }
   if (status === 400 || status === 422) {
     return "リクエスト形式がプロバイダーに拒否されました。モデル名と base URL を確認してください。";
   }

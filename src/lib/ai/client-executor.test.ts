@@ -134,3 +134,56 @@ describe("ネットワーク失敗の日本語化", () => {
     ).rejects.toThrow(NETWORK_ERROR_MESSAGE);
   });
 });
+
+describe("callClientProvider のパラメータ起因 400 再試行", () => {
+  const temperatureError = () =>
+    jsonResponse(
+      {
+        error: {
+          message:
+            "temperature is controlled by reasoning_effort for this model; omit it or use 1.0.",
+        },
+      },
+      400,
+    );
+
+  it("temperature 競合の 400 では temperature を外して 1 回だけ再試行する", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    let calls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        calls += 1;
+        bodies.push(JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>);
+        if (calls === 1) return temperatureError();
+        return jsonResponse({ choices: [{ message: { content: "OK" } }] });
+      }),
+    );
+    const text = await callClientProvider(
+      { baseUrl: "https://example.com/v1", model: "deepseek-v4.1-flash-1017", apiKey: "k" },
+      { system: "s", user: "u", maxTokens: 10 },
+    );
+    expect(text).toBe("OK");
+    expect(calls).toBe(2);
+    expect(bodies[0]?.temperature).toBe(0.2);
+    expect(bodies[1]).not.toHaveProperty("temperature");
+  });
+
+  it("再試行も 400 ならそれ以上再試行しない", async () => {
+    let calls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        calls += 1;
+        return temperatureError();
+      }),
+    );
+    await expect(
+      callClientProvider(
+        { baseUrl: "https://example.com/v1", model: "m", apiKey: "k" },
+        { system: "s", user: "u", maxTokens: 10 },
+      ),
+    ).rejects.toThrow("受け付けないパラメータ");
+    expect(calls).toBe(2);
+  });
+});

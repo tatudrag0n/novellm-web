@@ -5,6 +5,7 @@ import {
   providerHeaders,
   resolveProviderProtocol,
 } from "@/lib/byok/headers";
+import { fixRejectedChatParams, samplingParams } from "@/lib/byok/chat-params";
 import type { ProviderWithKey } from "@/lib/byok/types";
 import { messageContentToString } from "./content";
 
@@ -244,6 +245,12 @@ export async function callTextProvider(
       // 推論モデルは思考トークンで上限を使い切ることがあるため、
       // 空応答 + finish_reason=length なら上限を増やして 1 回だけ再試行する
       let attemptTokens = req.maxTokens ?? 4000;
+      // パラメータ起因の 400 / 422 に対する外し再試行は全体で 1 回だけ。
+      // 長さ不足の再試行で body を組み直すときも、外したパラメータを
+      // 戻さないよう覚えておく
+      let paramRetryUsed = false;
+      let droppedParams = new Set<string>();
+      let tokenParamOverride: "max_tokens" | "max_completion_tokens" | null = null;
       for (let attempt = 0; attempt < 2; attempt++) {
         const conversation =
           req.messages && req.messages.length > 0
@@ -255,44 +262,41 @@ export async function callTextProvider(
             { role: "system", content: req.system },
             ...conversation,
           ],
-          temperature: 0.2,
+          // reasoning_effort と temperature は同時送信しない
+          // （reasoning 系モデルが 400 で拒否する。chat-params.ts 参照）。
+          // Mistral は reasoning_effort を受け付けず 422 になるため送らず、
+          // その場合は temperature 側を使う
+          ...samplingParams(
+            req.reasoningEffort && !isMistral(base) ? req.reasoningEffort : undefined,
+          ),
           // 一部のゲートウェイは既定でストリーミングになるため明示する
           stream: false,
         };
         if (attemptTokens) {
-          body[tokenParam(base, req.provider.model)] = attemptTokens;
+          body[tokenParamOverride ?? tokenParam(base, req.provider.model)] = attemptTokens;
         }
-        // Mistral は reasoning_effort を受け付けず 422 になるため送らない
-        if (req.reasoningEffort && !isMistral(base)) {
-          body.reasoning_effort = req.reasoningEffort;
-        }
+        for (const key of droppedParams) delete body[key];
         res = await fetch(`${base}/chat/completions`, {
           method: "POST",
           headers: providerHeaders(base, req.provider.apiKey),
           body: JSON.stringify(body),
           signal: controller.signal,
         });
-        // 推論モデルは max_tokens を受け付けず max_completion_tokens を要求することがある。
-        // reasoning_effort 非対応のプロバイダーもあるため、400 の内容に応じて外して再試行する。
-        if (res.status === 400 || res.status === 422) {
+        // それでもパラメータ起因の 400 / 422 が返ったら、エラー本文で
+        // 言及された任意パラメータを外して 1 回だけ再試行する
+        if ((res.status === 400 || res.status === 422) && !paramRetryUsed) {
           const raw = await res.clone().text().catch(() => "");
-          const retryBody = { ...body };
-          let changed = false;
-          if (/max_tokens|max_completion_tokens/i.test(raw)) {
-            delete retryBody.max_tokens;
-            delete retryBody.max_completion_tokens;
-            retryBody[
-              tokenParam(base, req.provider.model) === "max_tokens"
-                ? "max_completion_tokens"
-                : "max_tokens"
-            ] = attemptTokens;
-            changed = true;
-          }
-          if (/reasoning_effort/i.test(raw) && retryBody.reasoning_effort) {
-            delete retryBody.reasoning_effort;
-            changed = true;
-          }
-          if (changed) {
+          const retryBody = fixRejectedChatParams(body, raw);
+          if (retryBody) {
+            paramRetryUsed = true;
+            droppedParams = new Set(
+              Object.keys(body).filter((key) => !(key in retryBody)),
+            );
+            if ("max_completion_tokens" in retryBody && !("max_completion_tokens" in body)) {
+              tokenParamOverride = "max_completion_tokens";
+            } else if ("max_tokens" in retryBody && !("max_tokens" in body)) {
+              tokenParamOverride = "max_tokens";
+            }
             console.log("[ai] retry without unsupported parameter");
             res = await fetch(`${base}/chat/completions`, {
               method: "POST",

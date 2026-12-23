@@ -98,4 +98,13 @@ describe("formatProviderError", () => {
     expect(formatProviderError(404, "invalid model: foo")).toContain("モデル名が存在しない");
     expect(formatProviderError(404, "model not found")).toContain("モデル名が存在しない");
   });
+
+  it("temperature 競合の 400 はパラメータ起因の案内にする（モデル名・base URL ではない）", () => {
+    const msg = formatProviderError(
+      400,
+      "temperature is controlled by reasoning_effort for this model; omit it or use 1.0.",
+    );
+    expect(msg).toContain("受け付けないパラメータ");
+    expect(msg).not.toContain("base URL を確認");
+  });
 });
