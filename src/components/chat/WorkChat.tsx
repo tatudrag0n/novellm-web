@@ -530,6 +530,7 @@ export function WorkChat({
   terms,
   timeline,
   documents,
+  initialMessages = [],
 }: {
   work: WorkRow;
   units: UnitRow[];
@@ -537,8 +538,12 @@ export function WorkChat({
   terms: WorldTermRow[];
   timeline: TimelinePointRow[];
   documents: SettingDocumentRow[];
+  /** DB に保存済みの会話履歴（サーバー側で読み込んで渡す） */
+  initialMessages?: ChatMessage[];
 }) {
-  const [messages, setMessages] = useState<ChatMessage[]>(() => [welcomeMessage(work.title)]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() =>
+    initialMessages.length > 0 ? initialMessages : [welcomeMessage(work.title)],
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [providers, setProviders] = useState<ProviderRecord[]>([]);
@@ -578,21 +583,45 @@ export function WorkChat({
     return lines.join("\n");
   }, [characters, documents, terms, timeline, units]);
 
-  // localStorage から端末ごとの会話履歴を復元
+  // DB に履歴が無い場合だけ、旧 localStorage の履歴を引き継ぐ（移行用）
+  const migratedRef = useRef(false);
   useEffect(() => {
-    queueMicrotask(() => {
-      const stored = loadChatHistory(work.id);
-      if (stored && stored.length > 0) {
-        setMessages(stored);
-      }
-    });
-  }, [work.id]);
-
-  // 会話履歴が更新されたら localStorage へ保存
-  useEffect(() => {
-    if (messages.length > 0) {
-      saveChatHistory(work.id, messages);
+    if (migratedRef.current) return;
+    migratedRef.current = true;
+    if (initialMessages.length > 0) return;
+    const stored = loadChatHistory(work.id);
+    if (stored && stored.some((message) => message.id !== "welcome")) {
+      queueMicrotask(() => setMessages(stored));
     }
+    // 初回マウント時だけ実行する
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 会話履歴が更新されたら DB へ保存する（localStorage は予備の控え）。
+  // 初期表示の welcome だけの状態では保存しない（保存済み履歴を上書きしないため）。
+  const lastSavedRef = useRef<string | null>(
+    initialMessages.length > 0 ? JSON.stringify(initialMessages) : null,
+  );
+  useEffect(() => {
+    if (messages.length === 0) return;
+    if (messages.length === 1 && messages[0]?.id === "welcome") return;
+    const serialized = JSON.stringify(messages);
+    if (serialized === lastSavedRef.current) return;
+    saveChatHistory(work.id, messages);
+    const timer = setTimeout(() => {
+      void fetch(`/api/works/${work.id}/chat-history`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages }),
+      })
+        .then((res) => {
+          if (res.ok) lastSavedRef.current = serialized;
+        })
+        .catch(() => {
+          // 保存に失敗しても会話は続けられる。次の更新で再送される
+        });
+    }, 600);
+    return () => clearTimeout(timer);
   }, [work.id, messages]);
 
   useEffect(() => {
@@ -631,6 +660,10 @@ export function WorkChat({
       return;
     }
     clearChatHistory(work.id);
+    lastSavedRef.current = null;
+    void fetch(`/api/works/${work.id}/chat-history`, { method: "DELETE" }).catch(() => {
+      // 消去に失敗した場合は次回表示で履歴が戻る
+    });
     setShowAllHistory(false);
     setMessages([welcomeMessage(work.title)]);
   }, [messages, work.id, work.title]);

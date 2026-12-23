@@ -683,3 +683,20 @@ export const dialogueSessions = sqliteTable(
     index("idx_dialogue_user").on(table.userId, table.updatedAt),
   ],
 );
+
+/** AIチャットの会話履歴。ユーザー×作品で1件、メッセージ列はJSONで保持する */
+export const workChatHistories = sqliteTable(
+  "work_chat_histories",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    workId: text("work_id")
+      .notNull()
+      .references(() => works.id, { onDelete: "cascade" }),
+    messages: text("messages").notNull().default("[]"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.workId] })],
+);

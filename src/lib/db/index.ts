@@ -387,6 +387,14 @@ export const SCHEMA_STATEMENTS = [
   )`,
   `CREATE INDEX IF NOT EXISTS idx_dialogue_work ON dialogue_sessions (work_id, updated_at)`,
   `CREATE INDEX IF NOT EXISTS idx_dialogue_user ON dialogue_sessions (user_id, updated_at)`,
+  `CREATE TABLE IF NOT EXISTS work_chat_histories (
+  user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  work_id text NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+  messages text NOT NULL DEFAULT '[]',
+  created_at integer NOT NULL DEFAULT (unixepoch()),
+  updated_at integer NOT NULL DEFAULT (unixepoch()),
+  PRIMARY KEY (user_id, work_id)
+)`,
 ];
 
 async function ensureSchema(db: AppDb): Promise<void> {

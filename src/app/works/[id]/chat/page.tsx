@@ -3,6 +3,7 @@ import { WorkChat } from "@/components/chat/WorkChat";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { WorkTabs } from "@/components/layout/WorkTabs";
 import { getCurrentUserId } from "@/lib/auth";
+import { getChatHistory } from "@/lib/chat/history-store";
 import { listCharactersForWork } from "@/lib/characters/store";
 import { listSettingDocumentsForWork } from "@/lib/settings/store";
 import { getWork, listUnitsForWork } from "@/lib/works/store";
@@ -12,13 +13,15 @@ export default async function WorkChatPage({ params }: { params: Promise<{ id: s
   const userId = await getCurrentUserId();
   if (!userId) redirect("/signin");
   const { id } = await params;
-  const [work, units, characters, terms, timeline, documents] = await Promise.all([
+  const [work, units, characters, terms, timeline, documents, chatHistory] = await Promise.all([
     getWork(userId, id),
     listUnitsForWork(id),
     listCharactersForWork(id),
     listTermsForWork(id),
     listTimelineForWork(id),
     listSettingDocumentsForWork(id),
+    // 履歴が読めなくてもチャット自体は開けるようにする
+    getChatHistory(userId, id).catch(() => []),
   ]);
   if (!work) notFound();
 
@@ -43,6 +46,7 @@ export default async function WorkChatPage({ params }: { params: Promise<{ id: s
           terms={terms}
           timeline={timeline}
           documents={documents}
+          initialMessages={chatHistory}
         />
       </main>
     </div>

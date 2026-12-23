@@ -18,7 +18,36 @@ export type ChatMessage = {
 };
 
 export const CHAT_STORAGE_PREFIX = "novellm:chat:";
-export const MAX_STORED_CHAT_MESSAGES = 50;
+export const MAX_STORED_CHAT_MESSAGES = 100;
+/** 保存する履歴JSONの上限。超えたら古いメッセージから落とす */
+export const MAX_STORED_CHAT_BYTES = 1_000_000;
+
+/** 未検証の値から妥当なチャットメッセージだけを取り出す（DB・localStorage 共通） */
+export function parseChatMessages(value: unknown): ChatMessage[] {
+  if (!Array.isArray(value)) return [];
+  const valid: ChatMessage[] = [];
+  for (const item of value) {
+    if (
+      item &&
+      typeof item === "object" &&
+      typeof (item as ChatMessage).id === "string" &&
+      ((item as ChatMessage).role === "user" || (item as ChatMessage).role === "assistant") &&
+      typeof (item as ChatMessage).text === "string"
+    ) {
+      valid.push(item as ChatMessage);
+    }
+  }
+  return trimChatMessages(valid);
+}
+
+/** 件数と容量の上限に収まるよう、古いメッセージから落とす */
+export function trimChatMessages(messages: ChatMessage[]): ChatMessage[] {
+  let trimmed = messages.slice(-MAX_STORED_CHAT_MESSAGES);
+  while (trimmed.length > 1 && JSON.stringify(trimmed).length > MAX_STORED_CHAT_BYTES) {
+    trimmed = trimmed.slice(1);
+  }
+  return trimmed;
+}
 
 export function getChatStorageKey(workId: string): string {
   return `${CHAT_STORAGE_PREFIX}${workId}`;
@@ -30,21 +59,8 @@ export function loadChatHistory(workId: string): ChatMessage[] | null {
   try {
     const raw = window.localStorage.getItem(getChatStorageKey(workId));
     if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return null;
-    const valid: ChatMessage[] = [];
-    for (const item of parsed) {
-      if (
-        item &&
-        typeof item === "object" &&
-        typeof item.id === "string" &&
-        (item.role === "user" || item.role === "assistant") &&
-        typeof item.text === "string"
-      ) {
-        valid.push(item as ChatMessage);
-      }
-    }
-    return valid.length > 0 ? valid.slice(-MAX_STORED_CHAT_MESSAGES) : null;
+    const valid = parseChatMessages(JSON.parse(raw));
+    return valid.length > 0 ? valid : null;
   } catch {
     return null;
   }
@@ -54,7 +70,7 @@ export function loadChatHistory(workId: string): ChatMessage[] | null {
 export function saveChatHistory(workId: string, messages: ChatMessage[]): void {
   if (typeof window === "undefined") return;
   try {
-    const toSave = messages.slice(-MAX_STORED_CHAT_MESSAGES);
+    const toSave = trimChatMessages(messages);
     window.localStorage.setItem(getChatStorageKey(workId), JSON.stringify(toSave));
   } catch {
     // 容量制限や無効化環境では無視
