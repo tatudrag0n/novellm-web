@@ -16,7 +16,7 @@ export default function NotFound() {
         <h1 className="mt-3 text-2xl font-bold">ページが見つかりません</h1>
         <p className="mx-auto mt-3 max-w-md text-xs leading-relaxed text-neutral-400">
           お探しのページは削除されたか、URLが変更された可能性があります。
-          作品をお探しの場合は、公開作品の一覧から検索できます。
+          Novellmは執筆エディタ専用になったため、公開作品の閲覧ページはありません。
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <Link
@@ -26,10 +26,10 @@ export default function NotFound() {
             トップに戻る
           </Link>
           <Link
-            href="/explore"
+            href="/works"
             className="border border-neutral-700 bg-neutral-900 px-5 py-2.5 text-sm text-neutral-300 transition-colors hover:bg-neutral-800"
           >
-            公開作品を探す
+            原稿一覧へ
           </Link>
         </div>
       </main>

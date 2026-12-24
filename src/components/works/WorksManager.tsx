@@ -143,11 +143,6 @@ export function WorksManager({ initialWorks }: { initialWorks: WorkRow[] }) {
                 <div className="flex items-center justify-between gap-3">
                   <span className="flex min-w-0 items-center gap-2">
                     <span className="truncate font-semibold">{work.title}</span>
-                    {work.visibility === "public" && (
-                      <span className="shrink-0 border border-emerald-700 bg-emerald-950/50 px-1.5 py-0.5 text-[10px] text-emerald-300">
-                        公開中
-                      </span>
-                    )}
                   </span>
                   <span className="hidden shrink-0 text-xs text-neutral-500 lg:inline">
                     {formatDate(work.updatedAt)}
@@ -164,12 +159,6 @@ export function WorksManager({ initialWorks }: { initialWorks: WorkRow[] }) {
                   className="px-2 py-2 text-xs text-neutral-400 transition-all hover:bg-emerald-950 hover:text-emerald-300"
                 >
                   対話シム →
-                </Link>
-                <Link
-                  href={`/works/${work.id}/analytics`}
-                  className="px-2 py-2 text-xs text-neutral-400 transition-all hover:bg-emerald-950 hover:text-emerald-300"
-                >
-                  解析・公開管理 →
                 </Link>
               </div>
               <button

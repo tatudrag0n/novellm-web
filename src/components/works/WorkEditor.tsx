@@ -987,9 +987,9 @@ export function WorkEditor({
               ? "border-emerald-600 bg-emerald-950/60 text-emerald-300 hover:bg-emerald-600 hover:text-white"
               : "border-neutral-700 text-neutral-300 hover:border-emerald-600 hover:text-emerald-300"
           }`}
-          title="作品の公開設定（公開ページと AI 生成度の証明）"
+          title="作品情報（あらすじ・ジャンル・タグ）"
         >
-          {publishInfo.visibility === "public" ? "公開中" : "公開設定"}
+          作品情報
         </button>
         <Link
           href={`/works/${work.id}/chat`}

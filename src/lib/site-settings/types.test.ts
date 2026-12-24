@@ -32,7 +32,7 @@ describe("normalizeSiteSettings", () => {
       ],
     });
 
-    expect(result.headerNav.map((item) => item.key)).toEqual(["works", "explore", "ai", "billing", "security"]);
+    expect(result.headerNav.map((item) => item.key)).toEqual(["works", "ai", "billing", "security"]);
     const works = result.headerNav.filter((item) => item.key === "works");
     expect(works).toHaveLength(1);
     expect(works[0]?.label).toBe("作品2");
@@ -54,7 +54,7 @@ describe("normalizeSiteSettings", () => {
       "settings",
       "ruby",
     ]);
-    expect(result.headerNav.map((item) => item.key)).toEqual(["works", "explore", "ai", "billing", "security"]);
+    expect(result.headerNav.map((item) => item.key)).toEqual(["works", "ai", "billing", "security"]);
   });
 
   it("ラベルは trim し、24 文字を超えた分は切り詰める", () => {

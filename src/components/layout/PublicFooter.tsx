@@ -7,9 +7,6 @@ export function PublicFooter() {
       <Link href="/" className="motion-link hover:text-neutral-300" aria-label="Novellm トップ">
         © Novellm
       </Link>
-      <Link href="/explore" className="motion-link hover:text-neutral-300">
-        Novellmの公開作品
-      </Link>
       <Link href="/pricing" className="motion-link hover:text-neutral-300">
         料金
       </Link>

@@ -28,7 +28,7 @@ export const SITE_THEME_DEFAULTS = [
 export type SiteThemeDefault = (typeof SITE_THEME_DEFAULTS)[number];
 
 /** ヘッダーのナビ項目。key は AppHeader の既存リンクに対応する */
-export const SITE_HEADER_NAV_KEYS = ["works", "explore", "ai", "billing", "security"] as const;
+export const SITE_HEADER_NAV_KEYS = ["works", "ai", "billing", "security"] as const;
 export type SiteHeaderNavKey = (typeof SITE_HEADER_NAV_KEYS)[number];
 
 /** 作品ページのタブ。key は WorkTabs の既存タブに対応する */
@@ -75,7 +75,6 @@ export type SiteSettings = z.infer<typeof siteSettingsSchema>;
 /** 既定のヘッダーナビ(現行の AppHeader と同じ並び・ラベル) */
 export const DEFAULT_HEADER_NAV: readonly SiteHeaderNavItem[] = [
   { key: "works", label: "作品一覧", visible: true },
-  { key: "explore", label: "公開作品", visible: true },
   { key: "ai", label: "AI設定", visible: true },
   { key: "billing", label: "プラン", visible: true },
   { key: "security", label: "セキュリティ", visible: true },
@@ -183,7 +182,6 @@ export function visibleWorkTabs(settings: SiteSettings): SiteWorkTabItem[] {
 /** 設定で使うヘッダーナビ key ごとの遷移先 */
 export const HEADER_NAV_HREF: Record<SiteHeaderNavKey, string> = {
   works: "/works",
-  explore: "/explore",
   ai: "/settings/ai",
   billing: "/settings/billing",
   security: "/settings/security",

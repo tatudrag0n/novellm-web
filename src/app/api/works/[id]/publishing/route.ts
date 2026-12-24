@@ -26,7 +26,8 @@ export async function PUT(
     return NextResponse.json({ error: "入力が不正です" }, { status: 400 });
   }
   try {
-    const work = await updateWorkPublishing(auth.userId, id, parsed.data);
+    // エディタ専用化（2026-12-24）: 公開機能は廃止。作品は常に非公開（原稿）として保存する
+    const work = await updateWorkPublishing(auth.userId, id, { ...parsed.data, visibility: "private" });
     return NextResponse.json({ work });
   } catch (e) {
     return errorResponse(e);

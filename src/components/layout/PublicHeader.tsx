@@ -9,9 +9,6 @@ const navLinkClass =
 function NavLinks() {
   return (
     <>
-      <Link href="/explore" className={navLinkClass}>
-        公開作品
-      </Link>
       <Link href="/pricing" className={navLinkClass}>
         料金
       </Link>
@@ -22,7 +19,7 @@ function NavLinks() {
   );
 }
 
-/** 公開ページ（トップ・公開作品・作品ページ・料金・ヘルプ等）共通のヘッダー */
+/** トップ・料金・ヘルプ等、未ログインでも見られるページ共通のヘッダー */
 export function PublicHeader() {
   return (
     <header className="flex flex-wrap items-center gap-2">

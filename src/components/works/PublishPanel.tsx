@@ -5,8 +5,9 @@ import type { WorkRow } from "@/lib/works/types";
 import { WORK_GENRES, WORK_LENGTH_TYPES } from "@/lib/works/tags";
 
 /**
- * 作品の公開設定パネル。公開すると誰でも読めるページが有効になり、
- * その時点の本文ハッシュと AI 生成度（来歴）の内訳が証明として固定される。
+ * 作品情報パネル（あらすじ・ジャンル・形式・タグ）。
+ * エディタ専用化（2026-12-24）で公開機能は廃止し、作品は原稿としてのみ扱う。
+ * 投稿先（カクヨム等）へ書き出す際の情報として使う。
  */
 export function PublishPanel({
   work,
@@ -17,20 +18,13 @@ export function PublishPanel({
   onClose: () => void;
   onSaved: (work: WorkRow) => void;
 }) {
-  const [visibility, setVisibility] = useState<"private" | "public">(work.visibility);
-  const [slug, setSlug] = useState(work.publicSlug ?? "");
   const [description, setDescription] = useState(work.description);
-  const [showProvenance, setShowProvenance] = useState(work.showProvenance);
   const [genre, setGenre] = useState(work.genre);
   const [lengthType, setLengthType] = useState<"long" | "short">(work.lengthType ?? "long");
   const [tagsText, setTagsText] = useState(work.tags.join(", "));
   const [workStatus, setWorkStatus] = useState<"serializing" | "completed">(work.status);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-
-  const effectiveSlug = slug.trim().toLowerCase() || work.id;
-  const publicPath = `/read/${effectiveSlug}`;
 
   const save = async (): Promise<void> => {
     setSaving(true);
@@ -40,10 +34,8 @@ export function PublishPanel({
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          visibility,
-          slug,
+          visibility: "private",
           description,
-          showProvenance,
           genre,
           lengthType,
           tags: tagsText
@@ -64,21 +56,11 @@ export function PublishPanel({
     }
   };
 
-  const copyUrl = async (): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(`${window.location.origin}${publicPath}`);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  };
-
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4">
       <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto border border-neutral-700 bg-neutral-900 p-5 shadow-2xl">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-neutral-100">作品の公開設定</h2>
+          <h2 className="text-sm font-semibold text-neutral-100">作品情報</h2>
           <button
             type="button"
             onClick={onClose}
@@ -89,66 +71,6 @@ export function PublishPanel({
         </div>
 
         <div className="mt-4 space-y-4">
-          <p className="border border-neutral-800 bg-neutral-800/50 px-3 py-2 text-[11px] leading-relaxed text-neutral-400">
-            話ごとの公開/非公開は、作品の「解析・公開管理」ページで一話ずつ切り替えられます。
-            初めて作品を公開するときは既存の話も公開になりますが、以後書く話は非公開が既定です。
-            非公開の話は目次・本文・証明の対象から外れます。
-          </p>
-
-          <div>
-            <span className="text-xs font-medium text-neutral-300">公開状態</span>
-            <div className="mt-1.5 flex gap-2">
-              {(
-                [
-                  { value: "private", label: "非公開（自分だけ）" },
-                  { value: "public", label: "公開（誰でも読める）" },
-                ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setVisibility(opt.value)}
-                  aria-pressed={visibility === opt.value}
-                  className={`flex-1 border px-2 py-2 text-xs transition-colors ${
-                    visibility === opt.value
-                      ? "border-emerald-600 bg-emerald-950/50 text-emerald-300"
-                      : "border-neutral-700 text-neutral-400 hover:border-neutral-500"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="publish-slug" className="text-xs font-medium text-neutral-300">
-              公開URL
-            </label>
-            <div className="mt-1.5 flex items-center gap-1 text-xs text-neutral-400">
-              <span className="shrink-0">/read/</span>
-              <input
-                id="publish-slug"
-                value={slug}
-                onChange={(e) => setSlug(e.target.value)}
-                placeholder={work.id}
-                className="min-w-0 flex-1 border border-neutral-700 bg-neutral-800 px-2 py-1.5 text-xs text-neutral-100 outline-none focus:border-emerald-600"
-              />
-              {visibility === "public" && (
-                <button
-                  type="button"
-                  onClick={() => void copyUrl()}
-                  className="shrink-0 border border-neutral-700 px-2 py-1.5 text-[11px] text-neutral-300 hover:border-emerald-600 hover:text-emerald-300"
-                >
-                  {copied ? "コピー済み" : "URLをコピー"}
-                </button>
-              )}
-            </div>
-            <p className="mt-1 text-[10px] text-neutral-500">
-              半角英小文字・数字・ハイフンで3〜60文字。空欄なら作品IDが使われます。
-            </p>
-          </div>
-
           <div>
             <label htmlFor="publish-desc" className="text-xs font-medium text-neutral-300">
               あらすじ・紹介文
@@ -159,7 +81,7 @@ export function PublishPanel({
               onChange={(e) => setDescription(e.target.value)}
               rows={4}
               maxLength={2000}
-              placeholder="公開ページに表示される紹介文"
+              placeholder="あらすじ・紹介文（投稿先へ貼る用）"
               className="mt-1.5 w-full border border-neutral-700 bg-neutral-800 px-2 py-1.5 text-xs text-neutral-100 outline-none focus:border-emerald-600"
             />
           </div>
@@ -245,24 +167,9 @@ export function PublishPanel({
               className="mt-1.5 w-full border border-neutral-700 bg-neutral-800 px-2 py-1.5 text-xs text-neutral-100 outline-none focus:border-emerald-600"
             />
             <p className="mt-1 text-[10px] text-neutral-500">
-              公開作品ページの検索・絞り込みに使われます。読者が作品を見つける手がかりです。
+              原稿の整理用です。投稿先のタグ設定にもそのまま使えます。
             </p>
           </div>
-
-          <label className="flex cursor-pointer items-start gap-2 text-xs text-neutral-300">
-            <input
-              type="checkbox"
-              checked={showProvenance}
-              onChange={(e) => setShowProvenance(e.target.checked)}
-              className="mt-0.5"
-            />
-            <span>
-              AI生成度（制作記録）を公開ページに表示する
-              <span className="mt-0.5 block text-[10px] leading-relaxed text-neutral-500">
-                公開した時点の本文ハッシュと来歴の内訳が「証明」として固定され、検証ページで誰でも確認できます。執筆を続けると証明は古くなります。再公開（この設定を保存し直す）で更新されます。
-              </span>
-            </span>
-          </label>
 
           {error && <p className="text-xs text-red-400">{error}</p>}
 
@@ -273,7 +180,7 @@ export function PublishPanel({
               disabled={saving}
               className="flex-1 bg-emerald-700 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-emerald-600 disabled:opacity-50"
             >
-              {saving ? "保存中…" : visibility === "public" ? "公開する（証明を更新）" : "保存する"}
+              {saving ? "保存中…" : "保存する"}
             </button>
             <button
               type="button"

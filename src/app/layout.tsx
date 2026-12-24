@@ -7,9 +7,9 @@ import { getThemeBootstrapScript } from "@/lib/theme";
 import { auth } from "@/auth";
 import { isBetaTester } from "@/lib/beta";
 
-const TITLE = "Novellm — 新時代のAI小説執筆支援&投稿サイト";
+const TITLE = "Novellm — AIがエディタの中で動く小説執筆エディタ";
 const DESCRIPTION =
-  "AIはエディタの中で直接動く小説執筆支援&投稿サイト。設定資料は貼ればAIが人物・用語・年表に分け、本文の設定矛盾をAIが拾う。キャラクター同士の会話シミュレーション、レイアウト編集と着せ替え、制作記録に基づくAI生成度の判定つき。AIはBYOKで主要プロバイダーに対応。12月12日ベータ版公開。";
+  "AIはエディタの中で直接動く小説執筆エディタ。設定資料は貼ればAIが人物・用語・年表に分け、本文の設定矛盾をAIが拾う。キャラクター同士の会話シミュレーション、レイアウト編集と着せ替え、制作記録に基づくAI生成度の判定つき。原稿はカクヨム記法・なろう記法で書き出せる。AIはBYOKで主要プロバイダーに対応。ベータ版公開中。";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://novellm.mct-official.com"),
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
         url: "/og.png",
         width: 1200,
         height: 630,
-        alt: "Novellm — 新時代のAI小説執筆支援&投稿サイト",
+        alt: "Novellm — AIがエディタの中で動く小説執筆エディタ",
       },
     ],
   },

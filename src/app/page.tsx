@@ -2,14 +2,10 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { PublicFooter } from "@/components/layout/PublicFooter";
 import { PublicHeader } from "@/components/layout/PublicHeader";
-import { ProvenanceBar } from "@/components/works/ProvenanceBar";
-import { WorkCover } from "@/components/read/WorkCover";
-import { getStatsForWorks } from "@/lib/social/store";
-import { listPublicWorks } from "@/lib/works/publishing";
 
 export const metadata = {
   description:
-    "AIはエディタの中で直接動く。設定資料は貼ればAIが人物・用語・年表に分け、本文の設定矛盾をAIが拾う。キャラクター同士の会話シミュレーション、縦書き・段組のレイアウト編集と着せ替え、制作記録に基づくAI生成度の判定つき。12月12日ベータ版公開。",
+    "AIはエディタの中で直接動く小説執筆エディタ。設定資料は貼ればAIが人物・用語・年表に分け、本文の設定矛盾をAIが拾う。キャラクター同士の会話シミュレーション、縦書き・段組のレイアウト編集と着せ替え。書いた原稿はカクヨム記法・なろう記法等で書き出して投稿先へ。",
   alternates: { canonical: "/" },
 };
 
@@ -23,7 +19,7 @@ const jsonLd = {
       "@type": "WebSite",
       "@id": "https://novellm.mct-official.com/#website",
       name: "Novellm",
-      alternateName: "Novellm — 新時代のAI小説執筆支援&投稿サイト",
+      alternateName: "Novellm — AIがエディタの中で動く小説執筆エディタ",
       url: "https://novellm.mct-official.com/",
       inLanguage: "ja",
     },
@@ -31,14 +27,14 @@ const jsonLd = {
       "@type": "WebApplication",
       "@id": "https://novellm.mct-official.com/#app",
       name: "Novellm",
-      alternateName: "Novellm — 新時代のAI小説執筆支援&投稿サイト",
+      alternateName: "Novellm — AIがエディタの中で動く小説執筆エディタ",
       url: "https://novellm.mct-official.com",
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       inLanguage: "ja",
       isPartOf: { "@id": "https://novellm.mct-official.com/#website" },
       description:
-        "新時代のAI小説執筆支援&投稿サイト。AIはエディタの中で本文と設定を知った状態で動き、設定資料の振り分け、設定矛盾のチェック、キャラクター同士の会話シミュレーションを行う。レイアウト編集と着せ替え、制作記録に基づくAI生成度の判定つき。",
+        "AIがエディタの中で動く小説執筆エディタ。AIはエディタの中で本文と設定を知った状態で動き、設定資料の振り分け、設定矛盾のチェック、キャラクター同士の会話シミュレーションを行う。レイアウト編集と着せ替え、制作記録に基づくAI生成度の判定つき。",
       offers: {
         "@type": "Offer",
         price: "0",
@@ -76,22 +72,22 @@ const WRITE_FEATURES = [
   },
 ];
 
-const READ_FEATURES = [
+const EXPORT_FEATURES = [
   {
-    title: "書いたら、公開",
-    body: "下書きを公開に切り替えるだけ。一覧にはジャンル・タグ検索と、新着・更新・人気順で載る。新人・新作のバッジも付く。",
+    title: "書き出しは投稿先の記法で",
+    body: "Markdown・平文に加えて、カクヨム記法・なろう記法で書き出せる。ルビや圏点は記法に変換されるので、投稿先へ貼るだけ。Novellm自体は投稿サイトではなく、書く場所に徹する。",
   },
   {
-    title: "感想は話ごとに届く",
-    body: "作品全体への感想と、話ごとの感想。返信も付く。更新の通知は、作者をフォローした人へ届く仕組みだ。",
+    title: "他サイトの原稿も取り込める",
+    body: "バックアップZIPを取り込めば、話の並びごと原稿として入る。設定資料は貼ればAIが人物・用語・年表・表現に振り分ける。",
   },
   {
-    title: "予約投稿は分単位",
-    body: "次の話を書き溜めて、公開日時を分まで指定する。",
+    title: "履歴から前の版に戻せる",
+    body: "本文の履歴は10分間隔で残る。書き直して駄目だったら、前の版に戻せる。",
   },
   {
-    title: "数字で見る作者画面",
-    body: "総PV、日別PV、話別の到達率。いいね、ブックマーク、フォロワー数も同じ画面に並ぶ。",
+    title: "原稿は自分のもの",
+    body: "作品は非公開の原稿として保存され、他の利用者には見えない。書き出しでいつでも持ち出せる。",
   },
 ];
 
@@ -131,13 +127,7 @@ function FeatureGrid({ items }: { items: { title: string; body: string }[] }) {
   );
 }
 
-export default async function Home() {
-  const works = await listPublicWorks({ sort: "new", limit: 6 });
-  const stats =
-    works.length > 0
-      ? await getStatsForWorks(works.map((work) => work.id))
-      : new Map();
-
+export default function Home() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 py-8">
       <script
@@ -148,12 +138,12 @@ export default async function Home() {
 
       <section className="motion-hero py-14 text-center sm:py-20">
         <p className="text-[11px] tracking-[0.2em] text-emerald-400">
-          2026年12月12日 ベータ版公開
+          ベータ版公開中
         </p>
         <h1 className="mt-3 text-3xl font-bold leading-tight sm:text-4xl">
-          新時代のAI小説
+          AIがエディタの中で動く
           <br />
-          執筆支援&投稿サイト
+          小説執筆エディタ
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-neutral-400">
           AIは、エディタの中で直接動く。
@@ -178,10 +168,7 @@ export default async function Home() {
           ベータ参加者募集中。無料プランはカード登録なし。ログインはパスキーか、メールアドレスとパスワードで。
         </p>
         <p className="mt-2 text-xs text-neutral-400">
-          読むだけなら{" "}
-          <Link href="/explore" className="motion-link text-emerald-400">
-            公開作品を見る →
-          </Link>
+          投稿サイトではない。書いた原稿はカクヨム記法・なろう記法で書き出して、投稿先へ持っていく。
         </p>
       </section>
 
@@ -201,65 +188,6 @@ export default async function Home() {
         </figure>
       </section>
 
-      {works.length > 0 ? (
-        <section className="pb-16">
-          <div className="flex items-end justify-between gap-3">
-            <SectionHeading
-              label="公開中"
-              title="公開中の作品"
-              body="ここで書かれて、公開された作品。AI生成度の内訳は、各作品の制作記録から出している。"
-            />
-            <Link
-              href="/explore"
-              className="motion-link shrink-0 text-xs text-emerald-400"
-            >
-              作品一覧へ →
-            </Link>
-          </div>
-          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {works.map((work, i) => {
-              const stat = stats.get(work.id);
-              return (
-                <Link
-                  key={work.id}
-                  href={`/read/${work.slug}`}
-                  data-reveal
-                  style={{ "--reveal-delay": `${Math.min(i, 5) * 60}ms` } as CSSProperties}
-                  className="motion-card flex min-w-0 gap-3 border border-neutral-800 bg-neutral-900/60 p-3 transition-colors hover:border-neutral-600"
-                >
-                  <WorkCover
-                    title={work.title}
-                    author={work.author}
-                    coverImageId={work.coverImageId}
-                    className="w-16 shrink-0"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{work.title}</p>
-                    <p className="mt-0.5 truncate text-[11px] text-neutral-500">
-                      {work.author} ・ {work.totalChars.toLocaleString()} 字
-                    </p>
-                    <p className="mt-1.5 line-clamp-2 break-words text-[11px] leading-relaxed text-neutral-400">
-                      {work.description || "あらすじはまだありません。"}
-                    </p>
-                    <p className="mt-1.5 text-[11px] text-neutral-500">
-                      {stat ? `${stat.views} PV ・ ♥ ${stat.likes} ・ ブクマ ${stat.bookmarks}` : ""}
-                    </p>
-                    {work.showProvenance && work.snapshot ? (
-                      <div className="mt-2">
-                        <ProvenanceBar
-                          totals={work.snapshot.breakdown}
-                          showLegend={false}
-                        />
-                      </div>
-                    ) : null}
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
-
       <section className="pb-16">
         <SectionHeading
           label="執筆"
@@ -271,49 +199,19 @@ export default async function Home() {
 
       <section className="pb-16">
         <SectionHeading
-          label="投稿"
-          title="投稿サイトとしての基本も"
-          body="公開、感想、予約投稿、作者画面。書き終えたら別サイトへ移す作業はなく、感想とPVは作者画面に戻ってくる。"
+          label="書き出し"
+          title="書いたら、投稿先へ持っていく"
+          body="Novellmは書く場所。公開や読者とのやり取りはカクヨム等の投稿サイト側で、そのための書き出しと取り込みを用意している。"
         />
-        <FeatureGrid items={READ_FEATURES} />
+        <FeatureGrid items={EXPORT_FEATURES} />
       </section>
 
       <section className="pb-16">
         <SectionHeading
           label="来歴"
           title="AI生成度は、推定ではなく記録"
-          body="外から文章を読んで当てる判定ではない。Novellmの中で、いつ、どの部分にAIを使ったか。その記録と本文ハッシュを公開時点で固定する。正確に判定できるのは、エディタ内だけで編集された本文で、外からコピペした文章が混ざると正確性は落ちる。後から本文を書き換えれば、証明とは一致しなくなる。"
+          body="外から文章を読んで当てる判定ではない。Novellmの中で、いつ、どの部分にAIを使ったかを記録し、本文と照らして内訳を出す。正確に判定できるのは、エディタ内だけで編集された本文で、外からコピペした文章が混ざると正確性は落ちる。その前提ごと表示する。"
         />
-        <div className="mt-5 grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
-          <figure data-reveal className="motion-card border border-neutral-800 bg-neutral-900/60 p-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/images/verify.webp"
-              alt="公開証明ページ。AI生成度の内訳、本文ハッシュ、公開日時が表示されている"
-              width={2880}
-              height={1800}
-              loading="lazy"
-              className="h-auto w-full"
-            />
-            <figcaption className="px-2 py-2 text-center text-[11px] text-neutral-500">
-              公開証明のページ。本文ハッシュとAI生成度の内訳が並び、リンクを知っていれば誰でも同じ値を確かめられる。
-            </figcaption>
-          </figure>
-          <figure data-reveal className="motion-card border border-neutral-800 bg-neutral-900/60 p-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/images/work.webp"
-              alt="公開作品ページ。AI生成度の内訳バーと証明へのリンクが表示されている"
-              width={2880}
-              height={1800}
-              loading="lazy"
-              className="h-auto w-full"
-            />
-            <figcaption className="px-2 py-2 text-center text-[11px] text-neutral-500">
-              作品ページの上部には内訳バー。読者は、読み始める前にAIの関わり方が分かる。
-            </figcaption>
-          </figure>
-        </div>
       </section>
 
       <section data-reveal className="mb-12 border border-neutral-800 bg-neutral-900/40 p-6 text-center">
