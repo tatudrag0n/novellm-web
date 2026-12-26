@@ -20,7 +20,20 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Export D1
-        run: pnpm exec wrangler d1 export novellm-web --remote --output backup.sql
+        # wrangler.jsonc はOSS公開用に database_id がプレースホルダのため、
+        # 名前で引くとプレースホルダがそのままIDとして使われて失敗する。
+        # 本番DBのIDはCloudflare APIで名前から解決してからIDでexportする。
+        run: |
+          set -euo pipefail
+          response="$(curl -fsS \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/d1/database?name=novellm-web")"
+          database_id="$(printf '%s' "$response" | jq -er '
+            [.result[] | select(.name == "novellm-web")] as $matches
+            | if ($matches | length) == 1 then $matches[0].uuid
+              else error("expected exactly one D1 database named novellm-web")
+              end')"
+          pnpm exec wrangler d1 export "$database_id" --remote --output backup.sql
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
