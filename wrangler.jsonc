@@ -12,7 +12,8 @@
     {
       "binding": "DB",
       "database_name": "novellm-web",
-      "database_id": "6dee419d-636b-43d3-b0b8-c0dd1ca19cfd"
+      // 自分のD1データベースIDに置き換える
+      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID"
     }
   ],
   "observability": {
@@ -21,20 +22,17 @@
   "kv_namespaces": [
     {
       "binding": "IMAGES",
-      "id": "5ca448f4f298481f86d7c9183fe8861d"
+      // 自分のKV名前空間IDに置き換える
+      "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
     }
   ],
-  "routes": [
-    {
-      "pattern": "novellm.mct-official.com",
-      "custom_domain": true
-    }
-  ],
+  // カスタムドメインを使う場合は routes を追加する
+  // "routes": [{ "pattern": "your-domain.example", "custom_domain": true }],
   "workers_dev": false,
   "preview_urls": false,
   "vars": {
-    "LEGAL_OPERATOR_NAME": "島田龍也",
-    "LEGAL_REPRESENTATIVE": "島田龍也",
-    "LEGAL_EMAIL": "mifron@mct-official.com"
+    "LEGAL_OPERATOR_NAME": "",
+    "LEGAL_REPRESENTATIVE": "",
+    "LEGAL_EMAIL": ""
   }
 }

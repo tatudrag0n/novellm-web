@@ -51,3 +51,8 @@ next-env.d.ts
 
 # local tmp cache
 /.tmp/
+
+# production-only config / verification files (OSS公開対象外)
+/wrangler.production.jsonc
+/public/1bb4f74d0c982fb1fbb8c5bc36d0201a.txt
+/public/f19e9ec9b402126c7f503437e95a4479.txt
