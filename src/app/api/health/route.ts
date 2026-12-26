@@ -2,22 +2,14 @@ import { NextResponse } from "next/server";
 import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 
+// 公開エンドポイントのため、環境変数の有無やDB状態の詳細は返さない。
+// 稼働確認は ok の真偽とステータスコードのみで行う。
 export async function GET() {
-  const env = {
-    authSecret: Boolean(process.env.AUTH_SECRET),
-    byokMasterKey: Boolean(process.env.BYOK_MASTER_KEY),
-    passkeyRpId:
-      process.env.PASSKEY_RP_ID ??
-      (process.env.NODE_ENV === "production" ? "novellm.mct-official.com" : "localhost"),
-  };
   try {
     const db = await getDb();
     await db.run(sql`SELECT 1`);
-    return NextResponse.json({ ok: true, env, db: "ok" });
-  } catch (e) {
-    return NextResponse.json(
-      { ok: false, env, db: "error", error: (e as Error).message },
-      { status: 500 },
-    );
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json({ ok: false }, { status: 500 });
   }
 }
