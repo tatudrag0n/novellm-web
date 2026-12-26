@@ -197,7 +197,7 @@ Stripe ダッシュボードで商品を 4 つ作り、月額・年額の Price 
 "price_..." | wrangler secret put STRIPE_PRICE_LIGHT_MONTH
 "price_..." | wrangler secret put STRIPE_PRICE_LIGHT_YEAR
 # Medium / Heavy / Nova も同様に _MONTH / _YEAR を設定
-"tatudragon0327@gmail.com" | wrangler secret put BILLING_OWNER_EMAILS
+"owner@example.com" | wrangler secret put BILLING_OWNER_EMAILS
 ```
 
 ### 8.2.1 運営 AI
