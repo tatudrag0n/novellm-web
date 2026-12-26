@@ -8,6 +8,8 @@ on:
 
 jobs:
   export:
+    # フォーク先では本番D1のシークレットが無く失敗するため公式リポジトリのみ
+    if: github.repository == 'tatudrag0n/novellm-web'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
