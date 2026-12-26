@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUserId } from "@/lib/auth";
 import { getProviderWithKey } from "@/lib/byok/store";
 import { testConnection } from "@/lib/byok/test-connection";
+import { isPrivateOrLocalBaseUrl } from "@/lib/byok/host";
 import { isAllowedBaseUrl, testConnectionSchema } from "@/lib/byok/validate";
 import type { ProviderProtocol } from "@/lib/byok/types";
 
@@ -53,6 +54,18 @@ export async function POST(request: Request) {
     };
   }
 
+  // ローカル / プライベートネットワークはサーバーから到達できない。
+  // ブラウザ側の直接呼び出しで処理する対象なので、ここでは弾く
+  if (isPrivateOrLocalBaseUrl(target.baseUrl)) {
+    return NextResponse.json(
+      {
+        ok: false,
+        message:
+          "ローカル / プライベートネットワークのエンドポイントはブラウザから直接接続します",
+      },
+      { status: 400 },
+    );
+  }
   if (!isAllowedBaseUrl(target.baseUrl)) {
     return NextResponse.json(
       { ok: false, message: "base URL が許可されていません" },

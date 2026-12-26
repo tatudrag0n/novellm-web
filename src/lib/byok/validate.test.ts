@@ -16,6 +16,12 @@ describe("isAllowedBaseUrl", () => {
     expect(isAllowedBaseUrl("http://api.example.com/v1")).toBe(false);
   });
 
+  it("LAN / Tailscale 等プライベートネットワークの http は許可する", () => {
+    expect(isAllowedBaseUrl("http://192.168.1.10:8787/v1")).toBe(true);
+    expect(isAllowedBaseUrl("http://100.90.243.29:8787/v1")).toBe(true);
+    expect(isAllowedBaseUrl("http://my-pc.tail1234.ts.net:8787/v1")).toBe(true);
+  });
+
   it("不正な URL は拒否する", () => {
     expect(isAllowedBaseUrl("not a url")).toBe(false);
     expect(isAllowedBaseUrl("ftp://example.com")).toBe(false);

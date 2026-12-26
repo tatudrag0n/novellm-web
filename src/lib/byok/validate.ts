@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isPrivateHostname } from "./host";
 import type { ProviderProtocol } from "./types";
 
 export type { ProviderProtocol };
@@ -49,7 +50,10 @@ export type ListModelsInput = z.infer<typeof listModelsSchema>;
 
 /**
  * base URL の制限。
- * 本番は https のみ。開発時は localhost / 127.0.0.1 の http を許可する。
+ * 公開ホストは https のみ（キーの平文送信を防ぐ）。
+ * ローカル / プライベートネットワーク（LAN・Tailscale 等）の
+ * カスタムエンドポイントは http も許可する。その場合の呼び出しは
+ * サーバーではなくブラウザから直接行う（client.ts 参照）。
  */
 export function isAllowedBaseUrl(raw: string): boolean {
   let url: URL;
@@ -60,7 +64,7 @@ export function isAllowedBaseUrl(raw: string): boolean {
   }
   if (url.protocol === "https:") return true;
   if (url.protocol !== "http:") return false;
-  return url.hostname === "localhost" || url.hostname === "127.0.0.1";
+  return isPrivateHostname(url.hostname);
 }
 
 export function validateProviderInput(input: unknown):
@@ -73,7 +77,8 @@ export function validateProviderInput(input: unknown):
   if (!isAllowedBaseUrl(parsed.data.baseUrl)) {
     return {
       ok: false,
-      error: "base URL は https のみ許可されます(開発時は localhost / 127.0.0.1 の http も可)",
+      error:
+        "base URL は https のみ許可されます(ローカル / LAN / Tailscale 等のプライベートネットワークは http も可)",
     };
   }
   return { ok: true, value: parsed.data };

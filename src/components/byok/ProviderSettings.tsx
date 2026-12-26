@@ -1,7 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { PROVIDER_PRESETS, type ProviderPreset } from "../../../config/providers";
+import {
+  PROVIDER_PRESETS,
+  findProviderPreset,
+  type ProviderPreset,
+} from "../../../config/providers";
+import { isPrivateOrLocalBaseUrl } from "@/lib/byok/host";
 import type { ProviderKind, ProviderProtocol, ProviderRecord } from "@/lib/byok/types";
 import { fetchClientModels, testClientProvider } from "@/lib/ai/client-executor";
 import type { ListModelsResult, ModelOption } from "@/lib/byok/list-models";
@@ -99,6 +104,26 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
     resetModels();
   };
 
+  // カスタム: base URL・モデル・キーを自由入力する OpenAI 互換エンドポイント。
+  // 自前ルーターや LAN / Tailscale 内のサーバーを想定する
+  const applyCustom = (): void => {
+    setForm((f) => {
+      const current = f ?? EMPTY_FORM;
+      const autoLabel =
+        current.label === "" || PROVIDER_PRESETS.some((p) => p.label === current.label);
+      return {
+        ...current,
+        provider: "custom",
+        label: autoLabel ? "" : current.label,
+        baseUrl: "",
+        model: "",
+        protocol: current.kind === "image" ? "openai_images" : "openai_chat",
+      };
+    });
+    setTestResult(null);
+    resetModels();
+  };
+
   const startEdit = (p: ProviderRecord): void => {
     setForm({
       id: p.id,
@@ -155,6 +180,17 @@ export function ProviderSettings({ initialProviders }: { initialProviders: Provi
   };
 
   const test = async (target?: ProviderRecord): Promise<void> => {
+    // 保存済みのローカル / プライベート向けはキーを画面へ戻さないため、
+    // 編集フォームでキーを入力しての接続テストに誘導する
+    if (target && isClientCallProvider(target.baseUrl)) {
+      startEdit(target);
+      setTestResult({
+        ok: false,
+        message:
+          "ローカル / プライベートネットワーク向けは、API キーを入力して接続テストしてください",
+      });
+      return;
+    }
     setBusy(true);
     setTestResult(null);
     try {
@@ -336,7 +372,7 @@ setTestResult(data);
             <div className="border border-dashed border-neutral-700 bg-neutral-900/40 px-6 py-8 text-center">
               <p className="text-xs text-neutral-400">まだプロバイダーがありません。</p>
               <p className="mt-1 text-[11px] text-neutral-500">
-                「プロバイダーを追加」からプリセットを選び、API キーを登録してください。
+                「プロバイダーを追加」からプリセットかカスタムを選び、API キーを登録してください。
               </p>
             </div>
           )}
@@ -368,7 +404,24 @@ setTestResult(data);
                     {preset.label}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  title="OpenAI 互換の base URL・モデル・API キーを自由入力。自前ルーターや LAN / Tailscale 内のサーバー用"
+                  onClick={applyCustom}
+                  className={
+                    form.provider === "custom"
+                      ? " border border-emerald-500 bg-emerald-950/60 px-3 py-1 text-xs text-emerald-300"
+                      : " border border-neutral-700 bg-neutral-800 px-3 py-1 text-xs text-neutral-300 transition-colors hover:border-emerald-600 hover:bg-emerald-950 hover:text-emerald-300"
+                  }
+                >
+                  カスタム
+                </button>
               </div>
+              {form.provider === "custom" && (
+                <p className="mt-1.5 text-[10px] leading-relaxed text-neutral-500">
+                  OpenAI 互換エンドポイントを自由入力できます。複数登録して用途ごとに切り替えられます。
+                </p>
+              )}
             </div>
           )}
 
@@ -402,7 +455,7 @@ setTestResult(data);
               <input
                 value={form.label}
                 onChange={(e) => patch({ label: e.target.value })}
-                placeholder="例: OpenCode Go"
+                placeholder={form.provider === "custom" ? "例: 自前ルーター" : "例: OpenCode Go"}
                 className={inputClass}
               />
             </label>
@@ -424,9 +477,24 @@ setTestResult(data);
               <span className="text-neutral-500">base URL</span>
               <input
                 value={form.baseUrl}
-                onChange={(e) => patch({ baseUrl: e.target.value })}
+                onChange={(e) => {
+                  const baseUrl = e.target.value;
+                  // プリセットと一致しない URL はカスタムとして扱う
+                  patch({
+                    baseUrl,
+                    provider: findProviderPreset(baseUrl)?.id ?? "custom",
+                  });
+                }}
+                placeholder="https://example.com/v1 または http://192.168.1.10:8787/v1"
                 className={inputClass}
               />
+              {isPrivateOrLocalBaseUrl(form.baseUrl) && (
+                <span className="block text-[10px] leading-relaxed text-neutral-500">
+                  ローカル / プライベートネットワークのため、ブラウザから直接接続します。端末が同じネットワーク（LAN・Tailscale
+                  等）に接続され、エンドポイント側で CORS が許可されている必要があります。https
+                  のページから http への接続はブラウザに遮断される場合があります。
+                </span>
+              )}
             </label>
             <div className="col-span-2 space-y-0.5">
               <span className="flex items-center justify-between">

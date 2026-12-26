@@ -6,6 +6,7 @@ import {
   resolveProviderProtocol,
 } from "@/lib/byok/headers";
 import { fixRejectedChatParams, samplingParams } from "@/lib/byok/chat-params";
+import { isLocalHostname, isPrivateOrLocalBaseUrl } from "@/lib/byok/host";
 import type { ProviderWithKey } from "@/lib/byok/types";
 import { messageContentToString } from "./content";
 
@@ -25,13 +26,16 @@ export interface TextCallRequest {
 /** ローカル実行の LM Studio / Ollama 等はサーバーから到達できないため、クライアント側から直接呼び出す必要がある。 */
 export function isLocalProvider(baseUrl: string): boolean {
   try {
-    const host = new URL(baseUrl).hostname;
-    return host === "localhost" || host === "127.0.0.1" || host === "::1";
+    return isLocalHostname(new URL(baseUrl).hostname);
   } catch {
     return false;
   }
 }
 export function isClientCallProvider(baseUrl: string): boolean {
+  // ローカル / プライベートネットワーク（LAN・Tailscale 等）の
+  // カスタムエンドポイントはサーバーから到達できないため、
+  // ブラウザから直接呼び出す
+  if (isPrivateOrLocalBaseUrl(baseUrl)) return true;
   // 旧プリセットで保存済みのプロバイダーは、データセンター IP から
   // 403 になるためクライアント側から直接呼び出す（新規追加の選択肢には出さない）
   return /sarashina/i.test(baseUrl);
