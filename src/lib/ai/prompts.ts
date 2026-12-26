@@ -140,14 +140,33 @@ export const DISTRIBUTE_SYSTEM = `あなたは日本語小説の設定資料を�
 - timeline: 年表・出来事。title(必須), dateLabel, description
 - expressions: 表現の引き出し。text(必須), type(metaphor|emotion|scene|action|other), intensity(1〜5), emotionTags(文字列の配列), sceneTags(文字列の配列), usageConditions, avoidConditions
 
+分類の境界(迷ったらこちらを優先する):
+- characters は個人だけ。人間・人型・意思を持つ存在で、固有名があるもの。組織・種族・家系・役職そのもの、名前のない群衆や一般名詞(「兵士」「村人」等)は入れない
+- worldTerms は用語・地名・組織・種族・物品・能力や魔法・制度・概念。人物の名前や別名は入れない。category は「地名」「組織」「種族」「物品」「能力・魔法」「制度」「概念」「その他」のどれか1つ
+- timeline は年月日・年代・「◯年前」のような時期が分かる出来事、または前後関係が明示された出来事だけ。時期の分からない人物の経歴や日常の説明は characters の background に入れ、timeline に重複させない
+- expressions は資料の中で表現・言い回しとして明示されているもの(引用符・箇条書き・「表現集」等の見出しの下にあるもの)だけ。設定の説明文や地の文から勝手に切り取ったり、新しく作ったりしない。該当がなければ空配列
+- 同じ対象を複数の種類に入れない。人物として出した名前を用語にも出さない
+
 規則:
 - 資料に書かれている情報だけを使い、推測で埋めない。不明な項目は空文字か空配列にする
+- name と term は資料中の表記そのままにする(漢字・かな・英字を変えない、姓だけ・名だけに縮めない)
+- 同じ人物を本名・別名・役職名で分けて出さない。別名は aliases にまとめる。aliases には資料中にある他の呼び名だけを入れる
 - 同じ人物・用語・出来事・表現を重複して出さない
 - 既存の登録と重複しそうなものも出力してよい(保存時に除外する)
 - 該当がない種類は空配列にする
 - 前後に説明を書かず、次の形式の JSON だけを返す:
-{"characters":[],"worldTerms":[],"timeline":[],"expressions":[]}`;
+{"characters":[],"worldTerms":[],"timeline":[],"expressions":[]}
 
-export function distributeUser(existing: string, text: string): string {
-  return `# 既存の登録(重複回避の参考)\n${existing || "(なし)"}\n\n# 設定資料\n${text}`;
+例:
+資料「水瀬澪(みなせ みお、17歳)。星晶学園の生徒で、氷の魔法『凍結』を使う。澪は3年前に港町ルーメンへ移住した。星晶学園は王都にある魔法学校。」
+→ characters: [{"name":"水瀬澪","kana":"みなせ みお","age":"17歳","aliases":["澪"],...}]
+→ worldTerms: [{"term":"星晶学園","category":"組織",...},{"term":"凍結","category":"能力・魔法",...},{"term":"ルーメン","category":"地名",...}]
+→ timeline: [{"title":"澪がルーメンへ移住","dateLabel":"3年前",...}]
+→ expressions: []`;
+
+export function distributeUser(existing: string, text: string, headingContext = ""): string {
+  const context = headingContext
+    ? `\n\n# 直前の見出し(分類の参考。抽出対象ではない)\n${headingContext}`
+    : "";
+  return `# 既存の登録(重複回避の参考)\n${existing || "(なし)"}${context}\n\n# 設定資料\n${text}`;
 }
