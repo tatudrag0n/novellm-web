@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { applyDistribution, normalizeDistribution } from "./distribute";
+import {
+  applyDistribution,
+  filterUngrounded,
+  headingContextBefore,
+  normalizeDistribution,
+  snapChunkEnd,
+} from "./distribute";
 
 // テストごとに新しい SQLite ファイルを使う(スキーマ変更の影響を受けない)
 const DB_PATH = `.data/test-distribute-${crypto.randomUUID()}.db`;
@@ -46,6 +52,90 @@ describe("normalizeDistribution", () => {
       worldTerms: Array.from({ length: 100 }, (_, i) => ({ term: `用語${i}` })),
     });
     expect(plan.worldTerms).toHaveLength(60);
+  });
+
+  it("本名と別名で分かれた同一人物を統合する", () => {
+    const plan = normalizeDistribution({
+      characters: [
+        { name: "水瀬澪", aliases: ["澪"], age: "17歳" },
+        { name: "澪", personality: "無口" },
+        { name: "水瀬 澪", role: "主人公" },
+      ],
+    });
+    expect(plan.characters).toHaveLength(1);
+    expect(plan.characters[0].age).toBe("17歳");
+    expect(plan.characters[0].personality).toBe("無口");
+    expect(plan.characters[0].role).toBe("主人公");
+    expect(plan.characters[0].aliases).toContain("澪");
+  });
+
+  it("人物として出た名前は用語に重複させない", () => {
+    const plan = normalizeDistribution({
+      characters: [{ name: "水瀬澪", aliases: ["澪"] }],
+      worldTerms: [
+        { term: "澪" },
+        { term: "星晶学園", category: "学校" },
+        { term: "星晶学園", description: "魔法学校" },
+      ],
+    });
+    expect(plan.worldTerms).toHaveLength(1);
+    expect(plan.worldTerms[0].category).toBe("組織");
+    expect(plan.worldTerms[0].description).toBe("魔法学校");
+  });
+
+  it("年表と表現の重複を落とす", () => {
+    const plan = normalizeDistribution({
+      timeline: [{ title: "開戦" }, { title: "開戦" }],
+      expressions: [{ text: "月が溶ける" }, { text: "月が溶ける" }],
+    });
+    expect(plan.timeline).toHaveLength(1);
+    expect(plan.expressions).toHaveLength(1);
+  });
+});
+
+describe("filterUngrounded", () => {
+  it("資料にない人物・用語・表現を落とし、別名で出た人物は残す", () => {
+    const source =
+      "水瀬澪は星晶学園の生徒。表現集:「月が溶けるような夜」。3年前に移住した。";
+    const plan = normalizeDistribution({
+      characters: [
+        { name: "水瀬澪", aliases: ["澪"] },
+        { name: "架空太郎" },
+      ],
+      worldTerms: [{ term: "星晶学園" }, { term: "存在しない国" }],
+      timeline: [{ title: "移住", dateLabel: "3年前" }],
+      expressions: [
+        { text: "月が溶けるような夜" },
+        { text: "星が砕ける朝" },
+      ],
+    });
+    const filtered = filterUngrounded(plan, source);
+    expect(filtered.characters.map((c) => c.name)).toEqual(["水瀬澪"]);
+    expect(filtered.worldTerms.map((t) => t.term)).toEqual(["星晶学園"]);
+    expect(filtered.timeline).toHaveLength(1);
+    expect(filtered.expressions.map((e) => e.text)).toEqual([
+      "月が溶けるような夜",
+    ]);
+  });
+});
+
+describe("snapChunkEnd / headingContextBefore", () => {
+  it("分割位置を段落境界に寄せる", () => {
+    const body = `${"あ".repeat(2000)}\n\n${"い".repeat(2000)}`;
+    const end = snapChunkEnd(body, 0, 3000);
+    expect(end).toBe(2002);
+    expect(snapChunkEnd(body, end, 3000)).toBe(body.length);
+  });
+
+  it("境界がなければそのまま切る", () => {
+    const body = "あ".repeat(5000);
+    expect(snapChunkEnd(body, 0, 3000)).toBe(3000);
+  });
+
+  it("直前の見出しを拾う", () => {
+    const body = "# 人物\n澪の説明\n# 世界観\n星晶の説明";
+    expect(headingContextBefore(body, body.indexOf("星晶"))).toBe("# 世界観");
+    expect(headingContextBefore(body, 0)).toBe("");
   });
 });
 

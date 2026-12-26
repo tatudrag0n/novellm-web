@@ -111,6 +111,80 @@ function toIntensity(value: unknown): number {
   return Math.min(5, Math.max(1, Math.round(n)));
 }
 
+/** 重複判定・原文照合用の正規化。全角半角・空白・中黒の揺れを吸収する */
+export function normalizeKey(value: string): string {
+  return value
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\s・･·]/g, "");
+}
+
+const TERM_CATEGORIES = [
+  "地名",
+  "組織",
+  "種族",
+  "物品",
+  "能力・魔法",
+  "制度",
+  "概念",
+  "その他",
+] as const;
+
+const TERM_CATEGORY_ALIASES: Record<string, string> = {
+  場所: "地名",
+  地域: "地名",
+  都市: "地名",
+  国: "地名",
+  団体: "組織",
+  勢力: "組織",
+  学校: "組織",
+  ギルド: "組織",
+  民族: "種族",
+  生物: "種族",
+  アイテム: "物品",
+  道具: "物品",
+  武器: "物品",
+  能力: "能力・魔法",
+  魔法: "能力・魔法",
+  スキル: "能力・魔法",
+  技術: "能力・魔法",
+  法律: "制度",
+  政治: "制度",
+  経済: "制度",
+  宗教: "概念",
+  思想: "概念",
+  歴史: "概念",
+  世界観: "概念",
+};
+
+function termCategory(value: unknown): string {
+  const raw = str(value, 100);
+  if (raw === "") return "";
+  if ((TERM_CATEGORIES as readonly string[]).includes(raw)) return raw;
+  return TERM_CATEGORY_ALIASES[raw] ?? raw;
+}
+
+/** 重複した人物を統合する。空欄は後から来た値で埋める */
+function mergeCharacter(target: PlanCharacter, add: PlanCharacter): void {
+  for (const field of ["kana", "role", "age", "appearance", "personality", "background", "notes"] as const) {
+    if (target[field] === "" && add[field] !== "") target[field] = add[field];
+  }
+  const seen = new Set(target.aliases.map(normalizeKey));
+  for (const alias of [...add.aliases, add.name]) {
+    const k = normalizeKey(alias);
+    if (k !== normalizeKey(target.name) && !seen.has(k)) {
+      seen.add(k);
+      target.aliases.push(alias);
+    }
+  }
+}
+
+function mergeTerm(target: PlanTerm, add: PlanTerm): void {
+  for (const field of ["reading", "category", "description", "notes"] as const) {
+    if (target[field] === "" && add[field] !== "") target[field] = add[field];
+  }
+}
+
 /** AI の出力を検証し、件数と文字数を制限する */
 export function normalizeDistribution(raw: unknown): DistributionPlan {
   const obj = (raw ?? {}) as Record<string, unknown>;
@@ -127,7 +201,7 @@ export function normalizeDistribution(raw: unknown): DistributionPlan {
       const o = item as Record<string, unknown>;
       const name = str(o.name, 100);
       if (name === "") continue;
-      plan.characters.push({
+      const character: PlanCharacter = {
         name,
         kana: str(o.kana, 100),
         role: str(o.role, 100),
@@ -135,11 +209,34 @@ export function normalizeDistribution(raw: unknown): DistributionPlan {
         appearance: str(o.appearance, 1000),
         personality: str(o.personality, 1000),
         background: str(o.background, 2000),
-        aliases: strArray(o.aliases),
+        aliases: strArray(o.aliases).filter(
+          (a) => normalizeKey(a) !== normalizeKey(name),
+        ),
         notes: str(o.notes, 1000),
-      });
+      };
+      // 本名・別名のどちらかが一致したら同一人物として統合する
+      const nameKey = normalizeKey(name);
+      const aliasKeys = new Set(character.aliases.map(normalizeKey));
+      const existing = plan.characters.find(
+        (c) =>
+          normalizeKey(c.name) === nameKey ||
+          c.aliases.some((a) => normalizeKey(a) === nameKey) ||
+          aliasKeys.has(normalizeKey(c.name)),
+      );
+      if (existing) {
+        mergeCharacter(existing, character);
+        continue;
+      }
+      plan.characters.push(character);
       if (plan.characters.length >= LIMITS.characters) break;
     }
+  }
+
+  // 人物として出た名前・別名は用語に重複させない
+  const characterKeys = new Set<string>();
+  for (const c of plan.characters) {
+    characterKeys.add(normalizeKey(c.name));
+    for (const a of c.aliases) characterKeys.add(normalizeKey(a));
   }
 
   if (Array.isArray(obj.worldTerms)) {
@@ -148,23 +245,36 @@ export function normalizeDistribution(raw: unknown): DistributionPlan {
       const o = item as Record<string, unknown>;
       const term = str(o.term, 100);
       if (term === "") continue;
-      plan.worldTerms.push({
+      if (characterKeys.has(normalizeKey(term))) continue;
+      const planTerm: PlanTerm = {
         term,
         reading: str(o.reading, 100),
-        category: str(o.category, 100),
+        category: termCategory(o.category),
         description: str(o.description, 2000),
         notes: str(o.notes, 1000),
-      });
+      };
+      const existing = plan.worldTerms.find(
+        (t) => normalizeKey(t.term) === normalizeKey(term),
+      );
+      if (existing) {
+        mergeTerm(existing, planTerm);
+        continue;
+      }
+      plan.worldTerms.push(planTerm);
       if (plan.worldTerms.length >= LIMITS.worldTerms) break;
     }
   }
 
   if (Array.isArray(obj.timeline)) {
+    const seen = new Set<string>();
     for (const item of obj.timeline) {
       if (!item || typeof item !== "object") continue;
       const o = item as Record<string, unknown>;
       const title = str(o.title, 200);
       if (title === "") continue;
+      const k = normalizeKey(title);
+      if (seen.has(k)) continue;
+      seen.add(k);
       plan.timeline.push({
         title,
         dateLabel: str(o.dateLabel, 100),
@@ -175,11 +285,15 @@ export function normalizeDistribution(raw: unknown): DistributionPlan {
   }
 
   if (Array.isArray(obj.expressions)) {
+    const seen = new Set<string>();
     for (const item of obj.expressions) {
       if (!item || typeof item !== "object") continue;
       const o = item as Record<string, unknown>;
       const text = str(o.text, 500);
       if (text === "") continue;
+      const k = normalizeKey(text);
+      if (seen.has(k)) continue;
+      seen.add(k);
       plan.expressions.push({
         text,
         type: expressionType(o.type),
@@ -196,6 +310,32 @@ export function normalizeDistribution(raw: unknown): DistributionPlan {
   return plan;
 }
 
+/**
+ * 資料中に表記が見つからない項目を落とす(幻覚・言い換えの混入防止)。
+ * 人物・用語は名前か別名か読みのどれか、表現は本文そのものが資料中にあること。
+ * 年表は題名が要約になり得るため対象外。
+ */
+export function filterUngrounded(
+  plan: DistributionPlan,
+  sourceText: string,
+): DistributionPlan {
+  const source = normalizeKey(sourceText).replace(/[、。！？!?「」『』（）()【】\[\]・…ー〜~]/g, "");
+  const appears = (value: string): boolean => {
+    const v = normalizeKey(value).replace(/[、。！？!?「」『』（）()【】\[\]・…ー〜~]/g, "");
+    return v !== "" && source.includes(v);
+  };
+  return {
+    characters: plan.characters.filter(
+      (c) => appears(c.name) || c.aliases.some(appears) || appears(c.kana),
+    ),
+    worldTerms: plan.worldTerms.filter(
+      (t) => appears(t.term) || appears(t.reading),
+    ),
+    timeline: plan.timeline,
+    expressions: plan.expressions.filter((e) => appears(e.text)),
+  };
+}
+
 export function countPlan(plan: DistributionPlan): DistributionCounts {
   return {
     characters: plan.characters.length,
@@ -207,12 +347,15 @@ export function countPlan(plan: DistributionPlan): DistributionCounts {
 }
 
 function key(value: string): string {
-  return value.trim().toLowerCase();
+  return normalizeKey(value);
 }
 
 async function existingKeys(db: AppDb, workId: string) {
   const [charRows, termRows, timelineRows, expressionRows] = await Promise.all([
-    db.select({ name: characters.name }).from(characters).where(eq(characters.workId, workId)),
+    db
+      .select({ name: characters.name, aliases: characters.aliases })
+      .from(characters)
+      .where(eq(characters.workId, workId)),
     db.select({ term: worldTerms.term }).from(worldTerms).where(eq(worldTerms.workId, workId)),
     db
       .select({ title: timelinePoints.title })
@@ -223,8 +366,22 @@ async function existingKeys(db: AppDb, workId: string) {
       .from(expressions)
       .where(eq(expressions.workId, workId)),
   ]);
+  const characterKeys = new Set<string>();
+  for (const row of charRows) {
+    characterKeys.add(key(row.name));
+    try {
+      const aliases = JSON.parse(row.aliases) as unknown;
+      if (Array.isArray(aliases)) {
+        for (const a of aliases) {
+          if (typeof a === "string" && a.trim() !== "") characterKeys.add(key(a));
+        }
+      }
+    } catch {
+      // 壊れた aliases は無視する
+    }
+  }
   return {
-    characters: new Set(charRows.map((r) => key(r.name))),
+    characters: characterKeys,
     worldTerms: new Set(termRows.map((r) => key(r.term))),
     timeline: new Set(timelineRows.map((r) => key(r.title))),
     expressions: new Set(expressionRows.map((r) => key(r.text))),
@@ -272,6 +429,38 @@ export interface PlanDistributionResult {
 const DEFAULT_CHUNK = 3000;
 const MAX_CHUNK = 8000;
 
+/**
+ * 分割位置を段落・見出しの境界に寄せる。
+ * 項目の途中で切ると前後の文脈が失われ、誤分類と重複の原因になる。
+ */
+export function snapChunkEnd(body: string, offset: number, chunkSize: number): number {
+  const hardEnd = Math.min(offset + chunkSize, body.length);
+  if (hardEnd >= body.length) return body.length;
+  // 後半 40% の範囲で、見出し行の直前 > 空行 > 改行 の順に境界を探す
+  const floor = offset + Math.floor(chunkSize * 0.6);
+  const slice = body.slice(floor, hardEnd);
+  const heading = slice.lastIndexOf("\n#");
+  if (heading > 0) return floor + heading + 1;
+  const blank = slice.lastIndexOf("\n\n");
+  if (blank > 0) return floor + blank + 2;
+  const newline = slice.lastIndexOf("\n");
+  if (newline > 0) return floor + newline + 1;
+  return hardEnd;
+}
+
+/** offset より前にある直近の見出し行。分割で文脈が切れるのを補う */
+export function headingContextBefore(body: string, offset: number): string {
+  if (offset <= 0) return "";
+  const lines = body.slice(0, offset).split("\n");
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const line = lines[i].trim();
+    if (/^#{1,6}\s/.test(line) || /^【.+】$/.test(line) || /^■/.test(line)) {
+      return line.slice(0, 200);
+    }
+  }
+  return "";
+}
+
 export async function planDistribution(
   userId: string,
   input: PlanDistributionInput,
@@ -289,42 +478,60 @@ export async function planDistribution(
 
   const offset = Math.max(0, Math.min(input.offset ?? 0, body.length));
   const chunkSize = Math.min(MAX_CHUNK, Math.max(1000, input.chunkSize ?? DEFAULT_CHUNK));
-  const text = body.slice(offset, offset + chunkSize).trim();
+  const nextOffset = snapChunkEnd(body, offset, chunkSize);
+  const text = body.slice(offset, nextOffset).trim();
   if (text === "") throw new Error("対象の本文がありません");
-
   const db = await getDb();
   const keys = await existingKeys(db, input.workId);
+  const prompt = distributeUser(
+    existingSummary(keys),
+    text,
+    headingContextBefore(body, offset),
+  );
   let resultText: string;
-if (input.clientText) {
-  resultText = input.clientText;
-} else if (isClientCallProvider(provider.baseUrl)) {
-  throw new ClientCallRequiredError({
-    provider: {
-      baseUrl: provider.baseUrl,
-      model: provider.model,
-      apiKey: provider.apiKey,
-      protocol: provider.protocol,
-    },
-    system: DISTRIBUTE_SYSTEM,
-    user: distributeUser(existingSummary(keys), text),
-    maxTokens: 16000,
-  });
-} else {
-  const result = await callTextProvider({
-    provider,
-    system: DISTRIBUTE_SYSTEM,
-    user: distributeUser(existingSummary(keys), text),
-    maxTokens: 16000,
-    reasoningEffort: "low",
-  });
-  resultText = result.text;
-  await recordAiUsage(userId, {
-    textTokens: (result.usage?.inputTokens ?? 0) + (result.usage?.outputTokens ?? 0),
-    costUsd: result.usage?.costUsd,
-  });
-}
-const distributionPlan = normalizeDistribution(extractJson(resultText));
-  const nextOffset = Math.min(offset + chunkSize, body.length);
+  if (input.clientText) {
+    resultText = input.clientText;
+  } else if (isClientCallProvider(provider.baseUrl)) {
+    throw new ClientCallRequiredError({
+      provider: {
+        baseUrl: provider.baseUrl,
+        model: provider.model,
+        apiKey: provider.apiKey,
+        protocol: provider.protocol,
+      },
+      system: DISTRIBUTE_SYSTEM,
+      user: prompt,
+      maxTokens: 16000,
+    });
+  } else {
+    const call = async (user: string) => {
+      const result = await callTextProvider({
+        provider,
+        system: DISTRIBUTE_SYSTEM,
+        user,
+        maxTokens: 16000,
+        reasoningEffort: "low",
+      });
+      await recordAiUsage(userId, {
+        textTokens: (result.usage?.inputTokens ?? 0) + (result.usage?.outputTokens ?? 0),
+        costUsd: result.usage?.costUsd,
+      });
+      return result.text;
+    };
+    resultText = await call(prompt);
+    try {
+      extractJson(resultText);
+    } catch {
+      // JSON で返らなかった場合だけ、形式を念押しして 1 回だけ再試行する
+      resultText = await call(
+        `${prompt}\n\n# 注意\n前回の応答は JSON として読めませんでした。説明文やコードフェンスを付けず、指定形式の JSON だけを返してください。`,
+      );
+    }
+  }
+  const distributionPlan = filterUngrounded(
+    normalizeDistribution(extractJson(resultText)),
+    text,
+  );
   return {
     plan: distributionPlan,
     provider: provider.label,
@@ -372,6 +579,8 @@ export async function applyDistribution(
       continue;
     }
     keys.characters.add(k);
+    // 別名でも後続の重複(別名で出た同一人物・用語への混入)を止める
+    for (const alias of c.aliases) keys.characters.add(key(alias));
     queries.push(
       db.insert(characters).values({
         id: crypto.randomUUID(),
@@ -392,7 +601,7 @@ export async function applyDistribution(
 
   for (const t of plan.worldTerms) {
     const k = key(t.term);
-    if (keys.worldTerms.has(k)) {
+    if (keys.worldTerms.has(k) || keys.characters.has(k)) {
       counts.skipped++;
       continue;
     }
