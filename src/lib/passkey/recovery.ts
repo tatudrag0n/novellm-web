@@ -19,6 +19,8 @@ async function sha256(value: string): Promise<string> {
 }
 
 export function generateRecoveryCode(): string {
+  // ALPHABET はちょうど32文字で 256 % 32 === 0 のため、b % 32 に偏りはない
+  // (CodeQL js/biased-cryptographic-random はこの前提を見ない誤検知)
   const bytes = crypto.getRandomValues(new Uint8Array(CODE_LENGTH));
   let raw = "";
   for (const b of bytes) raw += ALPHABET[b % ALPHABET.length];
