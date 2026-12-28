@@ -1,5 +1,7 @@
 "use client";
 
+import { askConfirm } from "@/components/ui/AppDialog";
+
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { callAiEndpoint } from "@/lib/ai/client-executor";
@@ -135,7 +137,7 @@ export function DialogueSimulator({
   };
 
   const removeSession = async (session: DialogueSession) => {
-    if (!confirm(`セッション「${session.title}」を削除しますか?`)) return;
+    if (!(await askConfirm(`セッション「${session.title}」を削除しますか?`, "削除する"))) return;
     const res = await fetch(`/api/works/${workId}/dialogue/${session.id}`, {
       method: "DELETE",
     });

@@ -1,5 +1,7 @@
 "use client";
 
+import { askConfirm } from "@/components/ui/AppDialog";
+
 import { useEffect, useRef, useState } from "react";
 import type { WorkImageRow } from "@/lib/images/store";
 
@@ -62,7 +64,7 @@ export function CoverManager({
 
   const remove = async (): Promise<void> => {
     if (!cover) return;
-    if (!confirm("表紙画像を削除しますか?")) return;
+    if (!(await askConfirm("表紙画像を削除しますか?", "削除する"))) return;
     setBusy(true);
     setError(null);
     try {

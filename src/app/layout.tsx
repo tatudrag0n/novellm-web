@@ -6,6 +6,7 @@ import { getSiteSettings } from "@/lib/site-settings/store";
 import { getThemeBootstrapScript } from "@/lib/theme";
 import { auth } from "@/auth";
 import { isBetaTester } from "@/lib/beta";
+import { AppDialogHost } from "@/components/ui/AppDialog";
 
 const TITLE = "Novellm — AIがエディタの中で動く小説執筆エディタ";
 const DESCRIPTION =
@@ -85,6 +86,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         data-site-name={settings.siteName}
       >
         {children}
+        <AppDialogHost />
       </body>
     </html>
   );

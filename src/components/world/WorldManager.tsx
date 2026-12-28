@@ -1,5 +1,7 @@
 "use client";
 
+import { askConfirm } from "@/components/ui/AppDialog";
+
 import { useCallback, useMemo, useState } from "react";
 import { useAutosave } from "@/lib/hooks/use-autosave";
 import type { TimelinePointRow, WorldTermRow } from "@/lib/world/types";
@@ -169,7 +171,7 @@ export function WorldManager({
   };
 
   const removeTerm = async (t: WorldTermRow): Promise<void> => {
-    if (!confirm(`用語「${t.term}」を削除しますか?`)) return;
+    if (!(await askConfirm(`用語「${t.term}」を削除しますか?`, "削除する"))) return;
     setBusy(true);
     try {
       const res = await fetch(`/api/world/terms/${t.id}`, { method: "DELETE" });
@@ -257,7 +259,7 @@ export function WorldManager({
   };
 
   const removePoint = async (p: TimelinePointRow): Promise<void> => {
-    if (!confirm(`「${p.title}」を削除しますか?`)) return;
+    if (!(await askConfirm(`「${p.title}」を削除しますか?`, "削除する"))) return;
     setBusy(true);
     try {
       const res = await fetch(`/api/world/timeline/${p.id}`, { method: "DELETE" });

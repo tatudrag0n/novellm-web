@@ -1,5 +1,7 @@
 "use client";
 
+import { askConfirm } from "@/components/ui/AppDialog";
+
 import { useCallback, useMemo, useState } from "react";
 import type { CharacterRow } from "@/lib/characters/types";
 import type { WorkImageRow } from "@/lib/images/store";
@@ -172,7 +174,7 @@ export function CharactersManager({
   };
 
   const remove = async (c: CharacterRow): Promise<void> => {
-    if (!confirm(`人物「${c.name}」を削除しますか?`)) return;
+    if (!(await askConfirm(`人物「${c.name}」を削除しますか?`, "削除する"))) return;
     setBusy(true);
     setError(null);
     try {
@@ -218,7 +220,7 @@ export function CharactersManager({
   };
 
   const removeImage = async (image: WorkImageRow): Promise<void> => {
-    if (!confirm("この画像を削除しますか?")) return;
+    if (!(await askConfirm("この画像を削除しますか?", "削除する"))) return;
     setImageBusy(true);
     setImageError(null);
     try {

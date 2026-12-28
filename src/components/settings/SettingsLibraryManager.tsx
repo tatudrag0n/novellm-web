@@ -1,5 +1,7 @@
 "use client";
 
+import { askConfirm } from "@/components/ui/AppDialog";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DistributionCounts, DistributionPlan } from "@/lib/ai/distribute";
 import type { ProviderRecord } from "@/lib/byok/types";
@@ -235,7 +237,7 @@ export function SettingsLibraryManager({
       setForm(null);
       return;
     }
-    if (!confirm(`「${form.title}」を削除しますか?`)) return;
+    if (!(await askConfirm(`「${form.title}」を削除しますか?`, "削除する"))) return;
     setBusy(true);
     setError(null);
     try {

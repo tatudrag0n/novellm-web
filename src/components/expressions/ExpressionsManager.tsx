@@ -1,5 +1,7 @@
 "use client";
 
+import { askConfirm } from "@/components/ui/AppDialog";
+
 import { useCallback, useMemo, useState } from "react";
 import {
   EXPR_TYPES,
@@ -180,7 +182,7 @@ export function ExpressionsManager({
   };
 
   const remove = async (e: ExpressionRow): Promise<void> => {
-    if (!confirm("この表現を削除しますか?")) return;
+    if (!(await askConfirm("この表現を削除しますか?", "削除する"))) return;
     setBusy(true);
     try {
       const res = await fetch(`/api/expressions/${e.id}`, { method: "DELETE" });

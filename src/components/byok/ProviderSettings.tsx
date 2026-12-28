@@ -1,5 +1,7 @@
 "use client";
 
+import { askConfirm } from "@/components/ui/AppDialog";
+
 import { useState } from "react";
 import {
   PROVIDER_PRESETS,
@@ -270,7 +272,7 @@ setTestResult(data);
   };
 
   const remove = async (p: ProviderRecord): Promise<void> => {
-    if (!confirm(`「${p.label}」を削除しますか?(保存された API キーも削除されます)`)) return;
+    if (!(await askConfirm(`「${p.label}」を削除しますか?(保存された API キーも削除されます)`, "削除する"))) return;
     setBusy(true);
     setMessage(null);
     try {

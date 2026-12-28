@@ -1,5 +1,7 @@
 "use client";
 
+import { askConfirm } from "@/components/ui/AppDialog";
+
 import { useMemo, useState } from "react";
 import {
   EMPH_STYLES,
@@ -188,7 +190,7 @@ export function RubyPresetManager({
 
   const remove = async (): Promise<void> => {
     if (!draft || draft.id === "") return;
-    if (!window.confirm(`「${draft.name}」を削除します。よろしいですか？`)) return;
+    if (!(await askConfirm(`「${draft.name}」を削除します。よろしいですか？`, "削除する"))) return;
 
     setBusy(true);
     setError(null);

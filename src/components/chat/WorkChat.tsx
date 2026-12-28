@@ -1,5 +1,7 @@
 "use client";
 
+import { askConfirm } from "@/components/ui/AppDialog";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, {
@@ -654,9 +656,9 @@ export function WorkChat({
     })();
   }, []);
 
-  const handleClearHistory = useCallback((): void => {
+  const handleClearHistory = useCallback(async (): Promise<void> => {
     if (messages.length <= 1 && messages[0]?.id === "welcome") return;
-    if (typeof window !== "undefined" && !window.confirm("これまでの会話履歴を消去して、新しい会話を始めますか？")) {
+    if (!(await askConfirm("これまでの会話履歴を消去して、新しい会話を始めますか？", "消去する"))) {
       return;
     }
     clearChatHistory(work.id);
@@ -940,7 +942,7 @@ export function WorkChat({
           {messages.length > 1 && (
             <button
               type="button"
-              onClick={handleClearHistory}
+              onClick={() => void handleClearHistory()}
               className="text-xs text-neutral-500 transition-colors hover:text-neutral-300 hover:underline"
               title="これまでの会話履歴を消去して新しく始めます"
             >

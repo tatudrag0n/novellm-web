@@ -1,5 +1,7 @@
 "use client";
 
+import { askConfirm, askText } from "@/components/ui/AppDialog";
+
 import Link from "next/link";
 import type { Editor } from "@tiptap/react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -390,7 +392,7 @@ export function WorkEditor({
   };
 
   const renameUnit = async (unit: UnitRow): Promise<void> => {
-    const title = prompt("話のタイトル", unit.title);
+    const title = await askText("話のタイトル", unit.title, "変更する");
     if (title === null) return;
     try {
       const res = await fetch(`/api/units/${unit.id}`, {
@@ -409,7 +411,7 @@ export function WorkEditor({
   };
 
   const removeUnit = async (unit: UnitRow): Promise<void> => {
-    if (!confirm(`「${unit.title || KIND_LABEL[unit.kind]}」を削除しますか?`)) return;
+    if (!(await askConfirm(`「${unit.title || KIND_LABEL[unit.kind]}」を削除しますか?`, "削除する"))) return;
     try {
       const res = await fetch(`/api/units/${unit.id}`, { method: "DELETE" });
       if (!res.ok) {
@@ -449,7 +451,7 @@ export function WorkEditor({
 
   const restoreRevision = async (rev: RevisionRow): Promise<void> => {
     if (!activeId) return;
-    if (!confirm("この履歴の内容に復元しますか?(現在の内容は自動で履歴に残ります)")) return;
+    if (!(await askConfirm("この履歴の内容に復元しますか?(現在の内容は自動で履歴に残ります)", "復元する"))) return;
     try {
       const res = await fetch(`/api/units/${activeId}/revisions/${rev.id}/restore`, {
         method: "POST",

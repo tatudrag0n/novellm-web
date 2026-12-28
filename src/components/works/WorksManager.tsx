@@ -1,5 +1,7 @@
 "use client";
 
+import { askConfirm } from "@/components/ui/AppDialog";
+
 import Link from "next/link";
 import { useState } from "react";
 import type { WorkRow } from "@/lib/works/types";
@@ -45,7 +47,7 @@ export function WorksManager({ initialWorks }: { initialWorks: WorkRow[] }) {
   };
 
   const remove = async (work: WorkRow): Promise<void> => {
-    if (!confirm(`作品「${work.title}」を削除しますか?(本文・履歴も削除されます)`)) return;
+    if (!(await askConfirm(`作品「${work.title}」を削除しますか?(本文・履歴も削除されます)`, "削除する"))) return;
     setBusy(true);
     setError(null);
     try {
