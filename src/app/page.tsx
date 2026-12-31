@@ -45,6 +45,18 @@ const jsonLd = {
   ],
 };
 
+// アプリ版の最新リリース。新しい版を出したらここだけ直す。
+const APP_RELEASE = {
+  version: "v0.4.1",
+  page: "https://github.com/tatudrag0n/novellm-app/releases/tag/v0.4.1",
+  windowsSetup:
+    "https://github.com/tatudrag0n/novellm-app/releases/download/v0.4.1/Novellm-v0.4.1-windows-setup.exe",
+  windowsPortable:
+    "https://github.com/tatudrag0n/novellm-app/releases/download/v0.4.1/Novellm-v0.4.1-windows-portable.exe",
+  linuxAppImage:
+    "https://github.com/tatudrag0n/novellm-app/releases/download/v0.4.1/Novellm-v0.4.1-linux-x86_64.AppImage",
+};
+
 const WRITE_FEATURES = [
   {
     title: "AIはエディタの中で動く",
@@ -151,11 +163,17 @@ export default function Home() {
           書き場のレイアウトも見た目も、自分の好みに合わせられる。
         </p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
-          <Link
-            href="/signin"
+          <a
+            href={APP_RELEASE.windowsSetup}
             className="motion-press bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-500"
           >
-            無料で始める
+            Windows版をダウンロード
+          </a>
+          <Link
+            href="/signin"
+            className="motion-press border border-neutral-700 bg-neutral-900 px-5 py-2.5 text-sm text-neutral-300 transition-colors hover:bg-neutral-800"
+          >
+            Web版で始める
           </Link>
           <Link
             href="/pricing"
@@ -165,7 +183,23 @@ export default function Home() {
           </Link>
         </div>
         <p className="mt-3 text-[10px] text-neutral-500">
-          ベータ参加者募集中。無料プランはカード登録なし。ログインはパスキーか、メールアドレスとパスワードで。
+          アプリ版 {APP_RELEASE.version}
+          はインストーラ2.4MB。Web版と同じエディタがオフラインで動き、原稿は端末の中に保存される。
+          <a href={APP_RELEASE.windowsPortable} className="underline hover:text-neutral-300">
+            ポータブル版
+          </a>
+          と
+          <a href={APP_RELEASE.linuxAppImage} className="underline hover:text-neutral-300">
+            Linux版
+          </a>
+          、過去の版は
+          <a href={APP_RELEASE.page} className="underline hover:text-neutral-300">
+            リリースページ
+          </a>
+          から。
+        </p>
+        <p className="mt-2 text-[10px] text-neutral-500">
+          Web版はベータ参加者募集中。無料プランはカード登録なし。ログインはパスキーか、メールアドレスとパスワードで。
         </p>
         <p className="mt-2 text-xs text-neutral-400">
           投稿サイトではない。書いた原稿はカクヨム記法・なろう記法で書き出して、投稿先へ持っていく。
