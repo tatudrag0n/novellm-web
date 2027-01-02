@@ -1,5 +1,8 @@
 name: D1 backup
 
+permissions:
+  contents: read
+
 on:
   schedule:
     # 毎日 03:00 JST (18:00 UTC)
